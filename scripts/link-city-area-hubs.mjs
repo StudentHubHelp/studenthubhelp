@@ -48,8 +48,10 @@ function updateArticleCard(card, name, target) {
   if (searchLink.test(card)) {
     let withoutDuplicate = card;
     if (hasTargetLink) {
-      const targetAnchor = new RegExp('<a\\b(?=[^>]*\\bhref=["\\\']' + target.replace(/[.*+?^$()|[\]\\]/g, '\\$&') + '["\\\'])[^>]*>[\\s\\S]*?<\\/a>', 'i');
-      withoutDuplicate = withoutDuplicate.replace(targetAnchor, '');
+      withoutDuplicate = withoutDuplicate.replace(/<a\b[^>]*>[\s\S]*?<\/a>/gi, anchor => {
+        const href = anchor.match(/\bhref=["']([^"']+)["']/i)?.[1];
+        return href === target ? '' : anchor;
+      });
     }
     return withoutDuplicate.replace(searchLink, (_, attrs) => {
       const cleanAttrs = attrs.replace(/\sclass=["'][^"']*["']/i, '');
