@@ -281,7 +281,7 @@ function titleForAreaCategory(meta,area,city){
   return 'Best '+(CATEGORY_TITLE_LABELS[meta.type]||meta.label)+' in '+area+' | StudentHubHelp';
 }
 function titleForArea(area, city, rows, hasCoaching){
-  return 'Best Hostels, PGs, Libraries, Cafes & Tiffin Services in '+area+' | StudentHubHelp';
+  return 'Best Hostels, PGs, Libraries, Cafes & Tiffin Services in '+area+', '+city+' | StudentHubHelp';
 }
 function titleForCoaching(coach,city){
   return limitTitle('Best Hostels & PGs Near '+label(coach.name)+' in '+city+' | StudentHubHelp',60);
@@ -922,7 +922,7 @@ for(const c of cities.values()){
     const areaCoachingLinks=areaCoachingSlugs.map(coachSlug=>{const m=coachingBySlug(coachSlug);return '<a href="'+esc('../'+entitySection(m)+'/'+m.slug+'/')+'">'+entityIcon(m)+' '+esc(m.name)+'</a>';}).join('');
     const areaCoachingSection=areaCoachingLinks?'<section class="section"><h2>Names mentioned in listing details</h2><p>These coaching or landmark names appear in provider-supplied listing text; this does not establish distance or proximity.</p><div class="links">'+areaCoachingLinks+'</div></section>':'';
 
-    if(areaHubDecision.status==='index'||areaHubDecision.status==='noindex-grace'){
+    if(['index','noindex-grace','noindex'].includes(areaHubDecision.status)){
       const cityCategoryLinks=[...new Set(a.rows.map(row=>row.type))]
         .filter(type=>categoryDecisions.get(type)?.linkable)
         .map(type=>{const m=TABLES.find(x=>x.type===type);return '<a href="'+esc('../'+type+'/')+'">'+m.icon+' '+esc(m.label)+'</a>';}).join('');
@@ -953,7 +953,8 @@ for(const c of cities.values()){
     for(const meta of TABLES){
       const items=a.rows.filter(row=>row.type===meta.type);
       const decision=areaCategoryDecisions.get(meta.type);
-      if(!decision || decision.status==='omit' || decision.status==='redirect') continue;
+      // Only materialize a category landing page when real active records exist.
+      if(!items.length || !decision || decision.status==='omit' || decision.status==='redirect') continue;
       const areaCategoryUrl=new URL(cs+'/'+meta.type+'/'+as+'/',BASE).href;
       const parentCategoryUrl=new URL(cs+'/'+meta.type+'/',BASE).href;
       const siblingLinks=[...new Set(a.rows.map(row=>row.type))]
@@ -1002,6 +1003,7 @@ if (nawalgarhCity) {
   for (const page of nawalgarhConfig) {
     const rows=nawalgarhCity.rows.filter(row=>row.type===page.type && /nawalgarh/i.test([row.area,row.address,row.nearby_coaching,row.landmark].filter(Boolean).join(' ')))
       .sort((a,b)=>String(a.name||'').localeCompare(String(b.name||'')));
+    if(!rows.length) continue;
     const decision=decideAndStorePage({type:'areaCategory',citySlug:'sikar',categorySlug:page.type,areaSlug:'nawalgarh-road'},{listingCount:rows.length,verifiedCount:rows.filter(row=>row.verified===true).length,profileComplete:getAreaProfile('sikar','Nawalgarh Road')?.profileComplete===true},page.path);
     if(decision.status==='redirect') PENDING_ELIGIBILITY_REDIRECTS.set('/'+page.path.replace(/index\.html$/,''),parentPath({type:'areaCategory',citySlug:'sikar',categorySlug:page.type}));
     if (decision.status==='omit' || decision.status==='redirect') continue;
