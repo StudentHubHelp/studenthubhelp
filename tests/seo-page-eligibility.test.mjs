@@ -17,6 +17,7 @@ assert.equal(redirect.status,'redirect');
 assert.equal(decidePageState({type:'cityCategory',listingCount:2,now}).status,'omit');
 const areaDraft=decidePageState({type:'areaHub',listingCount:2,categoryCount:1,profileComplete:false,now});
 assert.equal(areaDraft.status,'noindex'); assert.equal(areaDraft.robots,'noindex,follow'); assert.equal(areaDraft.sitemap,false); assert.equal(areaDraft.linkable,true);
+assert.equal(decidePageState({type:'areaHub',listingCount:2,categoryCount:1,profileComplete:false,previousState:areaDraft,now}).status,'noindex');
 const areaCategoryDraft=decidePageState({type:'areaCategory',listingCount:1,verifiedCount:0,profileComplete:false,now});
 assert.equal(areaCategoryDraft.status,'noindex'); assert.equal(areaCategoryDraft.sitemap,false);
 assert.equal(pageStateKey({type:'areaCategory',citySlug:'sikar',categorySlug:'library',areaSlug:'nawalgarh-road'}),'areaCategory|sikar|library|nawalgarh-road');
