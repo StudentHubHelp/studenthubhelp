@@ -1234,7 +1234,13 @@ const uniqueGenerated=[...new Set(generated)].filter(url=>!redirectUrls.has(url)
 const studentCitiesDecision=decideAndStorePage({type:'studentCitiesHub',citySlug:'all'},{cityCount:CITY_HTML_ROOTS.size},'student-cities.html',true);
 const studentCitiesHtml=await readFile('student-cities.html','utf8').catch(()=>null);
 if(studentCitiesHtml){
-  const updated=studentCitiesHtml.replace(/<meta\s+name=["']robots["'][^>]*>/i,'<meta name="robots" content="'+esc(studentCitiesDecision.robots||'index,follow')+'">');
+  let updated=studentCitiesHtml.replace(/<meta\s+name=["']robots["'][^>]*>/i,'<meta name="robots" content="'+esc(studentCitiesDecision.robots||'index,follow')+'">');
+  for(const citySlug of CITY_HTML_ROOTS){
+    const cityState=NEXT_PAGE_STATE.pages[pageStateKey({type:'cityHub',citySlug})];
+    if(cityState?.status==='index' && cityState?.robots==='index,follow') continue;
+    const blockedAnchor=new RegExp('<a([^>]*href="/'+citySlug+'/"[^>]*)>([\\s\\S]*?)<\\/a>','gi');
+    updated=updated.replace(blockedAnchor,(_full,attrs,inner)=>'<span data-noindex-city-link="'+citySlug+'">'+inner+'</span>');
+  }
   await write('student-cities.html',updated);
 }
 await write('seo-generated-manifest.json', JSON.stringify({generated: uniqueGenerated, expected:[...expected], areaRedirects:[...areaRedirects].map(([from,to])=>({from,to})), redirectPages}, null, 2)+'\n');
