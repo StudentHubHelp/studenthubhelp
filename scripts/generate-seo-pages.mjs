@@ -272,8 +272,12 @@ function cityContentIntro(city){
     '<p>'+esc(coachingText)+'</p></section>';
 }
 function titleForCategory(meta, city){
-  const singular={hostel:'Hostels & PGs',tiffin:'Tiffin Services',library:'Libraries & Study Rooms',cafe:'Cafes for Students',bookstore:'Bookstores'}[meta.type]||meta.label;
-  return singular+' in '+city+' for Students | StudentHubHelp';
+  const singular={hostel:'Hostels & PGs',tiffin:'Tiffin Services',library:'Libraries & Study Rooms',cafe:'Student Cafes',bookstore:'Bookstores'}[meta.type]||meta.label;
+  return singular+' in '+city+' | StudentHubHelp';
+}
+function titleForAreaCategory(meta,area,city){
+  const short={hostel:'Hostels & PGs',tiffin:'Tiffin',library:'Libraries',cafe:'Cafes',bookstore:'Bookstores'}[meta.type]||meta.label;
+  return short+' in '+area+', '+city+' | StudentHubHelp';
 }
 function titleForArea(area, city, rows, hasCoaching){
   const types=new Set(rows.map(row=>row.type));
@@ -965,7 +969,7 @@ for(const c of cities.values()){
         '<section class="section"><h2>'+esc(meta.label)+' in '+esc(a.name)+', '+esc(c.name)+'</h2><div class="grid">'+items.map(row=>card(row,3,{details:true})).join('')+'</div></section>'+categoryComparisonTable(meta,items)+
         (crossLinks?'<section class="section"><h2>Related student pages</h2><div class="links">'+crossLinks+'</div></section>':'')+
         '<p><a href="'+esc(rel(3,cityCrumbUrl))+'">← Back to '+esc(c.name)+'</a></p>';
-      const pageTitle=meta.label+' in '+a.name+', '+c.name+' | StudentHubHelp';
+      const pageTitle=titleForAreaCategory(meta,a.name,c.name);
       expected.add(cs+'/'+meta.type+'/'+as+'/index.html'); if(decision.sitemap) generated.push(areaCategoryUrl);
       await write(cs+'/'+meta.type+'/'+as+'/index.html',shell({title:pageTitle,description:'Compare '+items.length+' active '+meta.label.toLowerCase()+' in '+a.name+', '+c.name+'. Review verified status, provider details and available facilities.',canonical:areaCategoryUrl,h1:meta.label+' in '+a.name+', '+c.name,crumbs:[{name:'Home',url:BASE},{name:'Student Cities',url:new URL('student-cities.html',BASE).href},{name:c.name,url:cityCrumbUrl},{name:meta.label,url:parentCategoryUrl},{name:a.name,url:areaCategoryUrl}],body,depth:3,about:[{'@type':'Place','name':a.name,'containedInPlace':{'@type':'City','name':c.name,'containedInPlace':{'@type':'State','name':stateForCity(c.name,items)}}},{'@type':'Thing','name':meta.label}],itemRows:items,faqItems:faqForArea({name:a.name,rows:items},c),robots:decision.robots}));
     }
