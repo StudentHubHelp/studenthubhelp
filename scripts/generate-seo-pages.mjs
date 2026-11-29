@@ -1211,14 +1211,14 @@ for(const cs of CITY_HTML_ROOTS){
     areaGuideGroups.set(areaSlug,group);
   }
   const representedAreaSlugs=new Set();
-  html=html.replace(/<article\\b[^>]*class=["'][^"']*area-card[^"']*["'][^>]*>[\\s\\S]*?<\\/article>/gi,cardHtml=>{
-    const heading=cardHtml.match(/<(?:h3|strong)\\b[^>]*>([\\s\\S]*?)<\\/(?:h3|strong)>/i)?.[1]||'';
-    const areaName=heading.replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/\\s+/g,' ').trim();
+  html=html.replace(/<article\b[^>]*class=["'][^"']*area-card[^"']*["'][^>]*>[\s\S]*?<\/article>/gi,cardHtml=>{
+    const heading=cardHtml.match(/<(?:h3|strong)\b[^>]*>([\s\S]*?)<\/(?:h3|strong)>/i)?.[1]||'';
+    const areaName=heading.replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/\s+/g,' ').trim();
     const areaSlug=slug(areaName);
     if(!areaGuideGroups.has(areaSlug)) return cardHtml;
     representedAreaSlugs.add(areaSlug);
     if(cardHtml.includes('class="area-guide-link"')) return cardHtml;
-    return cardHtml.replace(/<\\/article>$/i,'<a class="area-guide-link" href="/'+cs+'/'+esc(areaSlug)+'/" style="display:inline-block;margin-top:9px;font-size:12px;font-weight:850;color:#c56530">Open area guide →</a></article>');
+    return cardHtml.replace(/<\/article>$/i,'<a class="area-guide-link" href="/'+cs+'/'+esc(areaSlug)+'/" style="display:inline-block;margin-top:9px;font-size:12px;font-weight:850;color:#c56530">Open area guide →</a></article>');
   });
   const remainingAreaGuideCards=[...areaGuideGroups.entries()].filter(([areaSlug])=>!representedAreaSlugs.has(areaSlug)).sort((a,b)=>b[1].count-a[1].count||a[1].name.localeCompare(b[1].name)).map(([areaSlug,item])=>
     '<a href="/'+cs+'/'+esc(areaSlug)+'/" style="display:flex;flex-direction:column;gap:7px;padding:16px;border:1px solid #e6e9e2;border-radius:15px;background:#fff;text-decoration:none;color:#1f3b2b;box-shadow:0 6px 20px rgba(31,59,43,.05)"><span style="font-size:11px;font-weight:800;letter-spacing:.08em;color:#d16f35">AREA GUIDE</span><strong style="font-size:15px">'+esc(item.name)+'</strong><small style="font-size:12px;color:#66736b">'+(item.count?item.count+' active directory records':'Search live listings and confirm the exact address')+'</small><span style="font-size:12px;font-weight:800;color:#c56530">Explore area →</span></a>'
