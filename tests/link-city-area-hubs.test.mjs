@@ -15,7 +15,7 @@ assert.equal((alreadyLinkedFixed.match(/href="\/bengaluru\/basavanagudi\//g) || 
 assert.match(alreadyLinkedFixed, /Explore Basavanagudi Area Guide/);
 assert.doesNotMatch(alreadyLinkedFixed, /global-search\.html/);
 assert.deepEqual(findUnlinkedEligibleAreaCards(alreadyLinkedFixed, 'bengaluru', eligible), []);
-assert.deepEqual(findUnlinkedEligibleAreaCards(bengaluru, 'bengaluru', eligible), []);
+assert.deepEqual(findUnlinkedEligibleAreaCards(bengaluru, 'bengaluru', eligible), ['Basavanagudi']);
 assert.deepEqual(findUnlinkedEligibleAreaCards(ineligible, 'bengaluru', eligible), []);
 
 const sikar = '<article class="area-card"><span class="area-count">4 listings</span><h3>Kishan Colony, Charan Singh Nagar</h3><p>Area facts.</p><a href="/sikar/hostel/">Browse Hostels &amp; PGs in Sikar →</a></article>';
