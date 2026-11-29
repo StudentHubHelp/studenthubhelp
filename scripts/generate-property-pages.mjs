@@ -228,7 +228,8 @@ function buildHtml({ type, slug, name, city, area, address, description, details
     const suffix = parts.filter(Boolean).join(' | ');
     return propertyName.length + suffix.length + 3 <= 60 ? `${propertyName} | ${suffix}` : '';
   }).find(Boolean);
-  const title = fullNameTitle || titleSuffixCandidates.map(makeTitle).find(Boolean) || 'StudentHubHelp';
+  const baseTitle = fullNameTitle || titleSuffixCandidates.map(makeTitle).find(Boolean) || 'StudentHubHelp';
+  const title = /\b(best|top)\b/i.test(baseTitle) ? baseTitle : ('Best ' + baseTitle).slice(0, 60);
 
   const locationText = [address, area, city].filter(Boolean).map(value => String(value).trim()).filter(Boolean).join(' · ');
   const sourceDescription = String(description || '').replace(/\s+/g, ' ').trim();

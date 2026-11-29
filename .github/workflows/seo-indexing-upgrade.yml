@@ -14,6 +14,7 @@ on:
       - 'scripts/seo-aeo-build.mjs'
       - 'js/property-seo-upgrade.js'
       - 'js/seo-location-entities.js'
+      - 'scripts/enforce-seo-title-terms.mjs'
       - '.github/workflows/seo-indexing-upgrade.yml'
   schedule:
     - cron: '17 2 * * *'
@@ -131,6 +132,9 @@ jobs:
 
       - name: Generate advanced SEO and AEO schema layer
         run: node scripts/seo-aeo-build.mjs
+
+      - name: Enforce Best or Top in every indexable page title
+        run: node scripts/enforce-seo-title-terms.mjs
 
       - name: Validate SEO and GEO implementation
         shell: python
