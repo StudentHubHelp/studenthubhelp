@@ -10,6 +10,8 @@ on:
       - 'scripts/seo-listing-data.mjs'
       - 'tests/seo-listing-data.test.mjs'
       - 'scripts/generate-seo-pages.mjs'
+      - 'scripts/link-city-area-hubs.mjs'
+      - 'tests/link-city-area-hubs.test.mjs'
       - 'scripts/validate-seo-architecture.mjs'
       - 'scripts/seo-page-eligibility.mjs'
       - 'data/seo-page-rules.json'
@@ -44,6 +46,8 @@ on:
       - 'jaipur.html'
       - 'scripts/generate-property-pages.mjs'
       - 'scripts/generate-seo-pages.mjs'
+      - 'scripts/link-city-area-hubs.mjs'
+      - 'tests/link-city-area-hubs.test.mjs'
       - 'scripts/generate-sitemap.mjs'
       - 'city-hub.js'
       - 'js/property-seo-upgrade.js'
@@ -71,12 +75,15 @@ jobs:
         run: node tests/seo-page-eligibility.test.mjs
       - name: Test SEO listing data normalization
         run: node tests/seo-listing-data.test.mjs
+      - name: Test city Area Hub links
+        run: node tests/link-city-area-hubs.test.mjs
       - name: Check SEO generator syntax
         run: |
           node --check scripts/generate-property-pages.mjs
           node --check scripts/generate-seo-pages.mjs
           node --check scripts/generate-sitemap.mjs
           node --check scripts/generate-city-area-guides.mjs
+          node --check scripts/link-city-area-hubs.mjs
           node --check city-hub.js
           node --check js/property-seo-upgrade.js
           node --check js/seo-location-entities.js
@@ -190,6 +197,8 @@ jobs:
         run: |
           node scripts/generate-seo-pages.mjs
           node scripts/generate-city-area-guides.mjs
+          node scripts/link-city-area-hubs.mjs
+          node scripts/link-city-area-hubs.mjs --check
           node scripts/generate-sitemap.mjs
 
       - name: Validate canonical city hubs and 14-city footer links
