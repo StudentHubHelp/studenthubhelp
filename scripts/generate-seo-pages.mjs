@@ -611,7 +611,16 @@ function shell({title,description,canonical,h1,crumbs,body,depth=2,about=[],item
   const latestDataUpdate=itemRows.map(row=>row.updated_at||row.created_at||'').filter(Boolean).sort().pop()||null;
   const itemListElements=itemRows.slice(0,50).map((row,index)=>{
     const entity={'@type':entityTypeByCategory[row.type]||'Thing','name':row.name||'Student listing','url':propUrl(row)};
-    if(row.address||row.area||row.city) entity.address={'@type':'PostalAddress',...(row.address?{'streetAddress':row.address}:{}),...(row.city?{'addressLocality':row.city}:{}),'addressCountry':'IN'};
+    if(row.description) entity.description=row.description;
+    if(row.phone) entity.telephone=String(row.phone);
+    if(row.image && /^https?:\\/\\//i.test(String(row.image))) entity.image=row.image;
+    if(row.address||row.area||row.city) entity.address={'@type':'PostalAddress',...(row.address?{'streetAddress':row.address}:{}),...(row.area?{'addressLocality':row.area}:row.city?{'addressLocality':row.city}:{}),...(row.city?{'addressRegion':row.city}:{}),'addressCountry':'IN'};
+    if(Number.isFinite(Number(row.latitude))&&Number.isFinite(Number(row.longitude))&&row.latitude!==null&&row.longitude!==null){
+      entity.geo={'@type':'GeoCoordinates','latitude':Number(row.latitude),'longitude':Number(row.longitude)};
+    }
+    if(row.area||row.city) entity.areaServed={'@type':'Place','name':[row.area,row.city].filter(Boolean).join(', ')};
+    if(row.google_maps_url) entity.hasMap=row.google_maps_url;
+    if(row.priceValue!==null&&row.priceValue!==undefined) entity.priceRange=String(row.priceValue);
     return {'@type':'ListItem','position':index+1,'item':entity};
   });
   const schema={'@context':'https://schema.org','@type':'CollectionPage','@id':canonicalAbs+'#page','name':h1,'url':canonicalAbs,'description':metaDesc,'inLanguage':'en-IN',...(latestDataUpdate?{'dateModified':latestDataUpdate}:{}),'isPartOf':{'@type':'WebSite','@id':BASE+'#website','name':'StudentHubHelp','url':BASE,'publisher':{'@type':'Organization','@id':BASE+'#organization','name':'StudentHubHelp','url':BASE}},'publisher':{'@type':'Organization','@id':BASE+'#organization','name':'StudentHubHelp','url':BASE},'breadcrumb':{'@type':'BreadcrumbList','itemListElement':pageCrumbs.map((c,i)=>({'@type':'ListItem','position':i+1,'name':c.name,'item':c.url}))},...(about.length?{'about':about}:{}),...(itemRows.length?{'mainEntity':{'@type':'ItemList','numberOfItems':itemRows.length,'itemListOrder':'https://schema.org/ItemListOrderAscending','itemListElement':itemListElements}}:{}),...(faqItems.length?{'hasPart':{'@type':'FAQPage','mainEntity':faqItems.map(item=>({'@type':'Question','name':item.question,'acceptedAnswer':{'@type':'Answer','text':item.answer}}))}}:{})};
