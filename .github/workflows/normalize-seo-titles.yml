@@ -28,6 +28,9 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Restore page source before title normalization
+        run: git restore --source=c21a1cc049ab50aa0226e1d9818cde4e812904c2 -- '*.html' '**/*.html'
+
       - name: Validate and normalize every indexable page title
         run: |
           node --check scripts/enforce-seo-title-terms.mjs
