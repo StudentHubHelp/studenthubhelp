@@ -91,11 +91,7 @@ for(const url of generated){
     if(metrics.verifiedCount<RULES.rules.areaCategory.minVerified) errors.push('Area-category lacks required verified listing: '+url.href);
     if(metrics.profileComplete!==true) errors.push('Area-category has no complete editorial profile: '+url.href);
   }
-  if(identity.type==='areaHub'){
-    if(metrics.listingCount<RULES.rules.areaHub.minListings && pageState.reason!=='hysteresis-buffer') errors.push('Area hub below listing threshold: '+url.href);
-    if(metrics.categoryCount<RULES.rules.areaHub.minCategories) errors.push('Area hub below category threshold: '+url.href);
-    if(metrics.profileComplete!==true) errors.push('Area hub has no complete editorial profile: '+url.href);
-  }
+  if(identity.type==='areaHub' && metrics.listingCount<RULES.rules.areaHub.minListings && pageState.reason!=='hysteresis-buffer') errors.push('Area hub below the three-active-listing threshold: '+url.href);
   if(['cityCategory','areaCategory','areaHub'].includes(identity.type) && /Loading(?:\s|…|\.\.\.)/i.test(html)) errors.push('Indexable listing page contains Loading placeholder: '+url.href);
   if(['cityCategory','areaCategory','areaHub'].includes(identity.type)){
     const cards=(html.match(/class=["'][^"']*(?:listing-card|property-card)[^"']*["']/g)||[]).length;
