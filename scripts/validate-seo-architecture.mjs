@@ -110,7 +110,7 @@ for(const relativePath of manifest.expected||[]){
   if(!html) continue;
   const normalizedPath='/'+path.replace(/index\.html$/,'').replace(/\/+/g,'/');
   const pathParts=normalizedPath.split('/').filter(Boolean);
-  const isRedirectPage=/<meta\\s+http-equiv=[\"']refresh/i.test(html) || html.includes('window.location.replace');
+  const isRedirectPage=/<meta\s+http-equiv=[\"']refresh/i.test(html) || html.includes('window.location.replace');
   const areaPage=!isRedirectPage && pathParts.length===2 && !CATEGORIES.includes(pathParts[1]);
   const areaCategoryPage=!isRedirectPage && pathParts.length===3 && CATEGORIES.includes(pathParts[1]);
   if(areaPage||areaCategoryPage){
