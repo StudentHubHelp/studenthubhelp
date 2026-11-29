@@ -68,9 +68,9 @@ for(const url of generated){
   if(expectedPrefix && (!title.startsWith(expectedPrefix)||!title.endsWith(' | StudentHubHelp'))) errors.push('Title does not match fixed page-type format: '+url.href+' -> '+title);
   const fixedCategoryTitle=/^Best (?:Hostels & PGs|Libraries|Cafes|Tiffin Services|Bookstores) in .+ \| StudentHubHelp$/.test(title);
   if(title.length>60 && !fixedTitle && !fixedCategoryTitle) errors.push('Title exceeds 60 characters ('+title.length+'): '+url.href);
-  const metaContent=tag=>tag?.match(/\\bcontent=["']([^"']*)["']/i)?.[1]||'';
-  const ogTitle=textOf(metaContent(html.match(/<meta\\b[^>]*property=["']og:title["'][^>]*>/i)?.[0]));
-  const twitterTitle=textOf(metaContent(html.match(/<meta\\b[^>]*name=["']twitter:title["'][^>]*>/i)?.[0]));
+  const metaContent=tag=>tag?.match(/\bcontent=["']([^"']*)["']/i)?.[1]||'';
+  const ogTitle=textOf(metaContent(html.match(/<meta\b[^>]*property=["']og:title["'][^>]*>/i)?.[0]));
+  const twitterTitle=textOf(metaContent(html.match(/<meta\b[^>]*name=["']twitter:title["'][^>]*>/i)?.[0]));
   if(ogTitle!==title) errors.push('OG title mismatch: '+url.href);
   if(twitterTitle!==title) errors.push('Twitter title mismatch: '+url.href);
   if(!description) errors.push('Missing meta description: '+url.href);
