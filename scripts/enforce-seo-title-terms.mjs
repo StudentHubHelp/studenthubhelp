@@ -39,7 +39,7 @@ async function walk(dir) {
     const replaceMeta = (source, attr, value) => source.replace(/<meta\b[^>]*>/gi, tag => {
       const key = tag.match(new RegExp('\\b(?:property|name)=[\\\"\\\']'+attr+'[\\\"\\\']','i'));
       if (!key) return tag;
-      return tag.replace(/\bcontent=(["'])([\s\S]*?)\1/i, 'content="$' + '{1}' + encode(value) + '"');
+      return tag.replace(/\bcontent=(["'])([\s\S]*?)\1/i, (_match, quote) => 'content=' + quote + encode(value) + quote);
     });
     html = replaceMeta(html, 'og:title', nextTitle);
     html = replaceMeta(html, 'twitter:title', nextTitle);
