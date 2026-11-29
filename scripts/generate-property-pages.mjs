@@ -187,12 +187,12 @@ function buildPropertyFaq(type) {
 // Always regenerate canonical property pages from the shared details app; do not retain legacy redirect shells.
 function buildHtml({ type, slug, name, city, area, address, description, detailsTemplate, heroImage, record = {} }) {
   const canonical = `${BASE_URL}/properties/${type}/${encodeURIComponent(slug)}/`;
-  const categoryLabel = ({
-    hostel: 'Hostel / PG',
-    tiffin: 'Tiffin / Mess',
-    library: 'Library',
+  const limitSeoTitle = (value) => { const suffix = ' | StudentHubHelp'; let text = String(value || '').replace(/\\s+/g,' ').trim(); if (text.length <= 60) return text; const core = text.replace(/\\s*\\|\\s*StudentHubHelp$/i,'').trim(); const room = 60 - suffix.length; const words = core.split(/\\s+/); while (words.length && words.join(' ').length > room) words.pop(); return (words.join(' ') || core.slice(0,room).trim()) + suffix; };\n  const categoryLabel = ({
+    hostel: 'Hostel & PG',
+    tiffin: 'Tiffin & Mess',
+    library: 'Library & Study Room',
     cafe: 'Cafe',
-    bookstore: 'Bookstore'
+    bookstore: 'Bookstore & Stationery'
   })[type] || 'Student service';
   const categoryUrl = ({
     hostel: '/pg-finder.html',
