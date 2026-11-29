@@ -188,7 +188,7 @@ function citySeoProfile(city){
   const ordered=TABLES.filter(meta=>(counts.get(meta.type)||0)>0)
     .sort((a,b)=>(counts.get(b.type)||0)-(counts.get(a.type)||0));
   const topServices=ordered.slice(0,2).map(meta=>meta.type==='hostel'?'Hostels & PGs':meta.type==='tiffin'?'Tiffin & Mess':meta.type==='library'?'Libraries':meta.type==='cafe'?'Cafes':'Bookstores');
-  const titleServices=ordered.map(meta=>meta.type==='hostel'?'Hostels & PGs':meta.type==='tiffin'?'Tiffin & Mess':meta.type==='library'?'Libraries & Study Rooms':meta.type==='cafe'?'Cafes':'Bookstores & Stationery');
+  const titleServices=ordered.map(meta=>meta.type==='hostel'?'Hostels & PGs':meta.type==='tiffin'?'Tiffin & Mess':meta.type==='library'?'Libraries':meta.type==='cafe'?'Cafes':'Bookstores');
   const areaCounts=new Map(),areaCategoryCounts=new Map(),areaNames=new Map();
   const normalizeArea=value=>key(value).replace(/[,.]+/g,' ').replace(/\s+/g,' ').trim();
   for(const row of rows){
@@ -285,7 +285,7 @@ function titleForAreaCategory(meta,area,city){
 }
 function titleForArea(area, city, rows, hasCoaching){
   const types=new Set(rows.map(row=>row.type));
-  const labels={hostel:'Hostels & PGs',tiffin:'Tiffin & Mess',library:'Libraries & Study Rooms',cafe:'Cafes',bookstore:'Bookstores & Stationery'};
+  const labels={hostel:'Hostels & PGs',tiffin:'Tiffin & Mess',library:'Libraries',cafe:'Cafes',bookstore:'Bookstores'};
   const names=['hostel','tiffin','library','cafe','bookstore'].filter(type=>types.has(type)).map(type=>labels[type]);
   const category=names.length?joinWithAnd(names):'Services';
   return 'Best '+category+' in '+area+', '+city+' | StudentHubHelp';
@@ -586,7 +586,7 @@ function faqForCoaching(coach,city,rows){
 }
 function faqHtml(items){if(!items.length)return '';return '<section class="section seo-faq" aria-label="Common questions"><h2>Quick answers</h2>'+items.map(item=>'<details><summary>'+esc(item.question)+'</summary><p>'+esc(item.answer)+'</p></details>').join('')+'</section>';}
 function metaDescription(value){let text=String(value||'').replace(/\s+/g,' ').trim();if(text.length<110)text+=' Browse active listings on StudentHubHelp and check each listing status.';if(text.length>160)text=text.slice(0,157).replace(/\s+\S*$/,'').trim()+'…';return text;}
-function limitTitle(value,max=90){const suffix=' | StudentHubHelp';const title=String(value||'').replace(/\s+/g,' ').trim();if(title.length<=max)return title;const source=title.endsWith(suffix)?title.slice(0,-suffix.length).trim():title;const room=max-suffix.length;const words=source.split(/\s+/);while(words.length&&words.join(' ').length>room)words.pop();const base=words.join(' ')||source.slice(0,room).trim();return base+suffix;}
+function limitTitle(value,max=100){const suffix=' | StudentHubHelp';const title=String(value||'').replace(/\s+/g,' ').trim();if(title.length<=max)return title;const source=title.endsWith(suffix)?title.slice(0,-suffix.length).trim():title;const room=max-suffix.length;const words=source.split(/\s+/);while(words.length&&words.join(' ').length>room)words.pop();const base=words.join(' ')||source.slice(0,room).trim();return base+suffix;}
 function shell({title,description,canonical,h1,crumbs,body,depth=2,about=[],itemRows=[],faqItems=[],cityHub=false,robots='index,follow'}){
   title=limitTitle(title);
   const canonicalAbs=canonical;
