@@ -1,0 +1,46 @@
+name: Normalize all public SEO titles
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/enforce-seo-title-terms.mjs'
+      - 'scripts/generate-property-pages.mjs'
+      - 'scripts/generate-seo-pages.mjs'
+      - 'scripts/generate-city-area-guides.mjs'
+      - 'property-details.html'
+      - '.github/workflows/normalize-seo-titles.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: studenthubhelp-main-write-queue
+  cancel-in-progress: false
+
+jobs:
+  normalize:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+
+      - name: Validate and normalize every indexable page title
+        run: |
+          node --check scripts/enforce-seo-title-terms.mjs
+          node scripts/enforce-seo-title-terms.mjs
+
+      - name: Commit normalized titles
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- '*.html' '**/*.html'
+          if git diff --cached --quiet; then
+            echo "All indexable titles already satisfy the Best/Top rule."
+          else
+            git commit -m "Normalize Best and Top titles across public pages [seo-optimized]"
+            git push
+          fi
