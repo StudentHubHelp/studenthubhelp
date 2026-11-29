@@ -46,7 +46,13 @@ const PENDING_ELIGIBILITY_REDIRECTS = new Map();
 const PAGE_DECISION_CACHE = new Map();
 const ROOT_CITY_REDIRECTS = [];
 const SEO_RUN_NOW = new Date();
-const AREA_PROFILE_MAP = new Map(SEO_AREAS.map(profile => [profile.city_slug+'|'+profile.slug,{citySlug:profile.city_slug,areaSlug:profile.slug,areaName:profile.name,introText:profile.intro_text,landmarks:profile.landmarks||[],coachingNearby:profile.coaching_nearby||[],profileComplete:profile.profile_complete===true,latitude:profile.latitude,longitude:profile.longitude}]));
+const AREA_PROFILE_MAP = new Map(SEO_AREAS.map(profile => {
+  const introWords=String(profile.intro_text||'').trim().split(/\\s+/).filter(Boolean).length;
+  const landmarks=Array.isArray(profile.landmarks)?profile.landmarks.filter(Boolean):[];
+  const coachingNearby=Array.isArray(profile.coaching_nearby)?profile.coaching_nearby.filter(Boolean):[];
+  const complete=profile.profile_complete===true && introWords>=80 && introWords<=120 && landmarks.length>0 && coachingNearby.length>0;
+  return [profile.city_slug+'|'+profile.slug,{citySlug:profile.city_slug,areaSlug:profile.slug,areaName:profile.name,introText:profile.intro_text,landmarks,coachingNearby,profileComplete:complete,latitude:profile.latitude,longitude:profile.longitude}];
+}));
 function getAreaProfile(citySlug, areaName) { return AREA_PROFILE_MAP.get(citySlug+'|'+slug(areaName)) || null; }
 function decideAndStorePage(identity, metrics, relativePath, assumePreviouslyIndexed=false) {
   const stateKey = pageStateKey(identity);
