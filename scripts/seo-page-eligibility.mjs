@@ -29,7 +29,13 @@ export function decidePageState(input) {
   const verifiedCount = input.verifiedCount ?? 0;
   const categoryCount = input.categoryCount ?? 0;
   if (thresholdMet) return { status:'index', robots:'index,follow', sitemap:true, linkable:true, belowThresholdSince:null, reason:previous.status === 'noindex-grace' ? 'recovered-or-promoted' : 'threshold-met' };
-  const wasIndexed = previous.status === 'index' || previous.status === 'noindex-grace' || previous.everIndexed === true;
+  const wasIndexed = previous.status === 'index' || previous.status === 'noindex-grace' || previous.status === 'noindex' || previous.everIndexed === true;
+  // Area guides are materialized for real listing localities even before they
+  // qualify for search indexing. They remain useful to visitors but stay out
+  // of XML sitemaps until verified editorial and listing thresholds are met.
+  if (!wasIndexed && (input.type === 'areaHub' || input.type === 'areaCategory')) {
+    return { status:'noindex', robots:'noindex,follow', sitemap:false, linkable:true, belowThresholdSince:null, reason:'area-page-published-noindex-pending-editorial-review' };
+  }
   if (!wasIndexed) return { status:'omit', robots:null, sitemap:false, linkable:false, belowThresholdSince:null, reason:'new-page-below-threshold' };
   const belowSince = asDate(previous.belowThresholdSince) || asDate(previous.noindexSince) || now;
   const elapsedDays = Math.floor((now.getTime() - belowSince.getTime()) / dayMs);
