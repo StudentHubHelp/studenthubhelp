@@ -284,7 +284,7 @@ function titleForArea(area, city, rows, hasCoaching){
   return 'Best Hostels, PGs, Libraries, Cafes & Tiffin Services in '+area+' | StudentHubHelp';
 }
 function titleForCoaching(coach,city){
-  return 'Best Hostels & PGs Near '+label(coach.name)+' in '+city+' | StudentHubHelp';
+  return limitTitle('Best Hostels & PGs Near '+label(coach.name)+' in '+city+' | StudentHubHelp',60);
 }
 function card(row,depth,options={}){
   const href=rel(depth,propUrl(row));
