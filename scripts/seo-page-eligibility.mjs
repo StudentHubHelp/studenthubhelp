@@ -29,7 +29,7 @@ export function decidePageState(input) {
   const verifiedCount = input.verifiedCount ?? 0;
   const categoryCount = input.categoryCount ?? 0;
   if (thresholdMet) return { status:'index', robots:'index,follow', sitemap:true, linkable:true, belowThresholdSince:null, reason:previous.status === 'noindex-grace' ? 'recovered-or-promoted' : 'threshold-met' };
-  const wasIndexed = previous.status === 'index' || previous.status === 'noindex-grace' || previous.status === 'noindex' || previous.everIndexed === true;
+  const wasIndexed = previous.status === 'index' || previous.status === 'noindex-grace' || previous.everIndexed === true;
   // Area guides are materialized for real listing localities even before they
   // qualify for search indexing. They remain useful to visitors but stay out
   // of XML sitemaps until verified editorial and listing thresholds are met.
