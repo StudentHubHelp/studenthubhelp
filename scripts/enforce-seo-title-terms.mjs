@@ -2,7 +2,7 @@ import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const ROOT = process.cwd();
-const SKIP_DIRS = new Set(['.git','.github','node_modules','admin','chatbot','supabase','tests','docs','office']);
+const SKIP_DIRS = new Set(['.git','.github','node_modules','_layouts','admin','chatbot','supabase','tests','docs','office']);
 const BRAND = ' | StudentHubHelp';
 const MAX = 60;
 let scanned = 0, changed = 0, skippedNoindex = 0;
@@ -34,8 +34,18 @@ async function walk(dir) {
     const suffix = BRAND;
     const budget = MAX - suffix.length - prefix.length;
     core = core.split(/\s+/).filter(Boolean).join(' ');
-    while (core.length > budget && core.includes(' ')) core = core.slice(0, core.lastIndexOf(' '));
-    if (core.length > budget) core = core.slice(0, budget).trim();
+    if (core.length > budget) {
+      const locationTail = core.match(/\b(?:in|near|on|at)\s+[A-Za-z0-9][A-Za-z0-9,'-]*(?:\s+[A-Za-z0-9][A-Za-z0-9,'-]*){0,2}$/i)?.[0] || '';
+      if (locationTail && locationTail.length < budget - 8) {
+        let lead = core.slice(0, core.length - locationTail.length).trim();
+        while (lead.length && (lead.length + 1 + locationTail.length) > budget) lead = lead.replace(/^\S+\s*/, '');
+        core = [lead, locationTail].filter(Boolean).join(' ');
+      }
+      const stop = new Set(['in','on','at','near','for','with','and','or','of','to','&','-']);
+      while (core.length > budget && core.includes(' ')) core = core.slice(0, core.lastIndexOf(' ')).trim();
+      while (stop.has(core.split(/\s+/).at(-1)?.toLowerCase())) core = core.slice(0, core.lastIndexOf(' ')).trim();
+      if (core.length > budget) core = core.slice(0, budget).replace(/[\s&|,:;-]+$/,'').trim();
+    }
     const nextTitle = (prefix + core + suffix).slice(0, MAX).trim();
     if (nextTitle === oldTitle) continue;
     html = html.replace(titleMatch[0], '<title>' + encode(nextTitle) + '</title>');
