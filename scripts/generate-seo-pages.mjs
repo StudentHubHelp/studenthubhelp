@@ -219,7 +219,6 @@ function citySeoProfile(city){
   }
   const topAreaDetails=[...areaCounts.entries()]
     .sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))
-    .slice(0,5)
     .map(([areaKey,count])=>{
       const categoryCounts=areaCategoryCounts.get(areaKey)||new Map();
       const topCategory=[...categoryCounts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0]?.[0]||'';
