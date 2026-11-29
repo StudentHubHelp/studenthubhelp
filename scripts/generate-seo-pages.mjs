@@ -1136,6 +1136,18 @@ for(const cs of CITY_HTML_ROOTS){
   html=html.replace(/(<meta\s+property=["']og:url["']\s+content=["'])[^"']*(["'][^>]*>)/i,'$1'+esc(cityUrl)+'$2');
   html=html.replaceAll('https://studenthubhelp.in/'+sourcePath,cityUrl);
   for(const other of CITY_HTML_ROOTS) html=html.replaceAll('href="/'+other+'.html"','href="/'+other+'/"');
+  // Remove links to city hubs currently marked noindex from every section, not only the footer.
+  const noindexCitySlugs=[...CITY_HTML_ROOTS].filter(citySlug=>{
+    const cityState=NEXT_PAGE_STATE.pages[pageStateKey({type:'cityHub',citySlug})];
+    return !(cityState?.status==='index' && cityState?.robots==='index,follow');
+  });
+  for(const blockedSlug of noindexCitySlugs){
+    const blockedHref='/'+blockedSlug+'/';
+    const escapedHref=blockedHref.replace(/[.*+?^${}()|[\]\\]/g,'\\  // Strict internal-link policy: only city hubs with index,follow remain clickable.
+  const cityCrossLinks=[...CITY_HTML_ROOTS].map(citySlug=>{');
+    const blockedAnchor=new RegExp('<a\\b([^>]*\\bhref=["\\']'+escapedHref+'["\\'][^>]*)>([\\s\\S]*?)<\\/a>','gi');
+    html=html.replace(blockedAnchor,(_full,_attrs,inner)=>'<span aria-disabled="true" data-noindex-city-link="'+blockedSlug+'">'+inner+'</span>');
+  }
   // Strict internal-link policy: only city hubs with index,follow remain clickable.
   const cityCrossLinks=[...CITY_HTML_ROOTS].map(citySlug=>{
     const cityState=NEXT_PAGE_STATE.pages[pageStateKey({type:'cityHub',citySlug})];
