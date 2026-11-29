@@ -278,7 +278,7 @@ function titleForCategory(meta, city){
   return 'Best '+(CATEGORY_TITLE_LABELS[meta.type]||meta.label)+' in '+city+' | StudentHubHelp';
 }
 function titleForAreaCategory(meta,area,city){
-  return 'Best '+(CATEGORY_TITLE_LABELS[meta.type]||meta.label)+' in '+area+' | StudentHubHelp';
+  return 'Best '+(CATEGORY_TITLE_LABELS[meta.type]||meta.label)+' in '+area+', '+city+' | StudentHubHelp';
 }
 function titleForArea(area, city, rows, hasCoaching){
   return 'Best Hostels, PGs, Libraries, Cafes & Tiffin Services in '+area+', '+city+' | StudentHubHelp';
