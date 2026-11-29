@@ -3,7 +3,7 @@ import path from 'node:path';
 
 const ROOT = process.cwd();
 const SKIP_DIRS = new Set(['.git','.github','node_modules','tests','docs','office']);
-const SKIP_FILES = new Set(['index.html']); // Keep the live homepage completely untouched.
+
 const BRAND = ' | StudentHubHelp';
 const MAX = 60;
 let scanned = 0, changed = 0, missingTitles = 0;
@@ -17,7 +17,7 @@ function makeTitle(raw) {
   const startsWithKeyword = /^(best|top)\b/i.test(title);
   const prefix = startsWithKeyword ? '' : 'Best ';
   let core = title.replace(/\s*\|\s*StudentHubHelp$/i,'').trim();
-  const suffix = BRAND;
+  const replacements = [\n    [/\\bStudent\\s+PGs?\\b/gi, 'PG & Hostel'],\n    [/\\bStudent\\s+Hostels?\\b/gi, 'Hostel & PG'],\n    [/\\bStudent\\s+Tiffin(?:\\s+Services?)?\\b/gi, 'Tiffin & Mess'],\n    [/\\bStudent\\s+Libraries?\\b/gi, 'Library & Study Room'],\n    [/\\bStudent\\s+Cafes?\\b/gi, 'Cafe'],\n    [/\\bStudent\\s+Bookstores?\\b/gi, 'Bookstore & Stationery'],\n    [/\\bStudent\\s+Listings?\\b/gi, 'Listings'],\n    [/\\bStudent\\s+Properties\\b/gi, 'Properties'],\n    [/\\bStudent\\s+Area\\s+Guides?\\b/gi, 'Area Guide']\n  ];\n  for (const [pattern, replacement] of replacements) core = core.replace(pattern, replacement);\n  const suffix = BRAND;
   const budget = MAX - prefix.length - suffix.length;
   core = core.split(/\s+/).filter(Boolean).join(' ');
   if (core.length > budget) {
@@ -45,7 +45,7 @@ async function walk(dir) {
       continue;
     }
     if (!entry.isFile() || !entry.name.toLowerCase().endsWith('.html')) continue;
-    if (path.relative(ROOT, full).replace(/\\\\/g,'/') === 'index.html') continue;
+    if (path.relative(ROOT, full) === 'index.html') continue;
     let html = await readFile(full, 'utf8');
     scanned++;
     const titleMatch = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
