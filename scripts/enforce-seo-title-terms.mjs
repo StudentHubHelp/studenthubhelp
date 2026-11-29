@@ -5,7 +5,7 @@ const ROOT = process.cwd();
 const SKIP_DIRS = new Set(['.git','.github','_layouts','node_modules','tests','docs','office']);
 
 const BRAND = ' | StudentHubHelp';
-const MAX = 90;
+const MAX = 100;
 let scanned = 0, changed = 0, missingTitles = 0;
 
 const decode = value => value.replace(/&amp;/g,'&').replace(/&nbsp;/g,' ').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>');
@@ -102,4 +102,4 @@ async function walk(dir) {
   }
 }
 await walk(ROOT);
-console.log(JSON.stringify({ scannedHtmlPages: scanned, changed, missingTitlesCreated: missingTitles, rule: 'Every non-homepage HTML page title contains Best or Top; remove redundant Student before category terms; max 90 characters.' }, null, 2));
+console.log(JSON.stringify({ scannedHtmlPages: scanned, changed, missingTitlesCreated: missingTitles, rule: 'Every non-homepage HTML page title contains Best or Top; remove redundant Student before category terms; max 100 characters.' }, null, 2));
