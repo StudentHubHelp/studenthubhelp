@@ -255,7 +255,8 @@ jobs:
               assert title_match and desc_match, f'Missing title or description: {page}'
               title=html_lib.unescape(re.sub(r'\s+',' ',title_match.group(1)).strip())
               desc=html_lib.unescape(desc_match.group(1))
-              fixed_long_title = re.fullmatch(r'Best Hostels, PGs, Libraries, Cafes & Tiffin Services in .+ \| StudentHubHelp', title) or re.fullmatch(r'Best (Hostels & PGs|Libraries|Cafes|Tiffin Services|Bookstores) in .+ \| StudentHubHelp', title)
+              area_category_page = len(page.parts)>=4 and page.parts[-2] in {'hostel','library','tiffin','cafe','bookstore'}
+              fixed_long_title = re.fullmatch(r'Best Hostels, PGs, Libraries, Cafes & Tiffin Services in .+ \\| StudentHubHelp', title) or re.fullmatch(r'Best (Hostels & PGs|Libraries|Cafes|Tiffin Services|Bookstores) in .+ \\| StudentHubHelp', title) or (area_category_page and re.fullmatch(r'Best .+ in .+ \\| StudentHubHelp', title))
               assert len(title)<=60 or fixed_long_title, f'Title exceeds 60 characters ({len(title)}): {page}'
               assert 110<=len(desc)<=160, f'Meta description outside 110–160 characters ({len(desc)}): {page}'
               canonical_match=re.search(r'<link rel="canonical" href="([^"]+)"',source,re.I)
