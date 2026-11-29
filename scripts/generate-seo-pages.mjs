@@ -1188,6 +1188,22 @@ for(const cs of CITY_HTML_ROOTS){
   }
   await write(folderPath,html);
 }
+// City hubs must never link to missing area-hub files. When an area is below
+// the publishing threshold (or has no complete editorial profile), create a
+// safe redirect stub and matching Pages redirect to the existing city hub.
+// Only inspect area URLs actually linked from the 14 public city hub sources.
+for (const citySlug of CITY_HTML_ROOTS) {
+  const source = await readFile(citySlug + '.html', 'utf8').catch(() => '');
+  const pattern = new RegExp('href=["\\']/' + citySlug + '/([^/"?#]+)/?["\\']', 'g');
+  for (const match of source.matchAll(pattern)) {
+    const areaSlug = decodeURIComponent(match[1]);
+    if (!areaSlug || TABLES.some(meta => meta.type === areaSlug)) continue;
+    const areaPath = citySlug + '/' + areaSlug + '/index.html';
+    const exists = expected.has(areaPath) || !!(await readFile(areaPath, 'utf8').catch(() => null));
+    if (!exists) areaRedirects.set('/' + citySlug + '/' + areaSlug + '/', '/' + citySlug + '/');
+  }
+}
+
 // Every 301 target must exist after eligibility filtering; otherwise merge to its city hub.
 for(const [from,rawTarget] of [...areaRedirects.entries()]){
   let target=rawTarget;
