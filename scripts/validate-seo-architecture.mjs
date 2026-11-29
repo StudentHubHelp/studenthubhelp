@@ -108,6 +108,20 @@ for(const relativePath of manifest.expected||[]){
   const path=relativePath.replace(/^\.\//,'');
   const html=await readPage(path);
   if(!html) continue;
+  const normalizedPath='/'+path.replace(/index\\.html$/,'').replace(/\\/+/g,'/');
+  const areaPage=/^\\/[^/]+\\/[^/]+\\/$/.test(normalizedPath) && !CATEGORIES.includes(normalizedPath.split('/').filter(Boolean)[1]);
+  const areaCategoryPage=/^\\/[^/]+\\/(?:hostel|library|tiffin|cafe|bookstore)\\/[^/]+\\/$/.test(normalizedPath);
+  if(areaPage||areaCategoryPage){
+    const title=textOf(getTag(html,/<title>([\\s\\S]*?)<\\/title>/i));
+    const canonical=canonicalOf(html);
+    const h1=textOf(getTag(html,/<h1\\b[^>]*>([\\s\\S]*?)<\\/h1>/i));
+    if(!title || !h1 || !canonical) errors.push('Area landing page is missing title, H1 or canonical: '+path);
+    if(!robotsOf(html).includes('noindex')) errors.push('Non-indexable area page must explicitly be noindex: '+path);
+    if(canonical!==BASE+normalizedPath.replace(/^\\//,'')) errors.push('Area page canonical mismatch: '+path+' -> '+canonical);
+    if(!html.includes('BreadcrumbList') || !html.includes('StudentHubHelp')) errors.push('Area page is missing breadcrumb or site branding: '+path);
+    if(areaPage && !html.includes('area-overview') && !html.includes('area-editorial-profile')) errors.push('Area hub is missing its locality overview: '+path);
+    if(!/class=[\\\"'][^\\\"']*property-card/.test(html)) errors.push('Area page has no server-rendered listing cards: '+path);
+  }
   if(robotsOf(html).includes('noindex')){
     const url=new URL('/'+path.replace(/index\.html$/,''),BASE);
     noindexPaths.add(url.pathname);
