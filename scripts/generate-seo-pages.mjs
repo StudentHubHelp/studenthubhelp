@@ -188,7 +188,7 @@ function citySeoProfile(city){
   const ordered=TABLES.filter(meta=>(counts.get(meta.type)||0)>0)
     .sort((a,b)=>(counts.get(b.type)||0)-(counts.get(a.type)||0));
   const topServices=ordered.slice(0,2).map(meta=>meta.type==='hostel'?'Hostels & PGs':meta.type==='tiffin'?'Tiffin & Mess':meta.type==='library'?'Libraries':meta.type==='cafe'?'Cafes':'Bookstores');
-  const titleServices=ordered.slice(0,2).map(meta=>meta.type==='hostel'?(ordered.length===1?'Hostels & PGs':'Hostels, PGs'):meta.type==='tiffin'?'Tiffin':meta.type==='library'?'Libraries':meta.type==='cafe'?'Cafes':'Bookstores');
+  const titleServices=ordered.map(meta=>meta.type==='hostel'?'Hostels & PGs':meta.type==='tiffin'?'Tiffin & Mess':meta.type==='library'?'Libraries & Study Rooms':meta.type==='cafe'?'Cafes':'Bookstores & Stationery');
   const areaCounts=new Map(),areaCategoryCounts=new Map(),areaNames=new Map();
   const normalizeArea=value=>key(value).replace(/[,.]+/g,' ').replace(/\s+/g,' ').trim();
   for(const row of rows){
@@ -222,9 +222,7 @@ function joinWithAnd(items){
 }
 function titleForCity(city, rows){
   const profile=citySeoProfile({name:city,rows});
-  const types=profile.ordered.map(meta=>meta.type);
-  let phrase=profile.titleServices.join(' & ')||'Student Services';
-  if(key(city)==='kota' && types.includes('hostel') && types.includes('tiffin')) phrase='PGs, Hostels & Tiffin';
+  const phrase=profile.titleServices.length?joinWithAnd(profile.titleServices):'Services';
   return 'Best '+phrase+' in '+city+' | StudentHubHelp';
 }
 function descriptionForCity(city){
@@ -278,8 +276,8 @@ function cityContentIntro(city){
     '<p>'+esc(coachingText)+'</p></section>';
 }
 function titleForCategory(meta, city){
-  const singular={hostel:'Hostels & PGs',tiffin:'Tiffin Services',library:'Libraries & Study Rooms',cafe:'Student Cafes',bookstore:'Bookstores'}[meta.type]||meta.label;
-  return 'Best '+singular+' in '+city+' | StudentHubHelp';
+  const category={hostel:'Hostels & PG Accommodation',tiffin:'Tiffin & Mess Services',library:'Libraries & Study Rooms',cafe:'Cafes & Coffee Shops',bookstore:'Bookstores & Stationery'}[meta.type]||meta.label;
+  return 'Best '+category+' in '+city+' | StudentHubHelp';
 }
 function titleForAreaCategory(meta,area,city){
   const short={hostel:'Hostels & PGs',tiffin:'Tiffin',library:'Libraries',cafe:'Cafes',bookstore:'Bookstores'}[meta.type]||meta.label;
@@ -287,14 +285,10 @@ function titleForAreaCategory(meta,area,city){
 }
 function titleForArea(area, city, rows, hasCoaching){
   const types=new Set(rows.map(row=>row.type));
-  const names=[];
-  if(types.has('hostel')) names.push('Hostels & PGs');
-  if(types.has('library')) names.push('Libraries');
-  if(types.has('tiffin')) names.push('Tiffin Services');
-  if(types.has('cafe')) names.push('Cafes');
-  if(types.has('bookstore')) names.push('Bookstores');
-  const category=names.slice(0,2).join(' & ')||'Student Services';
-  return 'Best '+category+' near '+area+', '+city+' | StudentHubHelp';
+  const labels={hostel:'Hostels & PGs',tiffin:'Tiffin & Mess',library:'Libraries & Study Rooms',cafe:'Cafes',bookstore:'Bookstores & Stationery'};
+  const names=['hostel','tiffin','library','cafe','bookstore'].filter(type=>types.has(type)).map(type=>labels[type]);
+  const category=names.length?joinWithAnd(names):'Services';
+  return 'Best '+category+' in '+area+', '+city+' | StudentHubHelp';
 }
 function titleForCoaching(coach,city){
   return 'Best Hostels & Student Services Near '+label(coach.name)+' in '+city+' | StudentHubHelp';
@@ -592,7 +586,7 @@ function faqForCoaching(coach,city,rows){
 }
 function faqHtml(items){if(!items.length)return '';return '<section class="section seo-faq" aria-label="Common questions"><h2>Quick answers</h2>'+items.map(item=>'<details><summary>'+esc(item.question)+'</summary><p>'+esc(item.answer)+'</p></details>').join('')+'</section>';}
 function metaDescription(value){let text=String(value||'').replace(/\s+/g,' ').trim();if(text.length<110)text+=' Browse active listings on StudentHubHelp and check each listing status.';if(text.length>160)text=text.slice(0,157).replace(/\s+\S*$/,'').trim()+'…';return text;}
-function limitTitle(value,max=60){const suffix=' | StudentHubHelp';const title=String(value||'').replace(/\s+/g,' ').trim();if(title.length<=max)return title;const source=title.endsWith(suffix)?title.slice(0,-suffix.length).trim():title;const room=max-suffix.length;const words=source.split(/\s+/);while(words.length&&words.join(' ').length>room)words.pop();const base=words.join(' ')||source.slice(0,room).trim();return base+suffix;}
+function limitTitle(value,max=90){const suffix=' | StudentHubHelp';const title=String(value||'').replace(/\s+/g,' ').trim();if(title.length<=max)return title;const source=title.endsWith(suffix)?title.slice(0,-suffix.length).trim():title;const room=max-suffix.length;const words=source.split(/\s+/);while(words.length&&words.join(' ').length>room)words.pop();const base=words.join(' ')||source.slice(0,room).trim();return base+suffix;}
 function shell({title,description,canonical,h1,crumbs,body,depth=2,about=[],itemRows=[],faqItems=[],cityHub=false,robots='index,follow'}){
   title=limitTitle(title);
   const canonicalAbs=canonical;
