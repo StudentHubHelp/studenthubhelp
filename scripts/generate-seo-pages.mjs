@@ -1204,6 +1204,19 @@ for (const citySlug of CITY_HTML_ROOTS) {
   }
 }
 
+// Preserve the old area URLs as safe redirects after city cards move to live search.
+// These areas are not currently eligible for standalone indexable hub pages.
+for (const [from, to] of [
+  ['/bengaluru/basavanagudi/', '/bengaluru/'],
+  ['/bengaluru/indiranagar/', '/bengaluru/'],
+  ['/bengaluru/malleshwaram/', '/bengaluru/'],
+  ['/bengaluru/jayanagar/', '/bengaluru/'],
+  ['/bengaluru/vijayanagar/', '/bengaluru/'],
+  ['/chennai/mylapore/', '/chennai/'],
+  ['/kota/new-jawahar-nagar-talwandi/', '/kota/'],
+  ['/kota/talwandi/', '/kota/']
+]) areaRedirects.set(from, to);
+
 // Every 301 target must exist after eligibility filtering; otherwise merge to its city hub.
 for(const [from,rawTarget] of [...areaRedirects.entries()]){
   let target=rawTarget;
