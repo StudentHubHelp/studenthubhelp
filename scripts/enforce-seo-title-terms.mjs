@@ -26,15 +26,18 @@ async function walk(dir) {
     const decode = value => value.replace(/&amp;/g,'&').replace(/&nbsp;/g,' ').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>');
     const encode = value => value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     const oldTitle = decode(titleMatch[1].replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim());
-    if (!oldTitle || /\b(best|top)\b/i.test(oldTitle)) continue;
+    if (!oldTitle) continue;
+    const hasKeyword = /\b(best|top)\b/i.test(oldTitle);
     const hasBrand = /\s\|\sStudentHubHelp$/i.test(oldTitle);
     let core = hasBrand ? oldTitle.replace(/\s\|\sStudentHubHelp$/i,'').trim() : oldTitle;
-    const suffix = hasBrand ? BRAND : '';
-    const budget = MAX - suffix.length - 'Best '.length;
+    const prefix = hasKeyword ? '' : 'Best ';
+    const suffix = BRAND;
+    const budget = MAX - suffix.length - prefix.length;
     core = core.split(/\s+/).filter(Boolean).join(' ');
     while (core.length > budget && core.includes(' ')) core = core.slice(0, core.lastIndexOf(' '));
     if (core.length > budget) core = core.slice(0, budget).trim();
-    const nextTitle = ('Best ' + core + suffix).slice(0, MAX).trim();
+    const nextTitle = (prefix + core + suffix).slice(0, MAX).trim();
+    if (nextTitle === oldTitle) continue;
     html = html.replace(titleMatch[0], '<title>' + encode(nextTitle) + '</title>');
     const replaceMeta = (source, attr, value) => source.replace(/<meta\b[^>]*>/gi, tag => {
       const key = tag.match(new RegExp('\\b(?:property|name)=[\\\"\\\']'+attr+'[\\\"\\\']','i'));
