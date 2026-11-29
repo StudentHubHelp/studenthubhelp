@@ -817,6 +817,13 @@ for(const cs of CITY_HTML_ROOTS){
   const folderPath=cs+'/index.html';
   const cityUrl=new URL(cs+'/',BASE).href;
   const decision=decideAndStorePage({type:'cityHub',citySlug:cs},{listingCount:city?.rows.length||0},folderPath,true);
+  if((city?.rows.length||0)<LOCATION_MIN_PROPERTIES){
+    ROOT_CITY_REDIRECTS.push({from:'/'+sourcePath,to:decision.status==='redirect'?parentPath({type:'cityHub',citySlug:cs}):'/'+cs+'/'});
+    if(decision.status==='redirect') ROOT_CITY_REDIRECTS.push({from:'/'+cs+'/',to:parentPath({type:'cityHub',citySlug:cs})});
+    else { expected.add(folderPath); if(decision.sitemap) generated.push(cityUrl); }
+    await write(sourcePath,html);
+    continue;
+  }
   const title=limitTitle(titleForCity(cityName,city?.rows||[]));
   html=html.replace(/<meta\s+name=["']robots["'][^>]*>/i,'<meta name="robots" content="noindex,follow">');
   if(!/<meta\s+name=["']robots["']/i.test(html)) html=html.replace('</head>','<meta name="robots" content="noindex,follow"></head>');
@@ -841,6 +848,9 @@ for(const c of cities.values()){
   const cityHubPath=cs+'/index.html';
   const cityHubDecision=decideAndStorePage({type:'cityHub',citySlug:cs},{listingCount:c.rows.length},cityHubPath,CITY_HTML_ROOTS.has(cs));
   const cityCrumbUrl=cityHubDecision.linkable?cityUrl:new URL('student-cities.html',BASE).href;
+  const categoryDecisions=new Map();
+  let cityCoachingSlugs=[];
+  if(c.rows.length>=LOCATION_MIN_PROPERTIES){
   if(CITY_HTML_ROOTS.has(cs)&&cs!=='sikar'){
     const htmlPath=cs+'.html';
     let cityHtml=await readFile(htmlPath,'utf8');
@@ -873,7 +883,6 @@ for(const c of cities.values()){
   }
   const groups=new Map();
   for(const r of c.rows){if(!groups.has(r.type))groups.set(r.type,[]);groups.get(r.type).push(r);}
-  const categoryDecisions=new Map();
   for(const meta of TABLES){
     const rows=groups.get(meta.type)||[];
     const path=cs+'/'+meta.type+'/index.html';
@@ -884,7 +893,7 @@ for(const c of cities.values()){
   const eligibleGroups=new Map([...groups.entries()].filter(([type])=>categoryDecisions.get(type)?.linkable));
   const categories=[...eligibleGroups.keys()].map(type=>TABLES.find(t=>t.type===type));
   const categoryLinks=categories.map(meta=>'<a href="'+esc(meta.type+'/')+'">'+meta.icon+' '+esc(meta.label)+'</a>').join('');
-  const cityCoachingSlugs=[...new Set(c.rows.flatMap(matchedCoachings))];
+  cityCoachingSlugs=[...new Set(c.rows.flatMap(matchedCoachings))];
   const coachingLinks=cityCoachingSlugs.map(s=>{const m=coachingBySlug(s);return '<a href="'+esc('/'+cs+'/'+entitySection(m)+'/'+m.slug+'/')+'">'+entityIcon(m)+' '+esc(m.name)+'</a>';}).join('');
   const coachingSection=coachingLinks?'<section class="section"><h2>Coaching institutes & landmarks in '+esc(c.name)+'</h2><p>Explore student properties connected to coaching institutes and local landmarks through active listing details.</p><div class="links">'+coachingLinks+'</div></section>':'';
   const cityCategoryCards=TABLES.map(m=>{const rows=groups.get(m.type)||[],decision=categoryDecisions.get(m.type),target=decision?.linkable?m.type+'/':'/'+m.finder+'?q='+encodeURIComponent(c.name),countText=rows.length===1?'1 active record':rows.length+' active records',verified=rows.filter(row=>row.verified===true).length,verifiedText=verified===1?'1 marked verified':verified+' marked verified';return '<article class="category-card"><h2>'+m.icon+' '+esc(m.label)+'</h2><p>'+countText+'; '+verifiedText+'.</p><a href="'+esc(target)+'">Explore '+esc(m.label)+' in '+esc(c.name)+' →</a></article>';}).join('');
@@ -914,6 +923,7 @@ for(const c of cities.values()){
       '<section class="section"><a href="'+esc(rel(2,cityCrumbUrl))+'">← Back to '+esc(c.name)+'</a> · <a href="'+esc(rel(2,new URL(meta.finder,BASE).href))+'">Open '+esc(meta.label)+' Finder</a></section>';
     const p=dir+'/index.html'; expected.add(p); if(decision.sitemap) generated.push(url);
     await write(p,shell({title:titleForCategory(meta,c.name),description:'Find '+rows.length+' active '+meta.label.toLowerCase()+' in '+c.name+'. Compare local areas, facilities and provider details on StudentHubHelp.',canonical:url,h1:meta.label+' in '+c.name,crumbs:[{name:c.name,url:cityCrumbUrl},{name:meta.label,url}],body,depth:3,about:[{'@type':'City','name':c.name,'containedInPlace':{'@type':'State','name':stateForCity(c.name,rows)}},{'@type':'Thing','name':meta.label}],itemRows:rows,faqItems:faqForCategory(meta,c,rows),robots:decision.robots}));
+  }
   }
 
   const areas=new Map();
