@@ -852,7 +852,7 @@ for(const c of cities.values()){
     if(cityRootHtml){
       for(const meta of TABLES){
         if(categoryDecisions.get(meta.type)?.linkable) continue;
-        const linkPattern=new RegExp(String.raw\`\\s*[·|]\\s*<a\\b(?=[^>]*href="/\${cs}/\${meta.type}/")[^>]*>[\\s\\S]*?<\\/a>\`,'gi');
+        const linkPattern=new RegExp('\\s*[·|]\\s*<a href="/'+cs+'/'+meta.type+'/">[\\s\\S]*?<\\/a>','gi');
         cityRootHtml=cityRootHtml.replace(linkPattern,'');
       }
       await write(cityRootPath,cityRootHtml);
