@@ -214,12 +214,19 @@ jobs:
               assert '"@type":"FAQPage"' in page_html and '"@type":"ItemList"' in page_html, f'City guide FAQ/ItemList schema missing: {city_page}'
               assert 'class="listing-card"' in page_html, f'City guide must include server-rendered listing cards: {city_page}'
               assert '...' not in page_html, f'City guide contains an ellipsis placeholder: {city_page}'
+          import json
+          page_state=json.loads(Path('data/seo-page-state.json').read_text(encoding='utf-8'))
           all_city_slugs=['sikar','jaipur','jhunjhunu','kota','delhi','gurugram','bengaluru','patna','chennai','pune','coimbatore','lucknow','ahmedabad','hyderabad']
+          linkable={slug for slug in all_city_slugs if page_state.get('pages',{}).get(f'cityHub|{slug}||',{}).get('status')=='index' and page_state.get('pages',{}).get(f'cityHub|{slug}||',{}).get('robots')=='index,follow'}
           for current in all_city_slugs:
               city_html=Path(current,'index.html').read_text(encoding='utf-8')
               for target in all_city_slugs:
-                  assert f'href="/{target}/"' in city_html, f'{current} footer is missing {target} city link'
-          print('Canonical city hub and 14-city footer validation passed.')
+                  linked=f'href="/{target}/"' in city_html
+                  if target in linkable:
+                      assert linked, f'{current} is missing linkable city {target}'
+                  else:
+                      assert not linked, f'{current} links to noindex city {target}'
+          print(f'Canonical city hubs validated; {len(linkable)} indexable city links retained and noindex city links excluded.')
           PY
 
       - name: Run full SEO architecture lint
