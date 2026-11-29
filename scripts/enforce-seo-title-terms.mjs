@@ -2,10 +2,37 @@ import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const ROOT = process.cwd();
-const SKIP_DIRS = new Set(['.git','.github','node_modules','_layouts','admin','chatbot','supabase','tests','docs','office']);
+const SKIP_DIRS = new Set(['.git','.github','node_modules','tests','docs','office']);
 const BRAND = ' | StudentHubHelp';
 const MAX = 60;
-let scanned = 0, changed = 0, skippedNoindex = 0;
+let scanned = 0, changed = 0, missingTitles = 0;
+
+const decode = value => value.replace(/&amp;/g,'&').replace(/&nbsp;/g,' ').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>');
+const encode = value => value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+function makeTitle(raw) {
+  let title = decode(String(raw || '').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim());
+  if (!title) title = 'StudentHubHelp Student Services';
+  const startsWithKeyword = /^(best|top)\b/i.test(title);
+  const prefix = startsWithKeyword ? '' : 'Best ';
+  let core = title.replace(/\s*\|\s*StudentHubHelp$/i,'').trim();
+  const suffix = BRAND;
+  const budget = MAX - prefix.length - suffix.length;
+  core = core.split(/\s+/).filter(Boolean).join(' ');
+  if (core.length > budget) {
+    const locationTail = core.match(/\b(?:in|near|on|at)\s+[A-Za-z0-9][A-Za-z0-9,'-]*(?:\s+[A-Za-z0-9][A-Za-z0-9,'-]*){0,2}$/i)?.[0] || '';
+    if (locationTail && locationTail.length < budget - 8) {
+      let lead = core.slice(0, core.length - locationTail.length).trim();
+      while (lead.length && (lead.length + 1 + locationTail.length) > budget) lead = lead.replace(/^\S+\s*/, '');
+      core = [lead, locationTail].filter(Boolean).join(' ');
+    }
+    const stop = new Set(['in','on','at','near','for','with','and','or','of','to','&','-']);
+    while (core.length > budget && core.includes(' ')) core = core.slice(0, core.lastIndexOf(' ')).trim();
+    while (stop.has(core.split(/\s+/).at(-1)?.toLowerCase())) core = core.slice(0, core.lastIndexOf(' ')).trim();
+    if (core.length > budget) core = core.slice(0, budget).replace(/[\s&|,:;-]+$/,'').trim();
+  }
+  return (prefix + core + suffix).slice(0, MAX).trim();
+}
 
 async function walk(dir) {
   const entries = await readdir(dir, { withFileTypes: true });
@@ -18,44 +45,28 @@ async function walk(dir) {
     }
     if (!entry.isFile() || !entry.name.toLowerCase().endsWith('.html')) continue;
     let html = await readFile(full, 'utf8');
-    const titleMatch = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
-    if (!titleMatch) continue;
     scanned++;
-    const robots = html.match(/<meta\b(?=[^>]*\bname=[\"']robots[\"'])[^>]*\bcontent=[\"']([^\"']*)[\"'][^>]*>/i)?.[1] || '';
-    if (/\bnoindex\b/i.test(robots)) { skippedNoindex++; continue; }
-    const decode = value => value.replace(/&amp;/g,'&').replace(/&nbsp;/g,' ').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>');
-    const encode = value => value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    const oldTitle = decode(titleMatch[1].replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim());
-    if (!oldTitle) continue;
-    const hasKeyword = /\b(best|top)\b/i.test(oldTitle);
-    const hasBrand = /\s\|\sStudentHubHelp$/i.test(oldTitle);
-    let core = hasBrand ? oldTitle.replace(/\s\|\sStudentHubHelp$/i,'').trim() : oldTitle;
-    const prefix = hasKeyword ? '' : 'Best ';
-    const suffix = BRAND;
-    const budget = MAX - suffix.length - prefix.length;
-    core = core.split(/\s+/).filter(Boolean).join(' ');
-    if (core.length > budget) {
-      const locationTail = core.match(/\b(?:in|near|on|at)\s+[A-Za-z0-9][A-Za-z0-9,'-]*(?:\s+[A-Za-z0-9][A-Za-z0-9,'-]*){0,2}$/i)?.[0] || '';
-      if (locationTail && locationTail.length < budget - 8) {
-        let lead = core.slice(0, core.length - locationTail.length).trim();
-        while (lead.length && (lead.length + 1 + locationTail.length) > budget) lead = lead.replace(/^\S+\s*/, '');
-        core = [lead, locationTail].filter(Boolean).join(' ');
-      }
-      const stop = new Set(['in','on','at','near','for','with','and','or','of','to','&','-']);
-      while (core.length > budget && core.includes(' ')) core = core.slice(0, core.lastIndexOf(' ')).trim();
-      while (stop.has(core.split(/\s+/).at(-1)?.toLowerCase())) core = core.slice(0, core.lastIndexOf(' ')).trim();
-      if (core.length > budget) core = core.slice(0, budget).replace(/[\s&|,:;-]+$/,'').trim();
+    const titleMatch = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
+    let oldTitle = titleMatch ? decode(titleMatch[1].replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim()) : '';
+    if (!titleMatch) {
+      missingTitles++;
+      const h1 = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1];
+      const fallback = h1 || path.basename(full, '.html').replace(/[-_]+/g,' ');
+      oldTitle = fallback || 'StudentHubHelp Student Services';
+      const next = makeTitle(oldTitle);
+      html = html.replace(/<head\b[^>]*>/i, match => match + '\n<title>' + encode(next) + '</title>');
+      changed++;
+      await writeFile(full, html);
+      continue;
     }
-    const nextTitle = (prefix + core + suffix).slice(0, MAX).trim();
+    const nextTitle = makeTitle(oldTitle);
     if (nextTitle === oldTitle) continue;
     html = html.replace(titleMatch[0], '<title>' + encode(nextTitle) + '</title>');
-    const replaceMeta = (source, attr, value) => source.replace(/<meta\b[^>]*>/gi, tag => {
-      const key = tag.match(new RegExp('\\b(?:property|name)=[\\\"\\\']'+attr+'[\\\"\\\']','i'));
-      if (!key) return tag;
-      return tag.replace(/\bcontent=(["'])([\s\S]*?)\1/i, (_match, quote) => 'content=' + quote + encode(value) + quote);
+    html = html.replace(/<meta\b[^>]*>/gi, tag => {
+      const attr = tag.match(/\b(?:property|name)=(["'])(og:title|twitter:title)\1/i)?.[2];
+      if (!attr) return tag;
+      return tag.replace(/\bcontent=(["'])([\s\S]*?)\1/i, (_match, quote) => 'content=' + quote + encode(nextTitle) + quote);
     });
-    html = replaceMeta(html, 'og:title', nextTitle);
-    html = replaceMeta(html, 'twitter:title', nextTitle);
     html = html.replace(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi, block => {
       const match = block.match(/^(<script\b[^>]*>)([\s\S]*?)(<\/script>)$/i);
       if (!match) return block;
@@ -75,4 +86,4 @@ async function walk(dir) {
   }
 }
 await walk(ROOT);
-console.log(JSON.stringify({ scannedIndexableCandidates: scanned, changed, skippedNoindex, rule: 'Every indexable HTML title contains Best or Top; max 60 characters.' }, null, 2));
+console.log(JSON.stringify({ scannedHtmlPages: scanned, changed, missingTitlesCreated: missingTitles, rule: 'Every HTML page title contains Best or Top, including noindex pages; max 60 characters.' }, null, 2));
