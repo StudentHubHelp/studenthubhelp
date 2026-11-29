@@ -101,7 +101,7 @@ for(const relativePath of manifest.expected||[]){
   }
 }
 
-// Legacy city .html aliases must not be used as internal links; footer city cross-links are exempt.
+// Legacy city .html aliases must not be used as internal links.
 for(const city of ['sikar','jaipur','jhunjhunu','kota','delhi','gurugram','bengaluru','patna','chennai','pune','coimbatore','lucknow','ahmedabad','hyderabad']){
   noindexPaths.add('/'+city+'.html');
 }
@@ -116,8 +116,7 @@ for(const page of known){
     try{target=new URL(href,page.url);}catch{continue;}
     if(target.origin!==BASE) continue;
     if(noindexPaths.has(target.pathname)){
-      const isCityFolder= /^\/(?:sikar|jaipur|jhunjhunu|kota|delhi|gurugram|bengaluru|patna|chennai|pune|coimbatore|lucknow|ahmedabad|hyderabad)\/$/.test(target.pathname);
-      if(!(isCityFolder && page.html.includes('city-cross-links'))) errors.push('Indexable page links to a noindex URL: '+page.url.href+' -> '+target.href);
+      errors.push('Indexable page links to a noindex URL: '+page.url.href+' -> '+target.href);
     }
   }
 }
