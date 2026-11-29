@@ -59,8 +59,20 @@ for(const url of generated){
   const robots=robotsOf(html);
   if(!title) errors.push('Missing title: '+url.href);
   const fixedTitle=/^Best Hostels, PGs, Libraries, Cafes & Tiffin Services in .+ \| StudentHubHelp$/.test(title);
+  const categoryLabels={hostel:'Hostels & PGs',library:'Libraries',cafe:'Cafes',tiffin:'Tiffin Services',bookstore:'Bookstores'};
+  const expectedPrefix=identity?.type==='cityHub'||identity?.type==='areaHub'
+    ? 'Best Hostels, PGs, Libraries, Cafes & Tiffin Services in '
+    : identity?.type==='cityCategory'||identity?.type==='areaCategory'
+      ? 'Best '+(categoryLabels[identity.categorySlug]||'')+' in '
+      : null;
+  if(expectedPrefix && (!title.startsWith(expectedPrefix)||!title.endsWith(' | StudentHubHelp'))) errors.push('Title does not match fixed page-type format: '+url.href+' -> '+title);
   const fixedCategoryTitle=/^Best (?:Hostels & PGs|Libraries|Cafes|Tiffin Services|Bookstores) in .+ \| StudentHubHelp$/.test(title);
   if(title.length>60 && !fixedTitle && !fixedCategoryTitle) errors.push('Title exceeds 60 characters ('+title.length+'): '+url.href);
+  const metaContent=(name)=>html.match(new RegExp('<meta\\\\b[^>]*(?:property|name)=["\\\\']'+name+'["\\\\'][^>]*content=["\\\\']([^"\\\\']*)["\\\\']','i'))?.[1]||'';
+  const ogTitle=textOf(metaContent('og:title'));
+  const twitterTitle=textOf(metaContent('twitter:title'));
+  if(ogTitle!==title) errors.push('OG title mismatch: '+url.href);
+  if(twitterTitle!==title) errors.push('Twitter title mismatch: '+url.href);
   if(!description) errors.push('Missing meta description: '+url.href);
   if(description.length>160) errors.push('Meta description exceeds 160 characters ('+description.length+'): '+url.href);
   if(!h1) errors.push('Missing H1: '+url.href);
