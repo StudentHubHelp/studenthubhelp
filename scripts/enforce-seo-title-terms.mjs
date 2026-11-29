@@ -2,7 +2,7 @@ import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const ROOT = process.cwd();
-const SKIP_DIRS = new Set(['.git','.github','node_modules','tests','docs','office']);
+const SKIP_DIRS = new Set(['.git','.github','_layouts','node_modules','tests','docs','office']);
 
 const BRAND = ' | StudentHubHelp';
 const MAX = 60;
