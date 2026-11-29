@@ -42,15 +42,24 @@ function withHref(tag, target) {
 }
 
 function updateArticleCard(card, name, target) {
-  if (card.includes('href="' + target + '"') || card.includes("href='" + target + "'")) return card;
-
+  const hasTargetLink = card.includes('href="' + target + '"') || card.includes("href='" + target + "'");
   const searchLink = /<a\b([^>]*\bhref=["'][^"']*global-search\.html(?:\?[^"']*)?["'][^>]*)>([\s\S]*?)<\/a>/i;
+
   if (searchLink.test(card)) {
-    return card.replace(searchLink, (_, attrs) => {
+    let withoutDuplicate = card;
+    if (hasTargetLink) {
+      withoutDuplicate = withoutDuplicate.replace(/<a\b[^>]*>[\s\S]*?<\/a>/gi, anchor => {
+        const href = anchor.match(/\bhref=["']([^"']+)["']/i)?.[1];
+        return href === target ? '' : anchor;
+      });
+    }
+    return withoutDuplicate.replace(searchLink, (_, attrs) => {
       const cleanAttrs = attrs.replace(/\sclass=["'][^"']*["']/i, '');
       return '<a' + cleanAttrs.replace(/\bhref\s*=\s*(["'])[^"']*\1/i, 'href="' + target + '"') + '>Explore ' + escapeHtml(name) + ' Area Guide ↗</a>';
     });
   }
+
+  if (hasTargetLink) return card;
 
   const link = '<a class="area-hub-link" href="' + target + '">Explore ' + escapeHtml(name) + ' Area Guide ↗</a>';
   if (/<\/p>/i.test(card)) return card.replace(/<\/p>/i, '</p>' + link);
@@ -80,6 +89,34 @@ export function rewriteCityAreaHubLinks(html, citySlug, eligibleSlugs) {
   });
 
   return output;
+}
+
+
+export function findUnlinkedEligibleAreaCards(html, citySlug, eligibleSlugs) {
+  const eligible = eligibleSlugs instanceof Set ? eligibleSlugs : new Set(eligibleSlugs || []);
+  const unresolved = [];
+  const inspect = (card, wholeAnchor = false) => {
+    const name = areaNameFromCard(card);
+    const slug = areaSlug(name);
+    if (!name || !eligible.has(slug)) return;
+    const target = '/' + citySlug + '/' + slug + '/';
+    const anchors = [...card.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/gi)];
+    const directLink = wholeAnchor
+      ? card.match(/^<a\b[^>]*>/i)?.[0]?.match(/\bhref=["']([^"']+)["']/i)?.[1] === target
+      : anchors.some(match => match[0].match(/\bhref=["']([^"']+)["']/i)?.[1] === target);
+    const staleSearchLink = /href=["'][^"']*global-search\.html(?:\?[^"']*)?["']/i.test(card);
+    if (!directLink || staleSearchLink) unresolved.push(name);
+  };
+
+  String(html || '').replace(/<article\b(?=[^>]*\bclass=["'][^"']*\barea-card\b[^"']*["'])[^>]*>[\s\S]*?<\/article>/gi, card => {
+    inspect(card, false);
+    return card;
+  });
+  String(html || '').replace(/<a\b(?=[^>]*\bclass=["'][^"']*\barea-card\b[^"']*["'])[^>]*>[\s\S]*?<\/a>/gi, card => {
+    inspect(card, true);
+    return card;
+  });
+  return unresolved;
 }
 
 async function verifiedEligibleAreaSlugs(citySlug, pageState) {
@@ -114,12 +151,15 @@ async function main() {
 
   for (const citySlug of CITY_SLUGS) {
     const eligible = await verifiedEligibleAreaSlugs(citySlug, pageState);
+    console.log('Eligible Area Hubs for ' + citySlug + ': ' + (eligible.size ? [...eligible].join(', ') : 'none'));
     if (!eligible.size) continue;
     for (const path of [citySlug + '.html', citySlug + '/index.html']) {
       const original = await readFile(path, 'utf8').catch(() => '');
       if (!original) continue;
       filesChecked++;
       const updated = rewriteCityAreaHubLinks(original, citySlug, eligible);
+      const unresolved = findUnlinkedEligibleAreaCards(updated, citySlug, eligible);
+      if (unresolved.length) throw new Error('Eligible city area cards still lack a direct Area Hub link in ' + path + ': ' + unresolved.join(', '));
       const foundLinks = [...updated.matchAll(new RegExp('href=["\\\']/' + citySlug + '/([^/"\\\']+)/["\\\']', 'g'))]
         .filter(match => eligible.has(match[1])).length;
       cardsLinked += foundLinks;
