@@ -151,6 +151,7 @@ async function main() {
 
   for (const citySlug of CITY_SLUGS) {
     const eligible = await verifiedEligibleAreaSlugs(citySlug, pageState);
+    console.log('Eligible Area Hubs for ' + citySlug + ': ' + (eligible.size ? [...eligible].join(', ') : 'none'));
     if (!eligible.size) continue;
     for (const path of [citySlug + '.html', citySlug + '/index.html']) {
       const original = await readFile(path, 'utf8').catch(() => '');
