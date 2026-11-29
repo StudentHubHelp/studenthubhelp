@@ -846,18 +846,6 @@ for(const c of cities.values()){
     categoryDecisions.set(meta.type,decision);
     if(decision.status==='redirect') PENDING_ELIGIBILITY_REDIRECTS.set('/'+cs+'/'+meta.type+'/',parentPath({type:'cityCategory',citySlug:cs,categorySlug:meta.type}));
   }
-  if(CITY_HTML_ROOTS.has(cs)){
-    const cityRootPath=cs+'/index.html';
-    let cityRootHtml=await readFile(cityRootPath,'utf8').catch(()=>null);
-    if(cityRootHtml){
-      for(const meta of TABLES){
-        if(categoryDecisions.get(meta.type)?.linkable) continue;
-        const linkPattern=new RegExp('\\s*[·|]\\s*<a href="/'+cs+'/'+meta.type+'/">[\\s\\S]*?<\\/a>','gi');
-        cityRootHtml=cityRootHtml.replace(linkPattern,'');
-      }
-      await write(cityRootPath,cityRootHtml);
-    }
-  }
   const eligibleGroups=new Map([...groups.entries()].filter(([type])=>categoryDecisions.get(type)?.linkable));
   const categories=[...eligibleGroups.keys()].map(type=>TABLES.find(t=>t.type===type));
   const categoryLinks=categories.map(meta=>'<a href="'+esc(meta.type+'/')+'">'+meta.icon+' '+esc(meta.label)+'</a>').join('');
@@ -1142,6 +1130,12 @@ for(const cs of CITY_HTML_ROOTS){
   html=html.replace(/(<meta\s+property=["']og:url["']\s+content=["'])[^"']*(["'][^>]*>)/i,'$1'+esc(cityUrl)+'$2');
   html=html.replaceAll('https://studenthubhelp.in/'+sourcePath,cityUrl);
   for(const other of CITY_HTML_ROOTS) html=html.replaceAll('href="/'+other+'.html"','href="/'+other+'/"');
+  for(const meta of TABLES){
+    const categoryState=NEXT_PAGE_STATE.pages[pageStateKey({type:'cityCategory',citySlug:cs,categorySlug:meta.type})];
+    if(categoryState?.status==='index') continue;
+    const linkPattern=new RegExp('\\s*[·|]\\s*<a href="/'+cs+'/'+meta.type+'/">[\\s\\S]*?<\\/a>','gi');
+    html=html.replace(linkPattern,'');
+  }
   const city=cities.get(cs);
   const latestCityUpdate=(city?.rows||[]).map(row=>row.updated_at||row.created_at||'').filter(Boolean).sort().at(-1);
   if(latestCityUpdate){
