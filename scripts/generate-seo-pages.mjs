@@ -1,3 +1,4 @@
+// Area-guide pipeline: publish real listing-backed and curated city localities with index-safe states.
 import { mkdir, readdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { buildListingSelect, normalizeListingRecord } from './seo-listing-data.mjs';
 import { decidePageState, pageStateKey, parentPath } from './seo-page-eligibility.mjs';
