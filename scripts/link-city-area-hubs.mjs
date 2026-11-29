@@ -42,29 +42,31 @@ function withHref(tag, target) {
 }
 
 function updateArticleCard(card, name, target) {
-  const hasTargetLink = card.includes('href="' + target + '"') || card.includes("href='" + target + "'");
   const searchLink = /<a\b([^>]*\bhref=["'][^"']*global-search\.html(?:\?[^"']*)?["'][^>]*)>([\s\S]*?)<\/a>/i;
+  const areaHubCta = '<a class="area-hub-link" href="' + target + '">Explore ' + escapeHtml(name) + ' Area Guide ↗</a>';
+  const anchorPattern = /<a\b[^>]*>[\s\S]*?<\/a>/gi;
 
   if (searchLink.test(card)) {
-    let withoutDuplicate = card;
-    if (hasTargetLink) {
-      withoutDuplicate = withoutDuplicate.replace(/<a\b[^>]*>[\s\S]*?<\/a>/gi, anchor => {
-        const href = anchor.match(/\bhref=["']([^"']+)["']/i)?.[1];
-        return href === target ? '' : anchor;
-      });
-    }
-    return withoutDuplicate.replace(searchLink, (_, attrs) => {
-      const cleanAttrs = attrs.replace(/\sclass=["'][^"']*["']/i, '');
-      return '<a' + cleanAttrs.replace(/\bhref\s*=\s*(["'])[^"']*\1/i, 'href="' + target + '"') + '>Explore ' + escapeHtml(name) + ' Area Guide ↗</a>';
+    const withoutOldAreaHubLinks = card.replace(anchorPattern, anchor => {
+      const href = anchor.match(/\bhref=["']([^"']+)["']/i)?.[1];
+      return href === target ? '' : anchor;
     });
+    return withoutOldAreaHubLinks.replace(searchLink, areaHubCta);
   }
 
-  if (hasTargetLink) return card;
+  let keptAreaHubLink = false;
+  const deduplicated = card.replace(anchorPattern, anchor => {
+    const href = anchor.match(/\bhref=["']([^"']+)["']/i)?.[1];
+    if (href !== target) return anchor;
+    if (keptAreaHubLink) return '';
+    keptAreaHubLink = true;
+    return areaHubCta;
+  });
+  if (keptAreaHubLink) return deduplicated;
 
-  const link = '<a class="area-hub-link" href="' + target + '">Explore ' + escapeHtml(name) + ' Area Guide ↗</a>';
-  if (/<\/p>/i.test(card)) return card.replace(/<\/p>/i, '</p>' + link);
-  if (/<a\b/i.test(card)) return card.replace(/<a\b/i, link + '<a');
-  return card.replace(/<\/article>/i, link + '</article>');
+  if (/<\/p>/i.test(card)) return card.replace(/<\/p>/i, '</p>' + areaHubCta);
+  if (/<a\b/i.test(card)) return card.replace(/<a\b/i, areaHubCta + '<a');
+  return card.replace(/<\/article>/i, areaHubCta + '</article>');
 }
 
 export function rewriteCityAreaHubLinks(html, citySlug, eligibleSlugs) {
@@ -101,11 +103,11 @@ export function findUnlinkedEligibleAreaCards(html, citySlug, eligibleSlugs) {
     if (!name || !eligible.has(slug)) return;
     const target = '/' + citySlug + '/' + slug + '/';
     const anchors = [...card.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/gi)];
-    const directLink = wholeAnchor
-      ? card.match(/^<a\b[^>]*>/i)?.[0]?.match(/\bhref=["']([^"']+)["']/i)?.[1] === target
-      : anchors.some(match => match[0].match(/\bhref=["']([^"']+)["']/i)?.[1] === target);
+    const directLinks = wholeAnchor
+      ? [card.match(/^<a\b[^>]*>/i)?.[0]?.match(/\bhref=["']([^"']+)["']/i)?.[1]].filter(Boolean).filter(href => href === target)
+      : anchors.map(match => match[0].match(/\bhref=["']([^"']+)["']/i)?.[1]).filter(href => href === target);
     const staleSearchLink = /href=["'][^"']*global-search\.html(?:\?[^"']*)?["']/i.test(card);
-    if (!directLink || staleSearchLink) unresolved.push(name);
+    if (directLinks.length !== 1 || staleSearchLink) unresolved.push(name);
   };
 
   String(html || '').replace(/<article\b(?=[^>]*\bclass=["'][^"']*\barea-card\b[^"']*["'])[^>]*>[\s\S]*?<\/article>/gi, card => {
