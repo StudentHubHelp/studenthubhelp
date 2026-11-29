@@ -280,8 +280,8 @@ function titleForCategory(meta, city){
   return 'Best '+category+' in '+city+' | StudentHubHelp';
 }
 function titleForAreaCategory(meta,area,city){
-  const short={hostel:'Hostels & PGs',tiffin:'Tiffin',library:'Libraries',cafe:'Cafes',bookstore:'Bookstores'}[meta.type]||meta.label;
-  return 'Best '+short+' in '+area+', '+city+' | StudentHubHelp';
+  const category={hostel:'Hostels & PG Accommodation',tiffin:'Tiffin & Mess Services',library:'Libraries & Study Rooms',cafe:'Cafes & Coffee Shops',bookstore:'Bookstores & Stationery'}[meta.type]||meta.label;
+  return 'Best '+category+' in '+area+', '+city+' | StudentHubHelp';
 }
 function titleForArea(area, city, rows, hasCoaching){
   const types=new Set(rows.map(row=>row.type));
@@ -291,7 +291,7 @@ function titleForArea(area, city, rows, hasCoaching){
   return 'Best '+category+' in '+area+', '+city+' | StudentHubHelp';
 }
 function titleForCoaching(coach,city){
-  return 'Best Hostels & Student Services Near '+label(coach.name)+' in '+city+' | StudentHubHelp';
+  return 'Best Hostels & PGs Near '+label(coach.name)+' in '+city+' | StudentHubHelp';
 }
 function card(row,depth,options={}){
   const href=rel(depth,propUrl(row));
