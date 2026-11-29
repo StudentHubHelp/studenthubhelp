@@ -122,7 +122,7 @@ for(const relativePath of manifest.expected||[]){
     if(canonical!==new URL(normalizedPath,BASE).href) errors.push('Area page canonical mismatch: '+path+' -> '+canonical);
     if(!html.includes('BreadcrumbList') || !html.includes('StudentHubHelp')) errors.push('Area page is missing breadcrumb or site branding: '+path);
     if(areaPage && !html.includes('area-overview') && !html.includes('area-editorial-profile')) errors.push('Area hub is missing its locality overview: '+path);
-    if(!/class=["'][^"']*property-card/.test(html)) errors.push('Area page has no server-rendered listing cards: '+path);
+    if(!/class=["'][^"']*property-card/.test(html) && !html.includes('area-empty-state')) errors.push('Area page has neither server-rendered listing cards nor an honest empty state: '+path);
   }
   if(robotsOf(html).includes('noindex')){
     const url=new URL('/'+path.replace(/index\.html$/,''),BASE);
