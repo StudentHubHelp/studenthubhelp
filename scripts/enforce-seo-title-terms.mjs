@@ -3,6 +3,7 @@ import path from 'node:path';
 
 const ROOT = process.cwd();
 const SKIP_DIRS = new Set(['.git','.github','node_modules','tests','docs','office']);
+const SKIP_FILES = new Set(['index.html']); // Keep the live homepage completely untouched.
 const BRAND = ' | StudentHubHelp';
 const MAX = 60;
 let scanned = 0, changed = 0, missingTitles = 0;
@@ -44,6 +45,7 @@ async function walk(dir) {
       continue;
     }
     if (!entry.isFile() || !entry.name.toLowerCase().endsWith('.html')) continue;
+    if (path.relative(ROOT, full).replace(/\\\\/g,'/') === 'index.html') continue;
     let html = await readFile(full, 'utf8');
     scanned++;
     const titleMatch = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
@@ -86,4 +88,4 @@ async function walk(dir) {
   }
 }
 await walk(ROOT);
-console.log(JSON.stringify({ scannedHtmlPages: scanned, changed, missingTitlesCreated: missingTitles, rule: 'Every HTML page title contains Best or Top, including noindex pages; max 60 characters.' }, null, 2));
+console.log(JSON.stringify({ scannedHtmlPages: scanned, changed, missingTitlesCreated: missingTitles, rule: 'Every non-homepage HTML page title contains Best or Top; remove redundant Student before category terms; max 60 characters.' }, null, 2));
