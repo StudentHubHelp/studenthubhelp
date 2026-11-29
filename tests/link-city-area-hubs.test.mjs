@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { areaSlug, rewriteCityAreaHubLinks } from '../scripts/link-city-area-hubs.mjs';
+import { areaSlug, findUnlinkedEligibleAreaCards, rewriteCityAreaHubLinks } from '../scripts/link-city-area-hubs.mjs';
 
 const eligible = new Set(['basavanagudi','indiranagar','kishan-colony-charan-singh-nagar']);
 
@@ -14,6 +14,9 @@ const alreadyLinkedFixed = rewriteCityAreaHubLinks(alreadyLinked, 'bengaluru', e
 assert.equal((alreadyLinkedFixed.match(/href="\/bengaluru\/basavanagudi\//g) || []).length, 1);
 assert.match(alreadyLinkedFixed, /Explore Basavanagudi Area Guide/);
 assert.doesNotMatch(alreadyLinkedFixed, /global-search\.html/);
+assert.deepEqual(findUnlinkedEligibleAreaCards(alreadyLinkedFixed, 'bengaluru', eligible), []);
+assert.deepEqual(findUnlinkedEligibleAreaCards(bengaluru, 'bengaluru', eligible), []);
+assert.deepEqual(findUnlinkedEligibleAreaCards(ineligible, 'bengaluru', eligible), []);
 
 const sikar = '<article class="area-card"><span class="area-count">4 listings</span><h3>Kishan Colony, Charan Singh Nagar</h3><p>Area facts.</p><a href="/sikar/hostel/">Browse Hostels &amp; PGs in Sikar →</a></article>';
 const sikarFixed = rewriteCityAreaHubLinks(sikar, 'sikar', eligible);
