@@ -187,7 +187,7 @@ function buildPropertyFaq(type) {
 // Always regenerate canonical property pages from the shared details app; do not retain legacy redirect shells.
 function buildHtml({ type, slug, name, city, area, address, description, detailsTemplate, heroImage, record = {} }) {
   const canonical = `${BASE_URL}/properties/${type}/${encodeURIComponent(slug)}/`;
-  const limitSeoTitle = (value) => { const suffix = ' | StudentHubHelp'; let text = String(value || '').replace(/\\s+/g,' ').trim(); if (text.length <= 60) return text; const core = text.replace(/\\s*\\|\\s*StudentHubHelp$/i,'').trim(); const room = 60 - suffix.length; const words = core.split(/\\s+/); while (words.length && words.join(' ').length > room) words.pop(); return (words.join(' ') || core.slice(0,room).trim()) + suffix; };\n  const categoryLabel = ({
+  const categoryLabel = ({
     hostel: 'Hostel & PG',
     tiffin: 'Tiffin & Mess',
     library: 'Library & Study Room',
@@ -229,7 +229,7 @@ function buildHtml({ type, slug, name, city, area, address, description, details
     return propertyName.length + suffix.length + 3 <= 60 ? `${propertyName} | ${suffix}` : '';
   }).find(Boolean);
   const baseTitle = fullNameTitle || titleSuffixCandidates.map(makeTitle).find(Boolean) || 'StudentHubHelp';
-  const title = /\b(best|top)\b/i.test(baseTitle) ? baseTitle : ('Best ' + baseTitle).slice(0, 60);
+  const title = (function(value){const suffix=' | StudentHubHelp';let text=String(value||'').replace(/\s+/g,' ').trim();if(text.length<=60)return text;const core=text.replace(/\s*\|\s*StudentHubHelp$/i,'').trim();const room=60-suffix.length;const words=core.split(/\s+/);while(words.length&&words.join(' ').length>room)words.pop();return (words.join(' ')||core.slice(0,room).trim())+suffix})(/\b(best|top)\b/i.test(baseTitle)?baseTitle:('Best '+baseTitle));
 
   const locationText = [address, area, city].filter(Boolean).map(value => String(value).trim()).filter(Boolean).join(' · ');
   const sourceDescription = String(description || '').replace(/\s+/g, ' ').trim();
