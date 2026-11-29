@@ -130,7 +130,12 @@ for(const page of known){
     try{target=new URL(href,page.url);}catch{continue;}
     if(target.origin!==BASE) continue;
     if(noindexPaths.has(target.pathname)){
-      errors.push('Indexable page links to a noindex URL: '+page.url.href+' -> '+target.href);
+      // Area hubs are intentionally reachable as visitor navigation pages while
+      // they remain noindex. City/category pages must still never link to thin
+      // city hubs or other non-area noindex destinations.
+      const targetParts=target.pathname.split('/').filter(Boolean);
+      const isAreaGuide=targetParts.length===2 || (targetParts.length===3 && CATEGORIES.includes(targetParts[1]));
+      if(!isAreaGuide) errors.push('Indexable page links to a noindex URL: '+page.url.href+' -> '+target.href);
     }
   }
 }
