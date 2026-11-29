@@ -16,7 +16,6 @@ assert.match(alreadyLinkedFixed, /Explore Basavanagudi Area Guide/);
 assert.doesNotMatch(alreadyLinkedFixed, /global-search\.html/);
 assert.deepEqual(findUnlinkedEligibleAreaCards(alreadyLinkedFixed, 'bengaluru', eligible), []);
 assert.deepEqual(findUnlinkedEligibleAreaCards(bengaluru, 'bengaluru', eligible), ['Basavanagudi']);
-assert.deepEqual(findUnlinkedEligibleAreaCards(ineligible, 'bengaluru', eligible), []);
 
 const sikar = '<article class="area-card"><span class="area-count">4 listings</span><h3>Kishan Colony, Charan Singh Nagar</h3><p>Area facts.</p><a href="/sikar/hostel/">Browse Hostels &amp; PGs in Sikar →</a></article>';
 const sikarFixed = rewriteCityAreaHubLinks(sikar, 'sikar', eligible);
@@ -30,6 +29,7 @@ assert.match(ahmedabadFixed, /<strong>Navrangpura<\/strong>/);
 
 const ineligible = '<article class="area-card"><h3>Koramangala</h3><p>Only two records.</p><a href="/global-search.html?q=Koramangala">Explore Koramangala listings</a></article>';
 assert.equal(rewriteCityAreaHubLinks(ineligible, 'bengaluru', eligible), ineligible);
+assert.deepEqual(findUnlinkedEligibleAreaCards(ineligible, 'bengaluru', eligible), []);
 
 assert.equal(rewriteCityAreaHubLinks(bengaluruFixed, 'bengaluru', eligible), bengaluruFixed);
 assert.equal(areaSlug('Kishan Colony, Charan Singh Nagar'), 'kishan-colony-charan-singh-nagar');
