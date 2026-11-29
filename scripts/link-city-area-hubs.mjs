@@ -42,11 +42,7 @@ function withHref(tag, target) {
 }
 
 function updateArticleCard(card, name, target) {
-  const escapedTarget = target.replace(/[.*+?^$()|[\]\\]/g, '\\$&');
-  const targetLink = new RegExp('<a\\b(?=[^>]*\\bhref=["\\\']' + escapedTarget + '["\\\'])[^>]*>[\\s\\S]*?<\\/a>', 'i');
-  if (targetLink.test(card)) {
-    return card.replace(targetLink, '<a class="area-hub-link" href="' + target + '">Explore ' + escapeHtml(name) + ' Area Guide ↗</a>');
-  }
+  if (card.includes('href="' + target + '"') || card.includes("href='" + target + "'")) return card;
 
   const searchLink = /<a\b([^>]*\bhref=["'][^"']*global-search\.html(?:\?[^"']*)?["'][^>]*)>([\s\S]*?)<\/a>/i;
   if (searchLink.test(card)) {
