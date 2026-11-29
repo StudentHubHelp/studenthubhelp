@@ -180,8 +180,8 @@ jobs:
           assert 'currently publishes 14 city guide pages' in hub, 'Student Cities Hub FAQ must state 14 cities'
           assert len(re.findall(r'<article class="city-card" data-city=', hub))==14
           for city in ['sikar','bengaluru','chennai','kota','delhi','patna','jhunjhunu','pune','gurugram','coimbatore','jaipur','lucknow','ahmedabad','hyderabad']:
-              assert f'href="/{city}.html"' in hub, f'Missing {city} card in Student Cities Hub'
-              city_html=Path(city+'.html').read_text(encoding='utf-8')
+              assert f'href="/{city}/"' in hub, f'Missing canonical {city} card in Student Cities Hub'
+              city_html=Path(city,'index.html').read_text(encoding='utf-8')
               city_match=re.search(r'<script id="studenthubhelp-aeo-schema" type="application/ld\+json">([\s\S]*?)</script>', city_html)
               assert city_match, f'Missing city JSON-LD: {city}'
               city_graph=json.loads(city_match.group(1)).get('@graph', [])
@@ -190,7 +190,7 @@ jobs:
               if re.search(r'<article\b[^>]*class=["\'][^"\']*listing-card', city_html):
                   assert 'ItemList' in city_types, f'Missing static listing ItemList: {city}'
               assert f'href="/student-cities.html"' in city_html, f'Missing All Cities link: {city}'
-              html_document_is_well_formed(city_html, city+'.html')
+              html_document_is_well_formed(city_html, city+'/index.html')
           html_document_is_well_formed(hub, 'student-cities.html')
 
           robots=Path('robots.txt').read_text(encoding='utf-8')
