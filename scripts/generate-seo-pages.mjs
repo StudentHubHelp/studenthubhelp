@@ -221,9 +221,7 @@ function joinWithAnd(items){
   return items.slice(0,-1).join(', ')+' and '+items[items.length-1];
 }
 function titleForCity(city, rows){
-  const profile=citySeoProfile({name:city,rows});
-  const phrase=profile.titleServices.length?joinWithAnd(profile.titleServices):'Services';
-  return 'Best '+phrase+' in '+city+' | StudentHubHelp';
+  return 'Best Hostels, PGs, Libraries, Cafes & Tiffin Services in '+city+' | StudentHubHelp';
 }
 function descriptionForCity(city){
   const profile=citySeoProfile(city);
@@ -275,20 +273,15 @@ function cityContentIntro(city){
     '<li>Confirm current price, exact address, availability and terms directly with the provider before visiting or paying.</li></ul>'+
     '<p>'+esc(coachingText)+'</p></section>';
 }
+const CATEGORY_TITLE_LABELS = {hostel:'Hostels & PGs',library:'Libraries',cafe:'Cafes',tiffin:'Tiffin Services',bookstore:'Bookstores'};
 function titleForCategory(meta, city){
-  const category={hostel:'Hostels & PG Accommodation',tiffin:'Tiffin & Mess Services',library:'Libraries & Study Rooms',cafe:'Cafes & Coffee Shops',bookstore:'Bookstores & Stationery'}[meta.type]||meta.label;
-  return 'Best '+category+' in '+city+' | StudentHubHelp';
+  return 'Best '+(CATEGORY_TITLE_LABELS[meta.type]||meta.label)+' in '+city+' | StudentHubHelp';
 }
 function titleForAreaCategory(meta,area,city){
-  const category={hostel:'Hostels & PG Accommodation',tiffin:'Tiffin & Mess Services',library:'Libraries & Study Rooms',cafe:'Cafes & Coffee Shops',bookstore:'Bookstores & Stationery'}[meta.type]||meta.label;
-  return 'Best '+category+' in '+area+', '+city+' | StudentHubHelp';
+  return 'Best '+(CATEGORY_TITLE_LABELS[meta.type]||meta.label)+' in '+area+' | StudentHubHelp';
 }
 function titleForArea(area, city, rows, hasCoaching){
-  const types=new Set(rows.map(row=>row.type));
-  const labels={hostel:'Hostels & PGs',tiffin:'Tiffin & Mess',library:'Libraries',cafe:'Cafes',bookstore:'Bookstores'};
-  const names=['hostel','tiffin','library','cafe','bookstore'].filter(type=>types.has(type)).map(type=>labels[type]);
-  const category=names.length?joinWithAnd(names):'Services';
-  return 'Best '+category+' in '+area+', '+city+' | StudentHubHelp';
+  return 'Best Hostels, PGs, Libraries, Cafes & Tiffin Services in '+area+' | StudentHubHelp';
 }
 function titleForCoaching(coach,city){
   return 'Best Hostels & PGs Near '+label(coach.name)+' in '+city+' | StudentHubHelp';
@@ -586,7 +579,7 @@ function faqForCoaching(coach,city,rows){
 }
 function faqHtml(items){if(!items.length)return '';return '<section class="section seo-faq" aria-label="Common questions"><h2>Quick answers</h2>'+items.map(item=>'<details><summary>'+esc(item.question)+'</summary><p>'+esc(item.answer)+'</p></details>').join('')+'</section>';}
 function metaDescription(value){let text=String(value||'').replace(/\s+/g,' ').trim();if(text.length<110)text+=' Browse active listings on StudentHubHelp and check each listing status.';if(text.length>160)text=text.slice(0,157).replace(/\s+\S*$/,'').trim()+'…';return text;}
-function limitTitle(value,max=100){const suffix=' | StudentHubHelp';const title=String(value||'').replace(/\s+/g,' ').trim();if(title.length<=max)return title;const source=title.endsWith(suffix)?title.slice(0,-suffix.length).trim():title;const room=max-suffix.length;const words=source.split(/\s+/);while(words.length&&words.join(' ').length>room)words.pop();const base=words.join(' ')||source.slice(0,room).trim();return base+suffix;}
+function limitTitle(value,max=180){const suffix=' | StudentHubHelp';const title=String(value||'').replace(/\s+/g,' ').trim();if(title.length<=max)return title;const source=title.endsWith(suffix)?title.slice(0,-suffix.length).trim():title;const room=max-suffix.length;const words=source.split(/\s+/);while(words.length&&words.join(' ').length>room)words.pop();const base=words.join(' ')||source.slice(0,room).trim();return base+suffix;}
 function shell({title,description,canonical,h1,crumbs,body,depth=2,about=[],itemRows=[],faqItems=[],cityHub=false,robots='index,follow'}){
   title=limitTitle(title);
   const canonicalAbs=canonical;
