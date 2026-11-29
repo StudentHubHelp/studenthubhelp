@@ -1336,3 +1336,5 @@ await write('data/seo-page-state.json', JSON.stringify(NEXT_PAGE_STATE, null, 2)
 console.log(JSON.stringify({activeProperties:all.length,cities:cities.size,generatedPages:generated.length,locationThreshold:LOCATION_MIN_PROPERTIES},null,2));
 
 // Final area guide validation marker.
+
+// Preserve existing low-data city content while publishing area guide pages.
