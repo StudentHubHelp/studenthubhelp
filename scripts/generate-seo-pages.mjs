@@ -225,7 +225,7 @@ function titleForCity(city, rows){
   const types=profile.ordered.map(meta=>meta.type);
   let phrase=profile.titleServices.join(' & ')||'Student Services';
   if(key(city)==='kota' && types.includes('hostel') && types.includes('tiffin')) phrase='PGs, Hostels & Tiffin';
-  return 'Student '+phrase+' in '+city+' | StudentHubHelp';
+  return 'Best '+phrase+' in '+city+' | StudentHubHelp';
 }
 function descriptionForCity(city){
   const profile=citySeoProfile(city);
@@ -279,11 +279,11 @@ function cityContentIntro(city){
 }
 function titleForCategory(meta, city){
   const singular={hostel:'Hostels & PGs',tiffin:'Tiffin Services',library:'Libraries & Study Rooms',cafe:'Student Cafes',bookstore:'Bookstores'}[meta.type]||meta.label;
-  return singular+' in '+city+' | StudentHubHelp';
+  return 'Best '+singular+' in '+city+' | StudentHubHelp';
 }
 function titleForAreaCategory(meta,area,city){
   const short={hostel:'Hostels & PGs',tiffin:'Tiffin',library:'Libraries',cafe:'Cafes',bookstore:'Bookstores'}[meta.type]||meta.label;
-  return short+' in '+area+', '+city+' | StudentHubHelp';
+  return 'Best '+short+' in '+area+', '+city+' | StudentHubHelp';
 }
 function titleForArea(area, city, rows, hasCoaching){
   const types=new Set(rows.map(row=>row.type));
@@ -294,10 +294,10 @@ function titleForArea(area, city, rows, hasCoaching){
   if(types.has('cafe')) names.push('Cafes');
   if(types.has('bookstore')) names.push('Bookstores');
   const category=names.slice(0,2).join(' & ')||'Student Services';
-  return 'Student Services in '+area+', '+city+' | StudentHubHelp';
+  return 'Best '+category+' near '+area+', '+city+' | StudentHubHelp';
 }
 function titleForCoaching(coach,city){
-  return 'Student Listings Near '+label(coach.name)+' in '+city+' | StudentHubHelp';
+  return 'Best Hostels & Student Services Near '+label(coach.name)+' in '+city+' | StudentHubHelp';
 }
 function card(row,depth,options={}){
   const href=rel(depth,propUrl(row));
