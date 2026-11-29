@@ -495,6 +495,7 @@ function areaFeeSummary(area){
   return [...grouped.values()].slice(0,3).map(item=>item.category+' — '+item.label+': '+[...item.values].slice(0,2).join(', '));
 }
 function areaQuickAnswer(area,city){
+  if(!area.rows.length) return '<section class="section quick-answer" aria-label="Quick answer"><h2>Quick answer</h2><p>No active StudentHubHelp listings currently carry the exact locality label '+esc(area.name)+', '+esc(city.name)+'. Search nearby areas and check each provider’s full address; locality names alone do not confirm proximity or availability.</p></section>';
   const counts=new Map();
   for(const row of area.rows) counts.set(row.type,(counts.get(row.type)||0)+1);
   const categorySummary=TABLES.filter(meta=>counts.has(meta.type)).slice(0,2).map(meta=>counts.get(meta.type)+' '+meta.label.toLowerCase()).join(', ');
@@ -543,6 +544,11 @@ function areaLandmarkTable(area,city){
     '</tbody></table></div></section>';
 }
 function faqForArea(area,city){
+  if(!area.rows.length) return [
+    {question:'Are active StudentHubHelp listings currently available in '+area.name+'?',answer:'No active public directory records currently carry the exact locality label '+area.name+', '+city.name+'. This is a directory snapshot, not proof that no providers operate in the area.'},
+    {question:'How can I search for student services around '+area.name+'?',answer:'Use the category finders or Global Search with the area and city name. Check the complete provider address and confirm the exact route, current availability and charges directly.'},
+    {question:'Does this area guide confirm nearby coaching or commute times?',answer:'No. A locality guide does not establish proximity, walking distance or travel time. Check the destination and provider map locations independently.'}
+  ];
   const cats=categoryNames(area.rows),countText=area.rows.length===1?'1 active listing':area.rows.length+' active listings';
   const verified=area.rows.filter(row=>row.verified===true).length;
   const facilities=[...new Set(area.rows.flatMap(row=>String(row.facilities||'').split(/[,;|]/).map(label).filter(Boolean)))].slice(0,5);
@@ -987,7 +993,7 @@ for(const c of cities.values()){
         '<p><a href="'+esc(rel(2,cityCrumbUrl))+'">← Back to '+esc(c.name)+'</a></p>';
       const url=new URL(cs+'/'+as+'/',BASE).href;
       expected.add(areaHubPath); if(areaHubDecision.sitemap) generated.push(url);
-      await write(areaHubPath,shell({title:titleForArea(a.name,c.name,a.rows,areaCoachingSlugs.length>0),description:'Browse '+a.rows.length+' active student listings around '+a.name+', '+c.name+'. Compare available categories and confirm provider details before visiting.',canonical:url,h1:'Student Services in '+a.name+', '+c.name,crumbs:[{name:c.name,url:cityCrumbUrl},{name:a.name,url}],body,depth:3,about:[{'@type':'Place','name':a.name,'containedInPlace':{'@type':'City','name':c.name,'containedInPlace':{'@type':'State','name':stateForCity(c.name,a.rows)}}}],itemRows:a.rows,faqItems:faqForArea(a,c),robots:areaHubDecision.robots}));
+      await write(areaHubPath,shell({title:titleForArea(a.name,c.name,a.rows,areaCoachingSlugs.length>0),description:a.rows.length?'Browse '+a.rows.length+' active student listings around '+a.name+', '+c.name+'. Compare available categories and confirm provider details before visiting.':'Explore the student-area guide for '+a.name+', '+c.name+'. No active listings currently match this exact locality label; search nearby areas and confirm provider addresses.',canonical:url,h1:'Student Services in '+a.name+', '+c.name,crumbs:[{name:c.name,url:cityCrumbUrl},{name:a.name,url}],body,depth:3,about:[{'@type':'Place','name':a.name,'containedInPlace':{'@type':'City','name':c.name,'containedInPlace':{'@type':'State','name':stateForCity(c.name,a.rows)}}}],itemRows:a.rows,faqItems:faqForArea(a,c),robots:areaHubDecision.robots}));
     }
 
     for(const meta of TABLES){
