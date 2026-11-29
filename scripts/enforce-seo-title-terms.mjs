@@ -5,7 +5,7 @@ const ROOT = process.cwd();
 const SKIP_DIRS = new Set(['.git','.github','_layouts','node_modules','tests','docs','office']);
 
 const BRAND = ' | StudentHubHelp';
-const MAX = 60;
+const MAX = 90;
 let scanned = 0, changed = 0, missingTitles = 0;
 
 const decode = value => value.replace(/&amp;/g,'&').replace(/&nbsp;/g,' ').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>');
@@ -23,6 +23,8 @@ function makeTitle(raw) {
     [/\bStudent\s+Tiffin(?:\s+Services?)?\b/gi, 'Tiffin & Mess'],
     [/\bStudent\s+Libraries?\b/gi, 'Library & Study Room'],
     [/\bStudent\s+Cafes?\b/gi, 'Cafe'],
+    [/\bStudent\s+Study\s+Rooms?\b/gi, 'Study Room'],
+    [/\bStudent\s+Coffee\s+Shops?\b/gi, 'Coffee Shop'],
     [/\bStudent\s+Bookstores?\b/gi, 'Bookstore & Stationery'],
     [/\bStudent\s+Listings?\b/gi, 'Listings'],
     [/\bStudent\s+Properties\b/gi, 'Properties'],
@@ -100,4 +102,4 @@ async function walk(dir) {
   }
 }
 await walk(ROOT);
-console.log(JSON.stringify({ scannedHtmlPages: scanned, changed, missingTitlesCreated: missingTitles, rule: 'Every non-homepage HTML page title contains Best or Top; remove redundant Student before category terms; max 60 characters.' }, null, 2));
+console.log(JSON.stringify({ scannedHtmlPages: scanned, changed, missingTitlesCreated: missingTitles, rule: 'Every non-homepage HTML page title contains Best or Top; remove redundant Student before category terms; max 90 characters.' }, null, 2));
