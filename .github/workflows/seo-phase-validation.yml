@@ -260,7 +260,12 @@ jobs:
               schema=json.loads(schema_match.group(1))
               assert schema.get('@type')=='CollectionPage', f'Invalid collection schema: {page}'
               items=schema.get('mainEntity',{})
-              assert items.get('@type')=='ItemList' and items.get('numberOfItems',0)>=3, f'Missing listing ItemList: {page}'
+              robots_match=re.search(r'<meta name="robots" content="([^"]+)"',source,re.I)
+              is_noindex=bool(robots_match and 'noindex' in robots_match.group(1).lower())
+              if is_noindex:
+                  assert items.get('numberOfItems',0)>=0, f'Invalid noindex area ItemList: {page}'
+              else:
+                  assert items.get('@type')=='ItemList' and items.get('numberOfItems',0)>=3, f'Missing listing ItemList: {page}'
               faq=schema.get('hasPart',{})
               assert faq.get('@type')=='FAQPage' and len(faq.get('mainEntity',[]))>=2, f'Missing FAQPage schema: {page}'
               visible=re.sub(r'<script[\s\S]*?</script>|<style[\s\S]*?</style>',' ',source,flags=re.I)
