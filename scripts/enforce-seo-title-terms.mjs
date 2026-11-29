@@ -17,7 +17,19 @@ function makeTitle(raw) {
   const startsWithKeyword = /^(best|top)\b/i.test(title);
   const prefix = startsWithKeyword ? '' : 'Best ';
   let core = title.replace(/\s*\|\s*StudentHubHelp$/i,'').trim();
-  const replacements = [\n    [/\\bStudent\\s+PGs?\\b/gi, 'PG & Hostel'],\n    [/\\bStudent\\s+Hostels?\\b/gi, 'Hostel & PG'],\n    [/\\bStudent\\s+Tiffin(?:\\s+Services?)?\\b/gi, 'Tiffin & Mess'],\n    [/\\bStudent\\s+Libraries?\\b/gi, 'Library & Study Room'],\n    [/\\bStudent\\s+Cafes?\\b/gi, 'Cafe'],\n    [/\\bStudent\\s+Bookstores?\\b/gi, 'Bookstore & Stationery'],\n    [/\\bStudent\\s+Listings?\\b/gi, 'Listings'],\n    [/\\bStudent\\s+Properties\\b/gi, 'Properties'],\n    [/\\bStudent\\s+Area\\s+Guides?\\b/gi, 'Area Guide']\n  ];\n  for (const [pattern, replacement] of replacements) core = core.replace(pattern, replacement);\n  const suffix = BRAND;
+  const replacements = [
+    [/\bStudent\s+PGs?\b/gi, 'PG & Hostel'],
+    [/\bStudent\s+Hostels?\b/gi, 'Hostel & PG'],
+    [/\bStudent\s+Tiffin(?:\s+Services?)?\b/gi, 'Tiffin & Mess'],
+    [/\bStudent\s+Libraries?\b/gi, 'Library & Study Room'],
+    [/\bStudent\s+Cafes?\b/gi, 'Cafe'],
+    [/\bStudent\s+Bookstores?\b/gi, 'Bookstore & Stationery'],
+    [/\bStudent\s+Listings?\b/gi, 'Listings'],
+    [/\bStudent\s+Properties\b/gi, 'Properties'],
+    [/\bStudent\s+Area\s+Guides?\b/gi, 'Area Guide']
+  ];
+  for (const [pattern, replacement] of replacements) core = core.replace(pattern, replacement);
+  const suffix = BRAND;
   const budget = MAX - prefix.length - suffix.length;
   core = core.split(/\s+/).filter(Boolean).join(' ');
   if (core.length > budget) {
