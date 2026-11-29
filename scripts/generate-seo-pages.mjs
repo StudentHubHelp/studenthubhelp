@@ -47,7 +47,7 @@ const PAGE_DECISION_CACHE = new Map();
 const ROOT_CITY_REDIRECTS = [];
 const SEO_RUN_NOW = new Date();
 const AREA_PROFILE_MAP = new Map(SEO_AREAS.map(profile => {
-  const introWords=String(profile.intro_text||'').trim().split(/\\s+/).filter(Boolean).length;
+  const introWords=String(profile.intro_text||'').trim().split(/\s+/).filter(Boolean).length;
   const landmarks=Array.isArray(profile.landmarks)?profile.landmarks.filter(Boolean):[];
   const coachingNearby=Array.isArray(profile.coaching_nearby)?profile.coaching_nearby.filter(Boolean):[];
   const complete=profile.profile_complete===true && introWords>=80 && introWords<=120 && landmarks.length>0 && coachingNearby.length>0;
@@ -619,7 +619,7 @@ function shell({title,description,canonical,h1,crumbs,body,depth=2,about=[],item
     const entity={'@type':entityTypeByCategory[row.type]||'Thing','name':row.name||'Student listing','url':propUrl(row)};
     if(row.description) entity.description=row.description;
     if(row.phone) entity.telephone=String(row.phone);
-    if(row.image && /^https?:\\/\\//i.test(String(row.image))) entity.image=row.image;
+    if(row.image && (String(row.image).startsWith('https://') || String(row.image).startsWith('http://'))) entity.image=row.image;
     if(row.address||row.area||row.city) entity.address={'@type':'PostalAddress',...(row.address?{'streetAddress':row.address}:{}),...(row.area?{'addressLocality':row.area}:row.city?{'addressLocality':row.city}:{}),...(row.city?{'addressRegion':row.city}:{}),'addressCountry':'IN'};
     if(Number.isFinite(Number(row.latitude))&&Number.isFinite(Number(row.longitude))&&row.latitude!==null&&row.longitude!==null){
       entity.geo={'@type':'GeoCoordinates','latitude':Number(row.latitude),'longitude':Number(row.longitude)};
