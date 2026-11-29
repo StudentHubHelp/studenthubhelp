@@ -1149,6 +1149,16 @@ for(const cs of CITY_HTML_ROOTS){
   html=html.replace(/(<meta\s+property=["']og:url["']\s+content=["'])[^"']*(["'][^>]*>)/i,'$1'+esc(cityUrl)+'$2');
   html=html.replaceAll('https://studenthubhelp.in/'+sourcePath,cityUrl);
   for(const other of CITY_HTML_ROOTS) html=html.replaceAll('href="/'+other+'.html"','href="/'+other+'/"');
+  // Strict internal-link policy: only city hubs with index,follow remain clickable.
+  const cityCrossLinks=[...CITY_HTML_ROOTS].map(citySlug=>{
+    const cityState=NEXT_PAGE_STATE.pages[pageStateKey({type:'cityHub',citySlug})];
+    const cityName=cities.get(citySlug)?.name||label(citySlug).replace(/\\b\\w/g,ch=>ch.toUpperCase());
+    const style='display:inline-block;margin:5px 7px 5px 0;padding:7px 10px;border:1px solid rgba(255,255,255,.28);border-radius:999px;color:#ffb17f;text-decoration:none;font-size:12px;font-weight:700';
+    return cityState?.status==='index' && cityState?.robots==='index,follow'
+      ? '<a href="/'+citySlug+'/" style="'+style+'">'+esc(cityName)+'</a>'
+      : '<span aria-disabled="true" style="'+style+';opacity:.65">'+esc(cityName)+'</span>';
+  }).join('');
+  html=html.replace(/(<nav\\b[^>]*class=["'][^"']*city-cross-links[^"']*["'][^>]*>[\\s\\S]*?<strong[^>]*>Explore Student Cities<\\/strong>\\s*<div>)[\\s\\S]*?(<\\/div>\\s*<\\/nav>)/i,'$1'+cityCrossLinks+'$2');
   for(const meta of TABLES){
     const categoryState=NEXT_PAGE_STATE.pages[pageStateKey({type:'cityCategory',citySlug:cs,categorySlug:meta.type})];
     if(categoryState?.status==='index') continue;
