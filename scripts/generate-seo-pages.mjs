@@ -1218,7 +1218,7 @@ for(const cs of CITY_HTML_ROOTS){
   const areaEnd=html.indexOf('<!-- STUDENTHUBHELP_AREA_GUIDES_END -->');
   if(areaStart>=0&&areaEnd>areaStart) html=html.slice(0,areaStart)+areaGuideBlock+html.slice(areaEnd+'<!-- STUDENTHUBHELP_AREA_GUIDES_END -->'.length);
   else if(html.includes('</main>')) html=html.replace('</main>',areaGuideBlock+'</main>');
-  else if(/<footer\\b/i.test(html)) html=html.replace(/<footer\\b/i,areaGuideBlock+'<footer');
+  else if(/<footer\b/i.test(html)) html=html.replace(/<footer\b/i,areaGuideBlock+'<footer');
   else html=html.replace('</body>',areaGuideBlock+'</body>');
   const latestCityUpdate=(city?.rows||[]).map(row=>row.updated_at||row.created_at||'').filter(Boolean).sort().at(-1);
   if(latestCityUpdate){
