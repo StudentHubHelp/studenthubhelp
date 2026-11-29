@@ -846,6 +846,18 @@ for(const c of cities.values()){
     categoryDecisions.set(meta.type,decision);
     if(decision.status==='redirect') PENDING_ELIGIBILITY_REDIRECTS.set('/'+cs+'/'+meta.type+'/',parentPath({type:'cityCategory',citySlug:cs,categorySlug:meta.type}));
   }
+  if(CITY_HTML_ROOTS.has(cs)){
+    const cityRootPath=cs+'/index.html';
+    let cityRootHtml=await readFile(cityRootPath,'utf8').catch(()=>null);
+    if(cityRootHtml){
+      for(const meta of TABLES){
+        if(categoryDecisions.get(meta.type)?.linkable) continue;
+        const linkPattern=new RegExp('\\s*[·|]\\s*<a\\b(?=[^>]*href=["\\']/'+cs+'/'+meta.type+'/["\\'])[^>]*>[\\s\\S]*?<\\/a>','gi');
+        cityRootHtml=cityRootHtml.replace(linkPattern,'');
+      }
+      await write(cityRootPath,cityRootHtml);
+    }
+  }
   const eligibleGroups=new Map([...groups.entries()].filter(([type])=>categoryDecisions.get(type)?.linkable));
   const categories=[...eligibleGroups.keys()].map(type=>TABLES.find(t=>t.type===type));
   const categoryLinks=categories.map(meta=>'<a href="'+esc(meta.type+'/')+'">'+meta.icon+' '+esc(meta.label)+'</a>').join('');
