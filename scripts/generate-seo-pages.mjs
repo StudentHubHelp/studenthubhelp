@@ -1142,8 +1142,10 @@ for(const cs of CITY_HTML_ROOTS){
     return !(cityState?.status==='index' && cityState?.robots==='index,follow');
   });
   for(const blockedSlug of noindexCitySlugs){
-    const blockedHref='/'+blockedSlug+'/';
-    const escapedHref=blockedHref.replace(/[.*+?^${}()|[\]\\]/g,'\\  // Strict internal-link policy: only city hubs with index,follow remain clickable.
+    const blockedAnchor=new RegExp('<a[^>]*href="/'+blockedSlug+'/"[^>]*>([\\s\\S]*?)<\\/a>','gi');
+    html=html.replace(blockedAnchor,(_full,inner)=>'<span aria-disabled="true" data-noindex-city-link="'+blockedSlug+'">'+inner+'</span>');
+  }
+  // Strict internal-link policy: only city hubs with index,follow remain clickable.
   const cityCrossLinks=[...CITY_HTML_ROOTS].map(citySlug=>{');
     const blockedAnchor=new RegExp('<a\\b([^>]*\\bhref=["\\']'+escapedHref+'["\\'][^>]*)>([\\s\\S]*?)<\\/a>','gi');
     html=html.replace(blockedAnchor,(_full,_attrs,inner)=>'<span aria-disabled="true" data-noindex-city-link="'+blockedSlug+'">'+inner+'</span>');
