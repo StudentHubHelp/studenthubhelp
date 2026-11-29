@@ -1194,7 +1194,7 @@ for(const cs of CITY_HTML_ROOTS){
 // Only inspect area URLs actually linked from the 14 public city hub sources.
 for (const citySlug of CITY_HTML_ROOTS) {
   const source = await readFile(citySlug + '.html', 'utf8').catch(() => '');
-  const pattern = new RegExp('href=["\\']/' + citySlug + '/([^/"?#]+)/?["\\']', 'g');
+  const pattern = new RegExp("href=[\"']/" + citySlug + "/([^/\"?#]+)/?[\"']", "g");
   for (const match of source.matchAll(pattern)) {
     const areaSlug = decodeURIComponent(match[1]);
     if (!areaSlug || TABLES.some(meta => meta.type === areaSlug)) continue;
