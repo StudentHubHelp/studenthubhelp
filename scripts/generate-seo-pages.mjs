@@ -1200,6 +1200,26 @@ for(const cs of CITY_HTML_ROOTS){
     html=html.replace(linkPattern,'');
   }
   const city=cities.get(cs);
+  const areaGuideGroups=new Map();
+  for(const candidateName of CITY_AREA_CANDIDATES[cs]||[]) areaGuideGroups.set(slug(candidateName),{name:candidateName,count:0});
+  for(const row of city?.rows||[]){
+    const areaName=normalizeArea(row.area,city.name);
+    const areaSlug=slug(areaName);
+    if(!areaSlug) continue;
+    const group=areaGuideGroups.get(areaSlug)||{name:areaName,count:0};
+    group.count++;
+    areaGuideGroups.set(areaSlug,group);
+  }
+  const areaGuideCards=[...areaGuideGroups.entries()].sort((a,b)=>b[1].count-a[1].count||a[1].name.localeCompare(b[1].name)).map(([areaSlug,item])=>
+    '<a href="/'+cs+'/'+esc(areaSlug)+'/" style="display:flex;flex-direction:column;gap:7px;padding:16px;border:1px solid #e6e9e2;border-radius:15px;background:#fff;text-decoration:none;color:#1f3b2b;box-shadow:0 6px 20px rgba(31,59,43,.05)"><span style="font-size:11px;font-weight:800;letter-spacing:.08em;color:#d16f35">AREA GUIDE</span><strong style="font-size:15px">'+esc(item.name)+'</strong><small style="font-size:12px;color:#66736b">'+(item.count?item.count+' active directory records':'Search live listings and confirm the exact address')+'</small><span style="font-size:12px;font-weight:800;color:#c56530">Explore area →</span></a>'
+  ).join('');
+  const areaGuideBlock='<!-- STUDENTHUBHELP_AREA_GUIDES_START --><section class="section area-guide-directory" aria-label="Area-wise student guides" style="padding:34px 0"><div class="wrap" style="max-width:1180px;margin:auto;padding:0 18px"><div style="margin-bottom:18px"><span style="font-size:11px;font-weight:850;letter-spacing:.12em;color:#c56530">EXPLORE BY LOCALITY</span><h2 style="margin:8px 0;color:#1f3b2b">Student Area Guides in '+esc(city?.name||cs)+'</h2><p style="max-width:820px;line-height:1.8;color:#657168">Open a locality guide to review area-specific directory records, category availability and location context. A zero count means no active StudentHubHelp record currently carries that exact area label; it does not prove that providers are absent.</p></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:13px">'+areaGuideCards+'</div></div></section><!-- STUDENTHUBHELP_AREA_GUIDES_END -->';
+  const areaStart=html.indexOf('<!-- STUDENTHUBHELP_AREA_GUIDES_START -->');
+  const areaEnd=html.indexOf('<!-- STUDENTHUBHELP_AREA_GUIDES_END -->');
+  if(areaStart>=0&&areaEnd>areaStart) html=html.slice(0,areaStart)+areaGuideBlock+html.slice(areaEnd+'<!-- STUDENTHUBHELP_AREA_GUIDES_END -->'.length);
+  else if(html.includes('</main>')) html=html.replace('</main>',areaGuideBlock+'</main>');
+  else if(/<footer\\b/i.test(html)) html=html.replace(/<footer\\b/i,areaGuideBlock+'<footer');
+  else html=html.replace('</body>',areaGuideBlock+'</body>');
   const latestCityUpdate=(city?.rows||[]).map(row=>row.updated_at||row.created_at||'').filter(Boolean).sort().at(-1);
   if(latestCityUpdate){
     html=html.replace(/<script\s+type=["']application\/ld\+json["']>([\s\S]*?)<\/script>/gi,(full,jsonText)=>{
