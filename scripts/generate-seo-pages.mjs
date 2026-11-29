@@ -8,6 +8,22 @@ const SUPABASE_KEY = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_KEY;
 const LOCATION_MIN_PROPERTIES = Number(process.env.SEO_LOCATION_MIN_PROPERTIES || 3);
 // These 14 city guides are copied to canonical /city/ directory roots.
 const CITY_HTML_ROOTS = new Set(['sikar','bengaluru','chennai','kota','delhi','patna','jhunjhunu','pune','gurugram','coimbatore','jaipur','lucknow','ahmedabad','hyderabad']);
+const CITY_AREA_CANDIDATES = {
+  sikar:['Piprali Road','Charan Singh Nagar','Dhobiyon Ka Mohalla','New Janta Colony','Radhakishan Pura','New Indira Colony','Anand Nagar','Kishan Colony, Charan Singh Nagar','Piprali Road · Jat Colony','Railway Station Colony','Vasant Vihar','Nawalgarh Road','Kalyan Circle','Jaipur Road','Fatehpur Road'],
+  kota:['Talwandi','Vigyan Nagar','Landmark City','Kunhadi'],
+  jaipur:['Mansarovar','Malviya Nagar','Vaishali Nagar','Gopalpura'],
+  delhi:['Mukherjee Nagar','Laxmi Nagar','Rajinder Nagar','South Delhi'],
+  bengaluru:['Basavanagudi','Indiranagar','Koramangala','Jayanagar'],
+  chennai:['Anna Nagar','T. Nagar','Velachery','Adyar'],
+  patna:['Boring Road','Kankarbagh','Rajendra Nagar','Patliputra'],
+  jhunjhunu:['Chirawa Road','Station Road','Mandawa Road'],
+  gurugram:['Sector 14','Sector 31','Sushant Lok','DLF Phase 3'],
+  coimbatore:['Gandhipuram','Peelamedu','RS Puram','Saibaba Colony'],
+  ahmedabad:['Navrangpura','Chandkheda','Vastrapur','Maninagar'],
+  lucknow:['Aliganj','Gomti Nagar','Hazratganj','Indira Nagar'],
+  hyderabad:['Kukatpally','Ameerpet','Dilsukhnagar','Himayatnagar'],
+  pune:['Kothrud','Viman Nagar','Shivajinagar','Wakad']
+};
 
 const TABLES = [
   { type:'hostel', table:'hostels', label:'Hostels & PGs', finder:'pg-finder.html', icon:'🏠' },
@@ -486,6 +502,7 @@ function areaQuickAnswer(area,city){
   return '<section class="section quick-answer" aria-label="Quick answer"><h2>Quick answer</h2><p>StudentHubHelp lists '+area.rows.length+' active student-service records around '+esc(area.name)+', '+esc(city.name)+': '+esc(categorySummary)+'. '+verified+' records are marked verified in saved directory data. Compare each provider’s address, facilities and timings, then confirm current price, availability and route directly with the provider before visiting.</p></section>';
 }
 function areaContentIntro(area,city){
+  if(!area.rows.length) return '<section class="section area-overview"><h2>About '+esc(area.name)+', '+esc(city.name)+'</h2><p>'+esc(area.name)+' is included in the student-area guide for '+esc(city.name)+'. The current public StudentHubHelp directory does not have an active listing carrying this exact locality label. This does not mean that no providers operate in the area; it means no matching active record is currently available in this directory snapshot.</p><p>Use the category finders to search nearby localities, verify the provider’s complete address and confirm availability, charges and travel route directly before visiting.</p></section>';
   const counts=new Map();
   for(const row of area.rows)counts.set(row.type,(counts.get(row.type)||0)+1);
   const categories=TABLES.filter(meta=>counts.has(meta.type)).map(meta=>meta.label+' ('+counts.get(meta.type)+')');
@@ -771,6 +788,11 @@ for(const row of cityRows){
 for(const group of cities.values()){
   group.name=[...group.nameCounts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]))[0][0];
 }
+for(const cs of CITY_HTML_ROOTS){
+  if(cities.has(cs)) continue;
+  const cityName=CITY_METADATA_MAP.get(cs)?.name || CITY_ALIAS_DATA.canonicalCities.find(item=>item.slug===cs)?.name || label(cs);
+  cities.set(cs,{name:cityName,rows:[],nameCounts:new Map([[cityName,1]])});
+}
 
 const generated=[];
 const expected=new Set();
@@ -804,7 +826,7 @@ for(const cs of CITY_HTML_ROOTS){
 }
 
 for(const c of cities.values()){
-  const cs=slug(c.name); if(!cs || c.rows.length<LOCATION_MIN_PROPERTIES) continue;
+  const cs=slug(c.name); if(!cs) continue;
   const cityDir=GENERATED_ROOT+'/'+cs;
   const cityUrl=new URL(cs+'/',BASE).href;
   const cityHubPath=cs+'/index.html';
@@ -886,8 +908,22 @@ for(const c of cities.values()){
   }
 
   const areas=new Map();
-  for(const r of c.rows){if(!r.area)continue;const ak=key(r.area);if(!areas.has(ak))areas.set(ak,{name:r.area,rows:[]});areas.get(ak).rows.push(r);}
+  for(const r of c.rows){
+    const areaName=normalizeArea(r.area,c.name);
+    if(!areaName) continue;
+    const areaSlug=slug(areaName);
+    if(!areaSlug || areaSlug===cs) continue;
+    if(!areas.has(areaSlug)) areas.set(areaSlug,{name:areaName,rows:[],nameCounts:new Map()});
+    const group=areas.get(areaSlug);
+    group.rows.push(r);
+    group.nameCounts.set(areaName,(group.nameCounts.get(areaName)||0)+1);
+  }
+  for(const candidateName of CITY_AREA_CANDIDATES[cs]||[]){
+    const candidateSlug=slug(candidateName);
+    if(candidateSlug && !areas.has(candidateSlug)) areas.set(candidateSlug,{name:candidateName,rows:[],nameCounts:new Map([[candidateName,1]])});
+  }
   for(const a of areas.values()){
+    if(a.nameCounts?.size) a.name=[...a.nameCounts.entries()].sort((x,y)=>y[1]-x[1]||x[0].localeCompare(y[0]))[0][0];
     const as=slug(a.name); if(!as || as===cs) continue;
     const profile=getAreaProfile(cs,a.name);
     const areaHubPath=cs+'/'+as+'/index.html';
@@ -929,6 +965,7 @@ for(const c of cities.values()){
       const areaCategoryLinks=[...new Set(a.rows.map(row=>row.type))]
         .filter(type=>areaCategoryDecisions.get(type)?.linkable)
         .map(type=>{const m=TABLES.find(x=>x.type===type);return '<a href="'+esc('../'+type+'/'+as+'/')+'">'+m.icon+' '+esc(m.label)+' in '+esc(a.name)+'</a>';}).join('');
+      const areaEmptyState=a.rows.length?'':'<section class="section area-empty-state"><h2>No active listings recorded for '+esc(a.name)+'</h2><p>There are no currently published active StudentHubHelp records carrying this exact locality label. Search nearby areas or use a category finder; results must be checked for the exact address and current availability.</p><div class="links">'+TABLES.map(meta=>'<a href="'+esc(rel(2,new URL(meta.finder,BASE).href)+'?q='+encodeURIComponent(a.name+' '+c.name))+'">'+meta.icon+' Search '+esc(meta.label)+'</a>').join('')+'</div></section>';
       const areaCategorySections=TABLES.map(meta=>{
         const items=a.rows.filter(row=>row.type===meta.type);
         if(!items.length) return '';
@@ -940,8 +977,8 @@ for(const c of cities.values()){
       const areaMapSection=profile?.latitude&&profile?.longitude
         ? '<section class="section"><h2>Area map</h2><iframe title="Map of '+esc(a.name)+', '+esc(c.name)+'" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q='+encodeURIComponent(profile.latitude+','+profile.longitude)+'&output=embed"></iframe></section>'
         : '<section class="section"><h2>Find '+esc(a.name)+' on the map</h2><p>Open a map search for this locality. It is a locality-level search, not a verified property pin or travel-time estimate.</p><p><a href="'+esc(areaMapUrl)+'" target="_blank" rel="noopener noreferrer">View '+esc(a.name)+' on Google Maps →</a></p></section>';
-      const body=areaQuickAnswer(a,c)+editorialIntro+profileReferenceTable(profile)+areaLandmarkTable(a,c)+
-        '<section class="section"><h2>Student listings by category in '+esc(a.name)+'</h2>'+areaCategorySections+'</section>'+areaCoachingSection+areaMapSection+
+      const body=areaQuickAnswer(a,c)+editorialIntro+profileReferenceTable(profile)+areaLandmarkTable(a,c)+areaEmptyState+
+        (a.rows.length?'<section class="section"><h2>Student listings by category in '+esc(a.name)+'</h2>'+areaCategorySections+'</section>':'')+areaCoachingSection+areaMapSection+
         (cityCategoryLinks?'<section class="section"><h2>City categories</h2><div class="links">'+cityCategoryLinks+'</div></section>':'')+
         (areaCategoryLinks?'<section class="section"><h2>Explore all eligible categories in this area</h2><div class="links">'+areaCategoryLinks+'</div></section>':'')+
         '<p><a href="'+esc(rel(2,cityCrumbUrl))+'">← Back to '+esc(c.name)+'</a></p>';
