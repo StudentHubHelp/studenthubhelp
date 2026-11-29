@@ -91,6 +91,34 @@ export function rewriteCityAreaHubLinks(html, citySlug, eligibleSlugs) {
   return output;
 }
 
+
+export function findUnlinkedEligibleAreaCards(html, citySlug, eligibleSlugs) {
+  const eligible = eligibleSlugs instanceof Set ? eligibleSlugs : new Set(eligibleSlugs || []);
+  const unresolved = [];
+  const inspect = (card, wholeAnchor = false) => {
+    const name = areaNameFromCard(card);
+    const slug = areaSlug(name);
+    if (!name || !eligible.has(slug)) return;
+    const target = '/' + citySlug + '/' + slug + '/';
+    const anchors = [...card.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/gi)];
+    const directLink = wholeAnchor
+      ? card.match(/^<a\b[^>]*>/i)?.[0]?.match(/\bhref=["']([^"']+)["']/i)?.[1] === target
+      : anchors.some(match => match[0].match(/\bhref=["']([^"']+)["']/i)?.[1] === target);
+    const staleSearchLink = /href=["'][^"']*global-search\.html(?:\?[^"']*)?["']/i.test(card);
+    if (!directLink || staleSearchLink) unresolved.push(name);
+  };
+
+  String(html || '').replace(/<article\b(?=[^>]*\bclass=["'][^"']*\barea-card\b[^"']*["'])[^>]*>[\s\S]*?<\/article>/gi, card => {
+    inspect(card, false);
+    return card;
+  });
+  String(html || '').replace(/<a\b(?=[^>]*\bclass=["'][^"']*\barea-card\b[^"']*["'])[^>]*>[\s\S]*?<\/a>/gi, card => {
+    inspect(card, true);
+    return card;
+  });
+  return unresolved;
+}
+
 async function verifiedEligibleAreaSlugs(citySlug, pageState) {
   const eligible = new Set();
   const prefix = 'areaHub|' + citySlug + '||';
@@ -129,6 +157,8 @@ async function main() {
       if (!original) continue;
       filesChecked++;
       const updated = rewriteCityAreaHubLinks(original, citySlug, eligible);
+      const unresolved = findUnlinkedEligibleAreaCards(updated, citySlug, eligible);
+      if (unresolved.length) throw new Error('Eligible city area cards still lack a direct Area Hub link in ' + path + ': ' + unresolved.join(', '));
       const foundLinks = [...updated.matchAll(new RegExp('href=["\\\']/' + citySlug + '/([^/"\\\']+)/["\\\']', 'g'))]
         .filter(match => eligible.has(match[1])).length;
       cardsLinked += foundLinks;
