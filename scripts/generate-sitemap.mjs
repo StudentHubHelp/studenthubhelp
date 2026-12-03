@@ -117,10 +117,14 @@ const explicitExcluded = new Set([
   'owner-dashboard.html', 'student-dashboard.html', 'partner-dashboard.html'
 ]);
 const pages = new Map();
+const redirectPaths = new Set((await readFile('_redirects', 'utf8'))
+  .split(/\r?\n/)
+  .map(line => line.trim().split(/\s+/)[0])
+  .filter(path => path && path.startsWith('/')));
 const rootFiles = (await readdir('.')).filter(name => name.toLowerCase().endsWith('.html')).sort();
 
 for (const name of rootFiles) {
-  if (explicitExcluded.has(name) || /^google[a-z0-9_-]*\.html$/i.test(name)) continue;
+  if (explicitExcluded.has(name) || /^google[a-z0-9_-]*\.html$/i.test(name) || redirectPaths.has('/' + name)) continue;
   const html = await readFile(name, 'utf8');
   if (hasNoindex(html)) continue;
   const loc = pageUrl(name);
