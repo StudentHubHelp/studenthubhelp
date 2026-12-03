@@ -9,7 +9,7 @@ export const CATEGORIES = Object.freeze([...RULES.categories]);
  */
 export function pageMeetsThreshold({ type, listingCount = 0 }) {
   if (!RULES.rules[type]) throw new Error('Unknown SEO page type: ' + type);
-  return type === 'studentCitiesHub' || listingCount >= 1;
+  return type === 'studentCitiesHub' || type === 'cityHub' || listingCount >= 1;
 }
 
 export function decidePageState(input) {
