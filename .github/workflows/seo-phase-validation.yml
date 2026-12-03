@@ -300,7 +300,7 @@ jobs:
                   guide=Path(city['slug'],'areas',area['slug'],'index.html')
                   assert guide.is_file(), f'Missing evidence-led area guide: {guide}'
                   html=guide.read_text(encoding='utf-8')
-                  assert 'name="robots" content="noindex,follow"' in html, f'Area guide must remain noindex pending review: {guide}'
+                  assert 'name="robots" content="index,follow"' in html, f'Published evidence-led area guide must be indexable: {guide}'
                   assert f'<link rel="canonical" href="https://studenthubhelp.in/{city["slug"]}/areas/{area["slug"]}/">' in html, f'Area guide canonical mismatch: {guide}'
                   assert 'Evidence and source links' in html and all(source in html for source in area['sourceUrls']), f'Area guide source evidence missing: {guide}'
                   assert 'No sample or placeholder property cards are shown' in html, f'Area guide must not fabricate listings: {guide}'
