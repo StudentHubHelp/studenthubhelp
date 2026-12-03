@@ -6,7 +6,7 @@ const SKIP_DIRS = new Set(['.git','.github','_layouts','node_modules','tests','d
 let scanned = 0, changed = 0;
 
 const decode = value => value.replace(/&amp;/g,'&').replace(/&nbsp;/g,' ').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>');
-const encode = value => value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const encode = value => value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;');
 
 function syncStructuredTitles(block, oldTitle, nextTitle) {
   const match = block.match(/^(<script\b[^>]*>)([\s\S]*?)(<\/script>)$/i);
