@@ -284,7 +284,13 @@ if (generatedManifest && Array.isArray(generatedManifest.generated)) {
     } catch {
       throw new Error('Missing generated SEO page for sitemap URL: ' + loc);
     }
-    if (hasNoindex(html) || redirectUrls.has(loc)) continue;
+    // Every generated canonical landing page is sitemap-eligible. The SEO
+    // eligibility policy must keep published pages index,follow; redirects
+    // remain excluded because they are aliases, not canonical content URLs.
+    if (redirectUrls.has(loc)) continue;
+    if (hasNoindex(html)) {
+      throw new Error('Published generated SEO page is marked noindex: ' + loc);
+    }
     const canonicalTag = (html.match(/<link\b[^>]*>/gi) || []).find(tag => {
       const rel = tag.match(/\brel\s*=\s*["']([^"']+)["']/i)?.[1];
       return rel?.split(/\s+/).some(value => value.toLowerCase() === 'canonical');
