@@ -1,28 +1,33 @@
 import assert from 'node:assert/strict';
 import { decidePageState, pageMeetsThreshold, pageStateKey, parentPath } from '../scripts/seo-page-eligibility.mjs';
-assert.equal(pageMeetsThreshold({type:'cityCategory',listingCount:5}),true);
-assert.equal(pageMeetsThreshold({type:'cityCategory',listingCount:4}),false);
-assert.equal(pageMeetsThreshold({type:'areaCategory',listingCount:3,verifiedCount:1,profileComplete:true}),true);
-assert.equal(pageMeetsThreshold({type:'areaCategory',listingCount:3,verifiedCount:0,profileComplete:true}),false);
-assert.equal(pageMeetsThreshold({type:'areaCategory',listingCount:9,verifiedCount:9,profileComplete:false}),false);
-assert.equal(pageMeetsThreshold({type:'areaHub',listingCount:3,categoryCount:1,profileComplete:false}),true);
-assert.equal(pageMeetsThreshold({type:'areaHub',listingCount:3,categoryCount:1}),true);
-assert.equal(pageMeetsThreshold({type:'areaHub',listingCount:2,categoryCount:5,profileComplete:true}),false);
-const now='2026-11-28T12:00:00.000Z';
-const buffer=decidePageState({type:'cityCategory',listingCount:4,previousState:{status:'index'},now});
-assert.equal(buffer.status,'index'); assert.equal(buffer.reason,'hysteresis-buffer');
-const grace=decidePageState({type:'cityCategory',listingCount:3,previousState:{status:'index'},now});
-assert.equal(grace.status,'noindex-grace'); assert.equal(grace.sitemap,false);
-const redirect=decidePageState({type:'cityCategory',listingCount:2,previousState:{status:'noindex-grace',belowThresholdSince:'2026-10-20T12:00:00.000Z'},now});
-assert.equal(redirect.status,'redirect');
-assert.equal(decidePageState({type:'cityCategory',listingCount:2,now}).status,'omit');
-const areaDraft=decidePageState({type:'areaHub',listingCount:2,categoryCount:1,profileComplete:false,now});
-assert.equal(areaDraft.status,'noindex'); assert.equal(areaDraft.robots,'noindex,follow'); assert.equal(areaDraft.sitemap,false); assert.equal(areaDraft.linkable,true);
-assert.equal(decidePageState({type:'areaHub',listingCount:2,categoryCount:1,profileComplete:false,previousState:areaDraft,now}).status,'noindex');
-const eligibleArea=decidePageState({type:'areaHub',listingCount:3,categoryCount:1,profileComplete:false,now});
-assert.equal(eligibleArea.status,'index'); assert.equal(eligibleArea.sitemap,true);
-const areaCategoryDraft=decidePageState({type:'areaCategory',listingCount:1,verifiedCount:0,profileComplete:false,now});
-assert.equal(areaCategoryDraft.status,'noindex'); assert.equal(areaCategoryDraft.sitemap,false);
+
+for (const type of ['cityHub','cityCategory','areaHub','areaCategory','studentCitiesHub']) {
+  assert.equal(pageMeetsThreshold({ type, listingCount: 0, verifiedCount: 0, categoryCount: 0, profileComplete: false, cityCount: 0 }), true);
+  const state = decidePageState({ type, listingCount: 0, verifiedCount: 0, categoryCount: 0, profileComplete: false, cityCount: 0 });
+  assert.equal(state.status, 'index');
+  assert.equal(state.robots, 'index,follow');
+  assert.equal(state.sitemap, true);
+  assert.equal(state.linkable, true);
+}
+
+const previousNoindex = decidePageState({
+  type: 'areaCategory',
+  listingCount: 0,
+  previousState: { status: 'noindex-grace', belowThresholdSince: '2026-10-01T00:00:00.000Z' },
+  now: '2026-12-03T00:00:00.000Z'
+});
+assert.equal(previousNoindex.status, 'index');
+assert.equal(previousNoindex.sitemap, true);
+
+const previousRedirect = decidePageState({
+  type: 'cityCategory',
+  listingCount: 0,
+  previousState: { status: 'redirect', everIndexed: true },
+  now: '2026-12-03T00:00:00.000Z'
+});
+assert.equal(previousRedirect.status, 'index');
+assert.equal(previousRedirect.robots, 'index,follow');
+
 assert.equal(pageStateKey({type:'areaCategory',citySlug:'sikar',categorySlug:'library',areaSlug:'nawalgarh-road'}),'areaCategory|sikar|library|nawalgarh-road');
 assert.equal(parentPath({type:'areaCategory',citySlug:'sikar',categorySlug:'library'}),'/sikar/library/');
-console.log('SEO page eligibility tests passed.');
+console.log('Published SEO page indexing policy tests passed.');
