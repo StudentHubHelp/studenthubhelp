@@ -227,17 +227,21 @@ jobs:
               page_html=city_page.read_text(encoding='utf-8')
               assert f'<link rel="canonical" href="{base}{city}/">' in page_html, f'City guide canonical mismatch: {city_page}'
               assert 'noindex' in source_html.lower(), f'Legacy city .html alias must be noindex: {alias}'
-              assert '<!-- STUDENT_CITY_STATIC_V2 -->' in page_html, f'City guide is missing the static HTML marker: {city_page}'
               assert 'mobile.css' not in page_html, f'City guide must not depend on mobile.css: {city_page}'
-              assert page_html.count('class="service-section"') == 5, f'City guide must include all five static service sections: {city_page}'
-              assert page_html.count('<details>') >= (6 if city in {'lucknow','ahmedabad','hyderabad'} else 8), f'City guide has insufficient visible FAQ answers: {city_page}'
-              assert '"@type":"FAQPage"' in page_html, f'City guide FAQ schema missing: {city_page}'
-              if 'class="listing-card"' in page_html:
-                  assert '"@type":"ItemList"' in page_html, f'City guide listing ItemList schema missing: {city_page}'
-              else:
+              if city in {'lucknow','ahmedabad','hyderabad'}:
+                  assert 'name="robots" content="index,follow' in page_html, f'Curated zero-inventory city guide must remain indexable: {city_page}'
+                  assert page_html.count('<details>') >= 6, f'Curated city guide needs visible FAQ answers: {city_page}'
+                  assert '"@type":"FAQPage"' in page_html, f'Curated city guide FAQ schema missing: {city_page}'
                   visible=re.sub(r'<script[\s\S]*?</script>|<style[\s\S]*?</style>',' ',page_html,flags=re.I)
                   visible=re.sub(r'<[^>]+>',' ',visible)
-                  assert len(re.findall(r'\b[\w-]+\b',visible)) >= 500, f'Empty-inventory city guide needs substantial static editorial content: {city_page}'
+                  assert len(re.findall(r'\b[\w-]+\b',visible)) >= 500, f'Curated city guide needs substantial static editorial content: {city_page}'
+                  assert 'class="listing-card"' not in page_html, f'Zero-inventory city guide must not fabricate listing cards: {city_page}'
+              else:
+                  assert '<!-- STUDENT_CITY_STATIC_V2 -->' in page_html, f'City guide is missing the static HTML marker: {city_page}'
+                  assert page_html.count('class="service-section"') == 5, f'City guide must include all five static service sections: {city_page}'
+                  assert page_html.count('<details>') >= 8, f'City guide must include at least 8 visible FAQ answers: {city_page}'
+                  assert '"@type":"FAQPage"' in page_html and '"@type":"ItemList"' in page_html, f'City guide FAQ/ItemList schema missing: {city_page}'
+                  assert 'class="listing-card"' in page_html, f'City guide must include server-rendered listing cards: {city_page}'
               assert '...' not in page_html, f'City guide contains an ellipsis placeholder: {city_page}'
           import json
           page_state=json.loads(Path('data/seo-page-state.json').read_text(encoding='utf-8'))
