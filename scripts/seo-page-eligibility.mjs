@@ -17,8 +17,8 @@ export function pageMeetsThreshold({ type, listingCount = 0, verifiedCount = 0, 
 }
 
 /**
- * Never-indexed thin pages are omitted. Previously indexed pages enter a 30-day
- * noindex grace period, recover if data returns, then become redirect candidates.
+ * Every published landing page with at least one active listing is indexable.
+ * Pages with zero active listings are not eligible for the XML sitemap.
  */
 export function decidePageState(input) {
   const now = asDate(input.now) || new Date();
