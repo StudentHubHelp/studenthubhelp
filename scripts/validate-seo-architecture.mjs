@@ -72,8 +72,8 @@ for(const url of generated){
   const metaContent=tag=>tag?.match(/\bcontent=["']([^"']*)["']/i)?.[1]||'';
   const ogTitle=textOf(metaContent(html.match(/<meta\b[^>]*property=["']og:title["'][^>]*>/i)?.[0]));
   const twitterTitle=textOf(metaContent(html.match(/<meta\b[^>]*name=["']twitter:title["'][^>]*>/i)?.[0]));
-  if(ogTitle!==title) errors.push('OG title mismatch: '+url.href);
-  if(twitterTitle!==title) errors.push('Twitter title mismatch: '+url.href);
+  if(ogTitle!==title) errors.push('OG title mismatch: '+url.href+' | title='+JSON.stringify(title)+' | og='+JSON.stringify(ogTitle));
+  if(twitterTitle!==title) errors.push('Twitter title mismatch: '+url.href+' | title='+JSON.stringify(title)+' | twitter='+JSON.stringify(twitterTitle));
   if(!description) errors.push('Missing meta description: '+url.href);
   if(description.length>160) errors.push('Meta description exceeds 160 characters ('+description.length+'): '+url.href);
   if(!h1) errors.push('Missing H1: '+url.href);
