@@ -135,9 +135,7 @@ for(const relativePath of manifest.expected||[]){
 for(const city of ['sikar','jaipur','jhunjhunu','kota','delhi','gurugram','bengaluru','patna','chennai','pune','coimbatore','lucknow','ahmedabad','hyderabad']){
   noindexPaths.add('/'+city+'.html');
 }
-for(const city of areaGuideData.cities||[]){
-  for(const area of city.candidateAreas||[]) noindexPaths.add('/'+city.slug+'/areas/'+area.slug+'/');
-}
+// Published locality evidence guides are indexable and included in sitemap.xml.
 for(const page of known){
   for(const match of page.html.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>/gi)){
     const href=match[1];
