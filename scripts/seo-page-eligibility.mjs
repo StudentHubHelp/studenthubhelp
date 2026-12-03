@@ -4,18 +4,26 @@ export const RULES = JSON.parse(await readFile(new URL('../data/seo-page-rules.j
 export const CATEGORIES = Object.freeze([...RULES.categories]);
 
 /**
- * All published SEO landing-page types are eligible for indexing.
- * Publication is controlled by the page generator: empty candidate areas are
- * not generated. Listing/verification/editorial thresholds must never add
- * noindex, omit, or redirect states to an already published landing page.
+ * Every published SEO landing page with at least one active listing is
+ * indexable. Empty pages are not published; they are never given noindex.
  */
-export function pageMeetsThreshold({ type }) {
+export function pageMeetsThreshold({ type, listingCount = 0 }) {
   if (!RULES.rules[type]) throw new Error('Unknown SEO page type: ' + type);
-  return true;
+  return type === 'studentCitiesHub' || listingCount >= 1;
 }
 
 export function decidePageState(input) {
   const previous = input.previousState || {};
+  if (!pageMeetsThreshold(input)) {
+    return {
+      status: 'omit',
+      robots: null,
+      sitemap: false,
+      linkable: false,
+      belowThresholdSince: null,
+      reason: 'no-active-listings'
+    };
+  }
   return {
     status: 'index',
     robots: 'index,follow',
