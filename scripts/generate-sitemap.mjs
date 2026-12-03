@@ -314,11 +314,11 @@ for (const city of areaGuideData.cities || []) {
       throw new Error('Missing generated public area guide: ' + loc);
     }
     if (hasNoindex(html)) throw new Error('Published area guide is marked noindex: ' + loc);
-    const canonicalTag = (html.match(/<link\\b[^>]*>/gi) || []).find(tag => {
-      const rel = tag.match(/\\brel\\s*=\\s*["']([^"']+)["']/i)?.[1];
-      return rel?.split(/\\s+/).some(value => value.toLowerCase() === 'canonical');
+    const canonicalTag = (html.match(/<link\b[^>]*>/gi) || []).find(tag => {
+      const rel = tag.match(/\brel\s*=\s*["']([^"']+)["']/i)?.[1];
+      return rel?.split(/\s+/).some(value => value.toLowerCase() === 'canonical');
     });
-    const canonical = canonicalTag?.match(/\\bhref\\s*=\\s*["']([^"']+)["']/i)?.[1]?.trim() || null;
+    const canonical = canonicalTag?.match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1]?.trim() || null;
     if (canonical !== loc) throw new Error('Area guide canonical mismatch for ' + loc + '; found ' + (canonical || 'missing'));
     pages.set(loc, pageLastmod(path, html));
   }
