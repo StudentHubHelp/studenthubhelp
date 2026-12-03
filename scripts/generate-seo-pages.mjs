@@ -1327,7 +1327,12 @@ if(studentCitiesHtml){
   let updated=studentCitiesHtml.replace(/<meta\s+name=["']robots["'][^>]*>/i,'<meta name="robots" content="'+esc(studentCitiesDecision.robots||'index,follow')+'">');
   for(const citySlug of CITY_HTML_ROOTS){
     const cityState=NEXT_PAGE_STATE.pages[pageStateKey({type:'cityHub',citySlug})];
-    if(cityState?.status==='index' && cityState?.robots==='index,follow') continue;
+    const indexable=cityState?.status==='index' && cityState?.robots==='index,follow';
+    if(indexable){
+      const disabled=new RegExp('<span[^>]*data-noindex-city-link="'+citySlug+'"[^>]*>([\\s\\S]*?)<\\/span>','gi');
+      updated=updated.replace(disabled,(_full,inner)=>'<a href="/'+citySlug+'/">'+inner+'</a>');
+      continue;
+    }
     const blockedAnchor=new RegExp('<a([^>]*href="/'+citySlug+'/"[^>]*)>([\\s\\S]*?)<\\/a>','gi');
     updated=updated.replace(blockedAnchor,(_full,attrs,inner)=>'<span data-noindex-city-link="'+citySlug+'">'+inner+'</span>');
   }
