@@ -228,8 +228,8 @@ jobs:
                   guide_file=Path(city['slug'], 'areas', area['slug'], 'index.html')
                   assert guide_file.is_file(), f'Missing generated area guide: {guide_file}'
                   guide_html=guide_file.read_text(encoding='utf-8')
-                  assert 'name="robots" content="noindex,follow"' in guide_html, f'Area guide unexpectedly indexable: {guide_file}'
-                  assert guide_url not in all_urls, f'Noindex area guide must not enter sitemap: {guide_url}'
+                  assert 'name="robots" content="index,follow"' in guide_html, f'Published area guide must be indexable: {guide_file}'
+                  assert guide_url in all_urls, f'Published area guide missing from sitemap: {guide_url}'
           assert len(all_urls)==len(set(all_urls)), 'Duplicate URL across sitemap files'
           private={'auth.html','owner-dashboard.html','student-dashboard.html','partner-dashboard.html','admin/index.html'}
           for url in all_urls:

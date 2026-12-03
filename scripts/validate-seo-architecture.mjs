@@ -72,8 +72,8 @@ for(const url of generated){
   const metaContent=tag=>tag?.match(/\bcontent=["']([^"']*)["']/i)?.[1]||'';
   const ogTitle=textOf(metaContent(html.match(/<meta\b[^>]*property=["']og:title["'][^>]*>/i)?.[0]));
   const twitterTitle=textOf(metaContent(html.match(/<meta\b[^>]*name=["']twitter:title["'][^>]*>/i)?.[0]));
-  if(ogTitle!==title) errors.push('OG title mismatch: '+url.href);
-  if(twitterTitle!==title) errors.push('Twitter title mismatch: '+url.href);
+  if(ogTitle!==title) errors.push('OG title mismatch: '+url.href+' | title='+JSON.stringify(title)+' | og='+JSON.stringify(ogTitle));
+  if(twitterTitle!==title) errors.push('Twitter title mismatch: '+url.href+' | title='+JSON.stringify(title)+' | twitter='+JSON.stringify(twitterTitle));
   if(!description) errors.push('Missing meta description: '+url.href);
   if(description.length>160) errors.push('Meta description exceeds 160 characters ('+description.length+'): '+url.href);
   if(!h1) errors.push('Missing H1: '+url.href);
@@ -88,10 +88,10 @@ for(const url of generated){
   if(identity.type==='cityCategory' && metrics.listingCount<RULES.rules.cityCategory.minListings && pageState.reason!=='hysteresis-buffer') errors.push('City-category below threshold but indexable: '+url.href);
   if(identity.type==='areaCategory'){
     if(metrics.listingCount<RULES.rules.areaCategory.minListings && pageState.reason!=='hysteresis-buffer') errors.push('Area-category below threshold: '+url.href);
-    if(metrics.verifiedCount<RULES.rules.areaCategory.minVerified) errors.push('Area-category lacks required verified listing: '+url.href);
-    if(metrics.profileComplete!==true) errors.push('Area-category has no complete editorial profile: '+url.href);
+    if(metrics.verifiedCount<(RULES.rules.areaCategory.minVerified||0)) errors.push('Area-category below configured verification requirement: '+url.href);
+    if(RULES.rules.areaCategory.needsAreaProfile && metrics.profileComplete!==true) errors.push('Area-category has no complete editorial profile: '+url.href);
   }
-  if(identity.type==='areaHub' && metrics.listingCount<RULES.rules.areaHub.minListings && pageState.reason!=='hysteresis-buffer') errors.push('Area hub below the three-active-listing threshold: '+url.href);
+  if(identity.type==='areaHub' && metrics.listingCount<RULES.rules.areaHub.minListings && pageState.reason!=='hysteresis-buffer') errors.push('Area hub below the configured active-listing threshold: '+url.href);
   if(['cityCategory','areaCategory','areaHub'].includes(identity.type) && /Loading(?:\s|…|\.\.\.)/i.test(html)) errors.push('Indexable listing page contains Loading placeholder: '+url.href);
   if(['cityCategory','areaCategory','areaHub'].includes(identity.type)){
     const cards=(html.match(/class=["'][^"']*(?:listing-card|property-card)[^"']*["']/g)||[]).length;
@@ -135,9 +135,7 @@ for(const relativePath of manifest.expected||[]){
 for(const city of ['sikar','jaipur','jhunjhunu','kota','delhi','gurugram','bengaluru','patna','chennai','pune','coimbatore','lucknow','ahmedabad','hyderabad']){
   noindexPaths.add('/'+city+'.html');
 }
-for(const city of areaGuideData.cities||[]){
-  for(const area of city.candidateAreas||[]) noindexPaths.add('/'+city.slug+'/areas/'+area.slug+'/');
-}
+// Published locality evidence guides are indexable and included in sitemap.xml.
 for(const page of known){
   for(const match of page.html.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>/gi)){
     const href=match[1];

@@ -6,7 +6,7 @@ const SKIP_DIRS = new Set(['.git','.github','_layouts','node_modules','tests','d
 let scanned = 0, changed = 0;
 
 const decode = value => value.replace(/&amp;/g,'&').replace(/&nbsp;/g,' ').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>');
-const encode = value => value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const encode = value => value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;').replace(/'/g,'&#39;');
 
 function syncStructuredTitles(block, oldTitle, nextTitle) {
   const match = block.match(/^(<script\b[^>]*>)([\s\S]*?)(<\/script>)$/i);
@@ -53,6 +53,13 @@ async function walk(dir) {
       const attr = tag.match(/\b(?:property|name)=(["'])(og:title|twitter:title)\1/i)?.[2];
       if (!attr) return tag;
       return tag.replace(/\bcontent=(["'])([\s\S]*?)\1/i, (_m, quote) => 'content=' + quote + encode(title) + quote);
+    });
+    // Final deterministic pass: synchronize OG/Twitter titles regardless of attribute order or spacing.
+    next = next.replace(/<meta\b[^>]*>/gi, tag => {
+      const isOg = /\bproperty\s*=\s*["']og:title["']/i.test(tag);
+      const isTwitter = /\bname\s*=\s*["']twitter:title["']/i.test(tag);
+      if (!isOg && !isTwitter) return tag;
+      return tag.replace(/\bcontent\s*=\s*["'][^"']*["']/i, 'content="' + encode(title) + '"');
     });
     next = next.replace(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi, block => syncStructuredTitles(block, decode(match[1].replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim()), title));
     if (next !== html) {

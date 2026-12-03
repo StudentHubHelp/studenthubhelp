@@ -117,10 +117,14 @@ const explicitExcluded = new Set([
   'owner-dashboard.html', 'student-dashboard.html', 'partner-dashboard.html'
 ]);
 const pages = new Map();
+const redirectPaths = new Set((await readFile('_redirects', 'utf8'))
+  .split(/\r?\n/)
+  .map(line => line.trim().split(/\s+/)[0])
+  .filter(path => path && path.startsWith('/')));
 const rootFiles = (await readdir('.')).filter(name => name.toLowerCase().endsWith('.html')).sort();
 
 for (const name of rootFiles) {
-  if (explicitExcluded.has(name) || /^google[a-z0-9_-]*\.html$/i.test(name)) continue;
+  if (explicitExcluded.has(name) || /^google[a-z0-9_-]*\.html$/i.test(name) || redirectPaths.has('/' + name)) continue;
   const html = await readFile(name, 'utf8');
   if (hasNoindex(html)) continue;
   const loc = pageUrl(name);
@@ -284,7 +288,13 @@ if (generatedManifest && Array.isArray(generatedManifest.generated)) {
     } catch {
       throw new Error('Missing generated SEO page for sitemap URL: ' + loc);
     }
-    if (hasNoindex(html) || redirectUrls.has(loc)) continue;
+    // Every generated canonical landing page is sitemap-eligible. The SEO
+    // eligibility policy must keep published pages index,follow; redirects
+    // remain excluded because they are aliases, not canonical content URLs.
+    if (redirectUrls.has(loc)) continue;
+    if (hasNoindex(html)) {
+      throw new Error('Published generated SEO page is marked noindex: ' + loc);
+    }
     const canonicalTag = (html.match(/<link\b[^>]*>/gi) || []).find(tag => {
       const rel = tag.match(/\brel\s*=\s*["']([^"']+)["']/i)?.[1];
       return rel?.split(/\s+/).some(value => value.toLowerCase() === 'canonical');
@@ -293,6 +303,28 @@ if (generatedManifest && Array.isArray(generatedManifest.generated)) {
     if (canonical !== loc) throw new Error('Generated SEO page canonical mismatch for ' + loc + '; found ' + (canonical || 'missing'));
     const generatedPageLastmod = pageLastmod(generatedPath,html);
     pages.set(loc, generatedPageLastmod);
+  }
+}
+// Include every generated locality evidence guide as a canonical public page.
+const areaGuideData = JSON.parse(await readFile('data/city-area-guides.json', 'utf8'));
+for (const city of areaGuideData.cities || []) {
+  for (const area of city.candidateAreas || []) {
+    const loc = new URL(city.slug + '/areas/' + area.slug + '/', BASE).href;
+    const path = city.slug + '/areas/' + area.slug + '/index.html';
+    let html;
+    try {
+      html = await readFile(path, 'utf8');
+    } catch {
+      throw new Error('Missing generated public area guide: ' + loc);
+    }
+    if (hasNoindex(html)) throw new Error('Published area guide is marked noindex: ' + loc);
+    const canonicalTag = (html.match(/<link\b[^>]*>/gi) || []).find(tag => {
+      const rel = tag.match(/\brel\s*=\s*["']([^"']+)["']/i)?.[1];
+      return rel?.split(/\s+/).some(value => value.toLowerCase() === 'canonical');
+    });
+    const canonical = canonicalTag?.match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1]?.trim() || null;
+    if (canonical !== loc) throw new Error('Area guide canonical mismatch for ' + loc + '; found ' + (canonical || 'missing'));
+    pages.set(loc, pageLastmod(path, html));
   }
 }
 const pageEntries = [...pages.entries()].map(([loc, lastmod]) => ({ loc, lastmod })).sort((a, b) => a.loc.localeCompare(b.loc));

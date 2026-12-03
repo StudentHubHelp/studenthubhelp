@@ -824,6 +824,7 @@ for(const cs of CITY_HTML_ROOTS){
     continue;
   }
   const title=limitTitle(titleForCity(cityName,city?.rows||[]));
+  // Legacy .html city aliases are redirect stubs, not canonical content pages.
   html=html.replace(/<meta\s+name=["']robots["'][^>]*>/i,'<meta name="robots" content="noindex,follow">');
   if(!/<meta\s+name=["']robots["']/i.test(html)) html=html.replace('</head>','<meta name="robots" content="noindex,follow"></head>');
   html=html.replace(/<title>[\s\S]*?<\/title>/i,'<title>'+esc(title)+'</title>');
@@ -941,6 +942,8 @@ for(const c of cities.values()){
     if(candidateSlug && !areas.has(candidateSlug)) areas.set(candidateSlug,{name:candidateName,rows:[],nameCounts:new Map([[candidateName,1]])});
   }
   for(const a of areas.values()){
+    // Do not publish empty candidate-area shells; they create thin/soft-404 URLs.
+    if(!a.rows.length) continue;
     if(a.nameCounts?.size) a.name=[...a.nameCounts.entries()].sort((x,y)=>y[1]-x[1]||x[0].localeCompare(y[0]))[0][0];
     const as=slug(a.name); if(!as || as===cs) continue;
     const profile=getAreaProfile(cs,a.name);
