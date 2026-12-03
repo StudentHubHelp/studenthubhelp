@@ -824,9 +824,9 @@ for(const cs of CITY_HTML_ROOTS){
     continue;
   }
   const title=limitTitle(titleForCity(cityName,city?.rows||[]));
-  // Legacy .html city aliases are redirected by _redirects; keep their HTML fallback indexable.
-  html=html.replace(/<meta\s+name=["']robots["'][^>]*>/i,'<meta name="robots" content="index,follow">');
-  if(!/<meta\s+name=["']robots["']/i.test(html)) html=html.replace('</head>','<meta name="robots" content="index,follow"></head>');
+  // Legacy .html city aliases are redirect stubs, not canonical content pages.
+  html=html.replace(/<meta\s+name=["']robots["'][^>]*>/i,'<meta name="robots" content="noindex,follow">');
+  if(!/<meta\s+name=["']robots["']/i.test(html)) html=html.replace('</head>','<meta name="robots" content="noindex,follow"></head>');
   html=html.replace(/<title>[\s\S]*?<\/title>/i,'<title>'+esc(title)+'</title>');
   html=html.replace(/<link\b[^>]*rel=["']canonical["'][^>]*>/i,tag=>tag.replace(/href=["'][^"']*["']/i,'href="'+esc(cityUrl)+'"'));
   html=html.replace(/(<meta\s+property=["']og:url["']\s+content=["'])[^"']*(["'][^>]*>)/i,'$1'+esc(cityUrl)+'$2');
