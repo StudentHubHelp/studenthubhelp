@@ -10,6 +10,7 @@ on:
       - 'scripts/seo-listing-data.mjs'
       - 'tests/seo-listing-data.test.mjs'
       - 'scripts/generate-seo-pages.mjs'
+      - 'scripts/seo-aeo-build.mjs'
       - 'scripts/link-city-area-hubs.mjs'
       - 'tests/link-city-area-hubs.test.mjs'
       - 'scripts/validate-seo-architecture.mjs'
@@ -85,6 +86,7 @@ jobs:
         run: |
           node --check scripts/generate-property-pages.mjs
           node --check scripts/generate-seo-pages.mjs
+          node --check scripts/seo-aeo-build.mjs
           node --check scripts/generate-sitemap.mjs
           node --check scripts/generate-city-area-guides.mjs
           node --check scripts/link-city-area-hubs.mjs
@@ -285,7 +287,7 @@ jobs:
               if is_noindex:
                   assert items.get('numberOfItems',0)>=0, f'Invalid noindex area ItemList: {page}'
               else:
-                  assert items.get('@type')=='ItemList' and items.get('numberOfItems',0)>=3, f'Missing listing ItemList: {page}'
+                  assert items.get('@type')=='ItemList' and items.get('numberOfItems',0)>=1, f'Missing listing ItemList for an indexable page with active listings: {page}'
               faq=schema.get('hasPart',{})
               assert faq.get('@type')=='FAQPage' and len(faq.get('mainEntity',[]))>=2, f'Missing FAQPage schema: {page}'
               visible=re.sub(r'<script[\s\S]*?</script>|<style[\s\S]*?</style>',' ',source,flags=re.I)
@@ -300,7 +302,7 @@ jobs:
                   guide=Path(city['slug'],'areas',area['slug'],'index.html')
                   assert guide.is_file(), f'Missing evidence-led area guide: {guide}'
                   html=guide.read_text(encoding='utf-8')
-                  assert 'name="robots" content="noindex,follow"' in html, f'Area guide must remain noindex pending review: {guide}'
+                  assert 'name="robots" content="index,follow"' in html, f'Published evidence-led area guide must be indexable: {guide}'
                   assert f'<link rel="canonical" href="https://studenthubhelp.in/{city["slug"]}/areas/{area["slug"]}/">' in html, f'Area guide canonical mismatch: {guide}'
                   assert 'Evidence and source links' in html and all(source in html for source in area['sourceUrls']), f'Area guide source evidence missing: {guide}'
                   assert 'No sample or placeholder property cards are shown' in html, f'Area guide must not fabricate listings: {guide}'

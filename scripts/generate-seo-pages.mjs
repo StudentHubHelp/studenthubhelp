@@ -1077,7 +1077,7 @@ if (nawalgarhCity) {
       '<section class="section"><h2>Explore more in Sikar</h2><div class="links"><a href="/sikar.html">Sikar student directory</a><a href="/student-cities.html">Student Cities</a><a href="/sikar/hostel/">Hostels & PGs</a><a href="/sikar/tiffin/">Tiffin & Mess</a><a href="/sikar/library/">Libraries</a><a href="/sikar/bookstore/">Bookstores</a></div></section>';
     const faqItems=faqForArea(areaGroup,{name:'Sikar'});
     const pageHtml=shell({
-      title:page.label+' on Nawalgarh Road, Sikar | StudentHubHelp',
+      title:limitTitle(page.label+' on Nawalgarh Road, Sikar | StudentHubHelp',60),
       description,canonical:page.url,h1:page.label+' on Nawalgarh Road, Sikar',
       crumbs:[{name:'Home',url:BASE},{name:'Student Cities',url:new URL('student-cities.html',BASE).href},{name:'Sikar',url:new URL('sikar.html',BASE).href},{name:page.label,url:page.url}],
       body,depth:3,about:[{'@type':'Place','name':'Nawalgarh Road','containedInPlace':{'@type':'City','name':'Sikar','containedInPlace':{'@type':'State','name':'Rajasthan'}}},{'@type':'Thing','name':page.label}],

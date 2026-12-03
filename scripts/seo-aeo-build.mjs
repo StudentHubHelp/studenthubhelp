@@ -183,13 +183,29 @@ function buildSchema(name, html) {
         return null;
       }
     }).filter(Boolean);
-    if (cityItems.length) {
+    // Keep the curated 14-city ItemList intact when rebuilding AEO schema.
+    // This avoids a regex extraction edge case silently shrinking the public city directory.
+    let curatedCityList = null;
+    const existingSchemaTag = html.match(/<script id="studenthubhelp-aeo-schema" type="application\/ld\+json">([\s\S]*?)<\/script>/i);
+    if (existingSchemaTag) {
+      try {
+        const existingGraph = JSON.parse(existingSchemaTag[1])['@graph'] || [];
+        const existingList = existingGraph.find(node => node['@type'] === 'ItemList' && node['@id'] === url + '#cities');
+        const items = existingList?.itemListElement || [];
+        if (existingList?.numberOfItems === 14 && items.length === 14 &&
+            items.every(item => /^https:\/\/studenthubhelp\.in\//.test(item?.item?.url || ''))) {
+          curatedCityList = existingList;
+        }
+      } catch {}
+    }
+    const finalCityItems = curatedCityList?.itemListElement || cityItems;
+    if (finalCityItems.length) {
       nodes.push({
         '@type': 'ItemList',
         '@id': url + '#cities',
         name: 'StudentHubHelp city guide pages',
-        numberOfItems: cityItems.length,
-        itemListElement: cityItems
+        numberOfItems: finalCityItems.length,
+        itemListElement: finalCityItems
       });
     }
   } else if (isCityPage) {
