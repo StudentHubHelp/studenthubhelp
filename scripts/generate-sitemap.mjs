@@ -305,6 +305,27 @@ if (generatedManifest && Array.isArray(generatedManifest.generated)) {
     pages.set(loc, generatedPageLastmod);
   }
 }
+// Include all 14 curated city guide hubs, including content-rich guides with no active listings.
+const CITY_GUIDE_SLUGS = ['sikar','jaipur','jhunjhunu','kota','delhi','gurugram','bengaluru','patna','chennai','pune','coimbatore','lucknow','ahmedabad','hyderabad'];
+for (const citySlug of CITY_GUIDE_SLUGS) {
+  const loc = new URL(citySlug + '/', BASE).href;
+  const path = citySlug + '/index.html';
+  let html;
+  try {
+    html = await readFile(path, 'utf8');
+  } catch {
+    throw new Error('Missing curated city guide page: ' + loc);
+  }
+  if (hasNoindex(html)) throw new Error('Curated city guide is marked noindex: ' + loc);
+  const canonicalTag = (html.match(/<link\b[^>]*>/gi) || []).find(tag => {
+    const rel = tag.match(/\brel\s*=\s*["']([^"']+)["']/i)?.[1];
+    return rel?.split(/\s+/).some(value => value.toLowerCase() === 'canonical');
+  });
+  const canonical = canonicalTag?.match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1]?.trim() || null;
+  if (canonical !== loc) throw new Error('Curated city guide canonical mismatch for ' + loc + '; found ' + (canonical || 'missing'));
+  pages.set(loc, pageLastmod(path, html));
+}
+
 // Include every generated locality evidence guide as a canonical public page.
 const areaGuideData = JSON.parse(await readFile('data/city-area-guides.json', 'utf8'));
 for (const city of areaGuideData.cities || []) {
