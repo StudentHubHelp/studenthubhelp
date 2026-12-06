@@ -42,6 +42,7 @@ for (const item of manifest.generated) {
   assert.ok(html.includes('Provider-marked verified'),'Missing transparent listing data signals: '+item.path);
   assert.ok(html.includes('og:locale" content="en_IN"'),'Missing India locale metadata: '+item.path);
   assert.ok(html.includes('og:image:alt'),'Missing descriptive social image alt: '+item.path);
+  assert.ok(!/<meta property="og:image" content="https:\/\/studenthubhelp\.in\/logo\.png/i.test(html),'Top 5 social preview must use its category or listing image, not the site logo: '+item.path);
   assert.ok(html.includes('site-footer'),'Missing premium footer: '+item.path);
   assert.ok(!html.includes('Sample Hostel') && !html.includes('Example Hostel'),'Placeholder listing detected: '+item.path);
 
