@@ -29,7 +29,11 @@ for (const item of manifest.generated) {
   assert.ok(!html.includes('mobile.css'),'Top 5 page must not depend on mobile.css: '+item.path);
   assert.ok(html.includes('<link rel="canonical" href="'+item.url+'">'),'Canonical mismatch: '+item.path);
   assert.ok(html.includes('<title>'+item.title+'</title>'),'SEO title mismatch: '+item.path);
-  assert.ok(html.includes('<h1>'+item.title+'</h1>'),'H1 mismatch: '+item.path);
+  assert.ok(html.includes('<h1>Top 5 '),'Missing student-focused H1: '+item.path);
+  assert.ok(item.title.length <= 60,'SEO title exceeds 60 characters: '+item.path);
+  assert.ok(html.includes('QUICK ANSWER') && html.includes('direct-answer'),'Missing direct answer section: '+item.path);
+  assert.ok(html.includes('Quick Comparison') && html.includes('comparison-table'),'Missing comparison table: '+item.path);
+  assert.ok(html.includes('top5-map') && html.includes('LOCAL AREA MAP'),'Missing location map section: '+item.path);
   assert.ok(html.includes('Overall Top 5 '),'Missing combined Top 5 section: '+item.path);
   assert.ok(html.includes('More '),'Missing remaining listings section: '+item.path);
   assert.ok(html.includes('Frequently Asked Questions'),'Missing visible FAQ section: '+item.path);
@@ -38,6 +42,7 @@ for (const item of manifest.generated) {
   assert.ok(html.includes('Provider-marked verified'),'Missing transparent listing data signals: '+item.path);
   assert.ok(html.includes('og:locale" content="en_IN"'),'Missing India locale metadata: '+item.path);
   assert.ok(html.includes('og:image:alt'),'Missing descriptive social image alt: '+item.path);
+  assert.ok(!/<meta property="og:image" content="https:\/\/studenthubhelp\.in\/logo\.png/i.test(html),'Top 5 social preview must use its category or listing image, not the site logo: '+item.path);
   assert.ok(html.includes('site-footer'),'Missing premium footer: '+item.path);
   assert.ok(!html.includes('Sample Hostel') && !html.includes('Example Hostel'),'Placeholder listing detected: '+item.path);
 
@@ -71,7 +76,9 @@ for (const item of manifest.generated) {
   assert.ok(graph.some(node=>node['@type']==='BreadcrumbList'),'Missing BreadcrumbList schema: '+item.path);
   const faqNode=graph.find(node=>node['@type']==='FAQPage');
   assert.ok(faqNode,'Missing FAQPage schema: '+item.path);
-  assert.equal(faqNode.mainEntity?.length,6,'FAQ schema must match six visible, page-specific answers: '+item.path);
+  assert.equal(faqNode.mainEntity?.length,8,'FAQ schema must match eight visible, page-specific answers: '+item.path);
+  const visibleFaqCount=(html.match(/class="faq-item"/g)||[]).length;
+  assert.equal(visibleFaqCount,8,'Every Top 5 page must render eight visible FAQs: '+item.path);
   assert.ok(sitemap.includes('<loc>'+item.url+'</loc>'),'Top 5 URL missing from sitemap-pages.xml: '+item.url);
   checked++;
 }
