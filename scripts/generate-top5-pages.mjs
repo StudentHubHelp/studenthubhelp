@@ -567,7 +567,7 @@ function injectTop5Links(targetPath, links, heading) {
     const start='<!-- BEGIN STUDENTHUBHELP TOP5 LINKS -->';
     const end='<!-- END STUDENTHUBHELP TOP5 LINKS -->';
     const block=start+'<section class="top5-directory-links" style="margin:26px 0;padding:18px;background:#f4f8f4;border-radius:16px"><h2>'+esc(heading)+'</h2>'+links.map(item=>'<a href="'+esc(item.href)+'">'+esc(item.label)+'</a>').join('')+'</section>'+end;
-    const cleaned=html.replace(new RegExp(start+'[\\s\S]*?'+end,'g'),'');
+    const cleaned=html.replace(new RegExp(start+'[\\s\\S]*?'+end,'g'),'');
     if(!cleaned.includes('</main>')) return;
     return writeFile(targetPath,cleaned.replace('</main>',block+'</main>'),'utf8');
   }).catch(()=>{});
