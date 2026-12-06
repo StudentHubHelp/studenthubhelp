@@ -60,14 +60,17 @@ function dedupeSocialMeta(html) {
 }
 
 function normalize(html, file) {
-  const shareImage = previewForFile(file);
+  const isTop5 = html.includes('<meta name="studenthubhelp-top5-directory" content="true">');
+  const existingOgImage = (html.match(/<meta\b(?=[^>]*\bproperty=["']og:image["'])[^>]*\bcontent=["']([^"']*)["'][^>]*>/i) || [,''])[1];
+  const existingOgAlt = (html.match(/<meta\b(?=[^>]*\bproperty=["']og:image:alt["'])[^>]*\bcontent=["']([^"']*)["'][^>]*>/i) || [,''])[1];
+  const shareImage = isTop5 && existingOgImage ? existingOgImage : previewForFile(file);
   const title = (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [,'StudentHubHelp | Student Services Across India'])[1].replace(/<[^>]+>/g, '').trim();
   const description = (html.match(/<meta\b(?=[^>]*\bname=["']description["'])[^>]*\bcontent=["']([^"']*)["'][^>]*>/i) || [,'Discover hostels, PGs, tiffin services, libraries, cafes and bookstores with StudentHubHelp.'])[1];
 
   const relative = path.relative(ROOT, file).split(path.sep).join('/');
   const rootSlug = !relative.includes('/') && relative.endsWith('.html') ? relative.slice(0, -5) : '';
   const citySlug = relative === 'student-cities.html' ? 'Student Cities' : (CITY_PREVIEW_SLUGS.has(rootSlug) ? rootSlug : '');
-  const imageAlt = citySlug ? `StudentHubHelp ${citySlug} student city guide` : 'StudentHubHelp logo and student services';
+  const imageAlt = isTop5 && existingOgAlt ? existingOgAlt : (citySlug ? `StudentHubHelp ${citySlug} student city guide` : 'StudentHubHelp logo and student services');
   const metas = [
     [/\bproperty=["']og:image["']/i, 'property="og:image"', shareImage],
     [/\bname=["']twitter:image["']/i, 'name="twitter:image"', shareImage],
