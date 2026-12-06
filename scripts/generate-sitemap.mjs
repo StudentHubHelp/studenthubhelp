@@ -365,11 +365,11 @@ for (const item of top5Manifest?.generated || []) {
     throw new Error('Missing generated Top 5 page for sitemap URL: ' + loc);
   }
   if (hasNoindex(html)) throw new Error('Top 5 page is marked noindex: ' + loc);
-  const canonicalTag = (html.match(/<link\\b[^>]*>/gi) || []).find(tag => {
-    const rel = tag.match(/\\brel\\s*=\\s*["']([^"']+)["']/i)?.[1];
-    return rel?.split(/\\s+/).some(value => value.toLowerCase() === 'canonical');
+  const canonicalTag = (html.match(/<link\b[^>]*>/gi) || []).find(tag => {
+    const rel = tag.match(/\brel\s*=\s*["']([^"']+)["']/i)?.[1];
+    return rel?.split(/\s+/).some(value => value.toLowerCase() === 'canonical');
   });
-  const canonical = canonicalTag?.match(/\\bhref\\s*=\\s*["']([^"']+)["']/i)?.[1]?.trim() || null;
+  const canonical = canonicalTag?.match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1]?.trim() || null;
   if (canonical !== loc) throw new Error('Top 5 canonical mismatch for ' + loc + '; found ' + (canonical || 'missing'));
   if (pages.has(loc)) throw new Error('Top 5 URL collides with an existing canonical sitemap page: ' + loc);
   pages.set(loc, pageLastmod(pagePath, html));
