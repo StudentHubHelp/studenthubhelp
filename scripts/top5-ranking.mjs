@@ -126,8 +126,11 @@ export function classifyArea(value, cityName, stateName = '') {
   if (!area) return '';
   const suffixes = ['India', stateName, cityName].filter(Boolean).sort((a,b)=>b.length-a.length);
   for (const suffix of suffixes) {
-    const re = new RegExp('(?:[,\\s]+)' + suffix.replace(/[.*+?^{}()|[\\]\\\\]/g, '\\\\$&') + '$', 'i');
-    area = area.replace(re, '').trim();
+    const lowerArea = area.toLowerCase();
+    const lowerSuffix = clean(suffix).toLowerCase();
+    if (lowerArea.endsWith(', ' + lowerSuffix)) area = area.slice(0, -(lowerSuffix.length + 2)).trim();
+    else if (lowerArea.endsWith(' ' + lowerSuffix)) area = area.slice(0, -(lowerSuffix.length + 1)).trim();
+    else if (lowerArea === lowerSuffix) area = '';
   }
   return area.replace(/^[,\\s]+|[,\\s]+$/g, '').replace(/\\s+/g, ' ');
 }
