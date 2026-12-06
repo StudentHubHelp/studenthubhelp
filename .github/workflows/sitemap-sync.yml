@@ -20,6 +20,11 @@ on:
       - 'tests/link-city-area-hubs.test.mjs'
       - 'data/city-area-guides.json'
       - 'scripts/generate-property-pages.mjs'
+      - 'scripts/generate-public-listings-cache.mjs'
+      - 'scripts/top5-ranking.mjs'
+      - 'scripts/generate-top5-pages.mjs'
+      - 'scripts/validate-top5-pages.mjs'
+      - 'tests/top5-ranking.test.mjs'
       - 'scripts/enforce-seo-title-terms.mjs'
       - 'scripts/normalize-social-previews.mjs'
       - '.github/workflows/sitemap-sync.yml'
@@ -47,6 +52,12 @@ jobs:
           SUPABASE_KEY: sb_publishable_JIRAAdzm97xMNN1jIS_idg_oHEObFhT
           BASE_URL: https://studenthubhelp.in
         run: node scripts/generate-property-pages.mjs
+
+      - name: Refresh public listing snapshot for Top 5 editorial pages
+        env:
+          SUPABASE_URL: https://idurlccrarznnnqixxsd.supabase.co
+          SUPABASE_KEY: sb_publishable_JIRAAdzm97xMNN1jIS_idg_oHEObFhT
+        run: node scripts/generate-public-listings-cache.mjs
 
       - name: Verify generated static property pages
         run: |
@@ -91,6 +102,7 @@ jobs:
           node scripts/generate-city-area-guides.mjs
           node scripts/link-city-area-hubs.mjs
           node scripts/link-city-area-hubs.mjs --check
+          node scripts/generate-top5-pages.mjs
 
       - name: Validate social preview generators
         run: |
@@ -115,6 +127,14 @@ jobs:
           SUPABASE_KEY: sb_publishable_JIRAAdzm97xMNN1jIS_idg_oHEObFhT
           BASE_URL: https://studenthubhelp.in/
         run: node scripts/generate-sitemap.mjs
+
+      - name: Test and validate Top 5 editorial directory pages
+        run: |
+          node tests/top5-ranking.test.mjs
+          node --check scripts/top5-ranking.mjs
+          node --check scripts/generate-top5-pages.mjs
+          node --check scripts/validate-top5-pages.mjs
+          node scripts/validate-top5-pages.mjs
 
       - name: Validate sitemap architecture and SEO safety
         env:
