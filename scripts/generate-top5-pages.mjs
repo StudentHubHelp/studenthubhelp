@@ -228,7 +228,7 @@ function renderHeader(city, category, area, depth) {
     ['Explore','/explore-listings.html']
   ];
   return '<header class="site-header"><a class="brand" href="' + root + '"><img src="' + root + 'logo.png" alt="StudentHubHelp" width="42" height="42"><span>StudentHubHelp</span></a>' +
-    '<nav aria-label="Main navigation">' + nav.map(item=>'<a href="' + esc(root === '' ? item[1] : item[1]) + '">' + esc(item[0]) + '</a>').join('') + '</nav>' +
+    '<nav aria-label="Main navigation">' + nav.map(item=>'<a href="' + esc(item[1]) + '">' + esc(item[0]) + '</a>').join('') + '</nav>' +
     '<a class="header-cta" href="' + root + category.finder + '">Explore listings</a></header>';
 }
 function renderFooter(depth) {
