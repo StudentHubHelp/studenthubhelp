@@ -33,20 +33,20 @@ for (const item of manifest.generated) {
   assert.ok(html.includes('site-footer'),'Missing premium footer: '+item.path);
   assert.ok(!html.includes('Sample Hostel') && !html.includes('Example Hostel'),'Placeholder listing detected: '+item.path);
 
-  const topSection = html.match(/<section class="ranked-section content-section" id="top-five">([\\s\\S]*?)<\\/section>/);
+  const topSection = html.match(/<section class="ranked-section content-section" id="top-five">([\s\S]*?)<\/section>/);
   assert.ok(topSection,'Combined Top 5 section is not present as static HTML: '+item.path);
   const topCards = (topSection[1].match(/class="property-card"/g)||[]).length;
   assert.equal(topCards,5,'Combined Top 5 section must contain exactly five static cards: '+item.path);
-  const propertyLinks = [...topSection[1].matchAll(/href="(https:\\/\\/studenthubhelp\\.in\\/properties\\/[^"]+)"/g)].map(match=>match[1]);
+  const propertyLinks = [...topSection[1].matchAll(/href="(https:\/\/studenthubhelp\.in\/properties\/[^"]+)"/g)].map(match=>match[1]);
   assert.equal(propertyLinks.length,5,'Top 5 must link to five canonical property details pages: '+item.path);
   for (const propertyUrl of propertyLinks) {
-    const pathname = new URL(propertyUrl).pathname.replace(/^\\/+|\\/+$/g,'');
+    const pathname = new URL(propertyUrl).pathname.replace(/^\/+|\/+$/g,'');
     const parts = pathname.split('/');
     assert.equal(parts.length,3,'Invalid canonical property URL in Top 5 card: '+propertyUrl);
     await access(parts.join('/')+'/index.html',constants.F_OK);
   }
 
-  const schemaTag = html.match(/<script type="application\\/ld\\+json">([\\s\\S]*?)<\\/script>/);
+  const schemaTag = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
   assert.ok(schemaTag,'Missing JSON-LD schema: '+item.path);
   const schema = JSON.parse(schemaTag[1]);
   const graph = schema['@graph'] || [];
