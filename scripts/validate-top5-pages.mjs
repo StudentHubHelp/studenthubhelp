@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import { readFile, access } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+
+const base = 'https://studenthubhelp.in';
+const manifest = JSON.parse(await readFile('top5-generated-manifest.json','utf8'));
+assert.equal(manifest.version,1,'Unsupported Top 5 manifest version');
+assert.ok(Array.isArray(manifest.generated),'Top 5 manifest must contain generated pages');
+assert.ok(manifest.generated.length > 0,'No Top 5 pages were generated');
+
+const urls = new Set();
+const paths = new Set();
+const sitemap = await readFile('sitemap-pages.xml','utf8');
+let checked = 0;
+for (const item of manifest.generated) {
+  assert.ok(item.url && item.path && item.title,'Manifest entry is missing URL, path or title');
+  assert.ok(!urls.has(item.url),'Duplicate Top 5 canonical URL: '+item.url);
+  assert.ok(!paths.has(item.path),'Duplicate Top 5 output path: '+item.path);
+  urls.add(item.url); paths.add(item.path);
+  assert.ok(item.listingCount >= 5,'Top 5 page below five-listing threshold: '+item.path);
+  assert.equal(item.topFiveCount,5,'Every published Top 5 page must have five overall featured records');
+  const html = await readFile(item.path,'utf8');
+  assert.ok(html.includes('<meta name="studenthubhelp-top5-directory" content="true">'),'Missing Top 5 generated marker: '+item.path);
+  assert.ok(html.includes('<meta name="robots" content="index,follow">'),'Top 5 page must be index,follow: '+item.path);
+  assert.ok(!html.includes('mobile.css'),'Top 5 page must not depend on mobile.css: '+item.path);
+  assert.ok(html.includes('<link rel="canonical" href="'+item.url+'">'),'Canonical mismatch: '+item.path);
+  assert.ok(html.includes('<title>'+item.title+'</title>'),'SEO title mismatch: '+item.path);
+  assert.ok(html.includes('<h1>'+item.title+'</h1>'),'H1 mismatch: '+item.path);
+  assert.ok(html.includes('Overall Top 5 '),'Missing combined Top 5 section: '+item.path);
+  assert.ok(html.includes('More '),'Missing remaining listings section: '+item.path);
+  assert.ok(html.includes('Frequently Asked Questions'),'Missing visible FAQ section: '+item.path);
+  assert.ok(html.includes('site-footer'),'Missing premium footer: '+item.path);
+  assert.ok(!html.includes('Sample Hostel') && !html.includes('Example Hostel'),'Placeholder listing detected: '+item.path);
+
+  const topSection = html.match(/<section class="ranked-section content-section" id="top-five">([\\s\\S]*?)<\\/section>/);
+  assert.ok(topSection,'Combined Top 5 section is not present as static HTML: '+item.path);
+  const topCards = (topSection[1].match(/class="property-card"/g)||[]).length;
+  assert.equal(topCards,5,'Combined Top 5 section must contain exactly five static cards: '+item.path);
+  const propertyLinks = [...topSection[1].matchAll(/href="(https:\\/\\/studenthubhelp\\.in\\/properties\\/[^"]+)"/g)].map(match=>match[1]);
+  assert.equal(propertyLinks.length,5,'Top 5 must link to five canonical property details pages: '+item.path);
+  for (const propertyUrl of propertyLinks) {
+    const pathname = new URL(propertyUrl).pathname.replace(/^\\/+|\\/+$/g,'');
+    const parts = pathname.split('/');
+    assert.equal(parts.length,3,'Invalid canonical property URL in Top 5 card: '+propertyUrl);
+    await access(parts.join('/')+'/index.html',constants.F_OK);
+  }
+
+  const schemaTag = html.match(/<script type="application\\/ld\\+json">([\\s\\S]*?)<\\/script>/);
+  assert.ok(schemaTag,'Missing JSON-LD schema: '+item.path);
+  const schema = JSON.parse(schemaTag[1]);
+  const graph = schema['@graph'] || [];
+  assert.ok(graph.some(node=>node['@type']==='CollectionPage'),'Missing CollectionPage schema: '+item.path);
+  const collection = graph.find(node=>node['@type']==='CollectionPage');
+  assert.equal(collection.url,item.url,'CollectionPage URL mismatch: '+item.path);
+  assert.equal(collection.mainEntity?.['@type'],'ItemList','Missing ItemList schema: '+item.path);
+  assert.equal(collection.mainEntity?.numberOfItems,5,'ItemList must describe the five featured listings: '+item.path);
+  assert.ok(graph.some(node=>node['@type']==='BreadcrumbList'),'Missing BreadcrumbList schema: '+item.path);
+  assert.ok(graph.some(node=>node['@type']==='FAQPage'),'Missing FAQPage schema: '+item.path);
+  assert.ok(sitemap.includes('<loc>'+item.url+'</loc>'),'Top 5 URL missing from sitemap-pages.xml: '+item.url);
+  checked++;
+}
+console.log('Top 5 page validation passed: '+checked+' canonical pages, static five-card sections, real property links, metadata, schema, FAQ, footer and sitemap coverage.');
