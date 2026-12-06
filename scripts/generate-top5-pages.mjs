@@ -78,6 +78,24 @@ function propertyUrl(row, category) {
 function propertyIdentity(row) {
   return clean(row.slug) || String(row.property_id || row.id || '');
 }
+function canonicalPropertyIdentity(row, category) {
+  const type = category.table === 'hostels' ? 'hostel' : category.key;
+  const saved = clean(row.slug);
+  const mapped = redirects['/properties/' + type + '/' + saved + '/'];
+  return clean(mapped?.slug || saved);
+}
+function dedupeCanonicalRows(rows, category) {
+  const seen = new Set();
+  return rows.filter(row => {
+    const identity = canonicalPropertyIdentity(row, category);
+    if (!identity || seen.has(identity)) return false;
+    seen.add(identity);
+    return true;
+  });
+}
+function rankCategoryRows(rows, category) {
+  return rankListings(dedupeCanonicalRows(rows, category), category.key);
+}
 function displayLocation(row) {
   return [clean(row.area), clean(row.city)].filter(Boolean).join(', ');
 }
@@ -338,10 +356,10 @@ const cityCategoryPages = new Map();
 const areaCategoryPages = new Map();
 for (const city of cityGroups.values()) {
   for (const category of TOP5_CATEGORIES) {
-    const rows = rankListings(city.rows.filter(row =>
+    const rows = rankCategoryRows(city.rows.filter(row =>
       categoryMatches(row, category.key) &&
       sourceByCategory[category.key].some(source=>propertyIdentity(source)===propertyIdentity(row))
-    ), category.key);
+    ), category);
     if (rows.length >= MINIMUM_LISTINGS) {
       cityCategoryPages.set(city.slug + '|' + category.key, { city, category, rows });
     }
@@ -353,11 +371,11 @@ for (const city of cityGroups.values()) {
     const areaSlug = slugify(areaName);
     if (!areaSlug || areaSlug === city.slug) continue;
     for (const category of TOP5_CATEGORIES) {
-      const rows = rankListings(city.rows.filter(row =>
+      const rows = rankCategoryRows(city.rows.filter(row =>
         areaMatches(row, areaName) &&
         categoryMatches(row, category.key) &&
         sourceByCategory[category.key].some(source=>propertyIdentity(source)===propertyIdentity(row))
-      ), category.key);
+      ), category);
       if (rows.length >= MINIMUM_LISTINGS) {
         areaCategoryPages.set(city.slug + '|' + areaSlug + '|' + category.key, { city, area:{name:areaName,slug:areaSlug}, category, rows });
       }
@@ -391,7 +409,7 @@ async function writePage(item) {
   const {city,category,area,rows} = item;
   const accommodationIds = new Set(sourceByCategory.hostel.map(propertyIdentity));
   const unclassifiedRows = category.key==='hostel'
-    ? city.rows.filter(row=>accommodationIds.has(propertyIdentity(row)) && isPublicListing(row) && !categoryMatches(row,'hostel') && !categoryMatches(row,'pg') && (!area || areaMatches(row,area.name)))
+    ? dedupeCanonicalRows(city.rows.filter(row=>accommodationIds.has(propertyIdentity(row)) && isPublicListing(row) && !categoryMatches(row,'hostel') && !categoryMatches(row,'pg') && (!area || areaMatches(row,area.name))), category)
     : [];
   const links = relatedLinksFor(city,category,area || null);
   const html = renderPage({category,city,area,rows,unclassifiedRows,cityPageLinks:links.cityLinks,areaPageLinks:area?[]:links.areaLinks,siblingLinks:links.siblingLinks});
