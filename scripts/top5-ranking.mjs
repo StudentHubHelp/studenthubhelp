@@ -50,13 +50,22 @@ export function accommodationKinds(row) {
 }
 
 export function accommodationGender(row) {
-  const source = normalizeKey([row?.type, row?.rules, row?.name].filter(Boolean).join(' '));
-  const girls = /\b(girls?|women|female|ladies)\b/.test(source);
-  const boys = /\b(boys?|men|male|gents)\b/.test(source);
-  if (girls && boys) return 'unisex';
-  if (girls) return 'girls';
-  if (boys) return 'boys';
-  if (/\b(co ed|coed|unisex|mixed)\b/.test(source)) return 'unisex';
+  // Prefer the accommodation's own type/name. House rules may mention a
+  // prohibited gender (e.g. "men are prohibited"); that is not co-ed evidence.
+  const identity = normalizeKey([row?.type, row?.name].filter(Boolean).join(' '));
+  if (/\b(co ed|coed|unisex|mixed)\b/.test(identity)) return 'unisex';
+  const identityGirls = /\b(girls?|women|female|ladies)\b/.test(identity);
+  const identityBoys = /\b(boys?|men|male|gents)\b/.test(identity);
+  if (identityGirls && !identityBoys) return 'girls';
+  if (identityBoys && !identityGirls) return 'boys';
+  if (identityGirls && identityBoys) return 'unisex';
+
+  const rules = normalizeKey(row?.rules);
+  const girlsOnly = /\b(?:only\s+(?:for\s+)?(?:girls?|women|female|ladies)|(?:girls?|women|female|ladies)\s+only|exclusively\s+(?:for\s+)?(?:girls?|women|female|ladies))\b/.test(rules);
+  const boysOnly = /\b(?:only\s+(?:for\s+)?(?:boys?|men|male|gents)|(?:boys?|men|male|gents)\s+only|exclusively\s+(?:for\s+)?(?:boys?|men|male|gents))\b/.test(rules);
+  if (girlsOnly && !boysOnly) return 'girls';
+  if (boysOnly && !girlsOnly) return 'boys';
+  if (/\b(co ed|coed|unisex|mixed)\b/.test(rules)) return 'unisex';
   return 'unknown';
 }
 
