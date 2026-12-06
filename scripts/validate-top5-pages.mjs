@@ -21,6 +21,10 @@ for (const item of manifest.generated) {
   assert.equal(item.topFiveCount,5,'Every published Top 5 page must have five overall featured records');
   const html = await readFile(item.path,'utf8');
   assert.ok(html.includes('<meta name="studenthubhelp-top5-directory" content="true">'),'Missing Top 5 generated marker: '+item.path);
+  assert.ok(html.includes('data-shh-chat-category="'),'Missing page-aware chatbot category context: '+item.path);
+  assert.ok(html.includes('data-shh-chat-city="'),'Missing page-aware chatbot city context: '+item.path);
+  assert.ok(html.includes('data-shh-chat-title="'),'Missing page-aware chatbot title context: '+item.path);
+  assert.ok(html.includes('chatbot/chatbot.js'),'Missing shared chatbot script: '+item.path);
   assert.ok(html.includes('<meta name="robots" content="index,follow">'),'Top 5 page must be index,follow: '+item.path);
   assert.ok(!html.includes('mobile.css'),'Top 5 page must not depend on mobile.css: '+item.path);
   assert.ok(html.includes('<link rel="canonical" href="'+item.url+'">'),'Canonical mismatch: '+item.path);
