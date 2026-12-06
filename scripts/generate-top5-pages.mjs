@@ -61,7 +61,7 @@ function usablePhone(row) {
 function availablePrice(row, category) {
   const raw = row?.price_range || row?.priceRange || row?.monthly_fee || row?.price;
   if (raw === null || raw === undefined || raw === '' || Number(raw) <= 0) return '';
-  return typeof raw === 'number' || /^\\d+(?:\.\\d+)?$/.test(String(raw).trim()) ? '₹' + Number(raw).toLocaleString('en-IN') : clean(raw);
+  return typeof raw === 'number' || /^\d+(?:\.\d+)?$/.test(String(raw).trim()) ? '₹' + Number(raw).toLocaleString('en-IN') : clean(raw);
 }
 function availableTiming(row) {
   return clean(row?.timing || (row?.opening_time && row?.closing_time ? row.opening_time + '–' + row.closing_time : ''));
@@ -148,7 +148,7 @@ function renderCard(row, category, index, options = {}) {
     (area ? '<p class="property-location">⌖ ' + esc(area) + '</p>' : '') +
     '<div class="property-facts">' +
     (clean(row.address) ? '<p><strong>Address:</strong> ' + esc(clean(row.address)) + '</p>' : '') +
-    (usablePhone(row) ? '<p><strong>Phone:</strong> <a href="tel:' + esc(usablePhone(row).replace(/[^+\\d]/g,'')) + '">' + esc(usablePhone(row)) + '</a></p>' : '') +
+    (usablePhone(row) ? '<p><strong>Phone:</strong> <a href="tel:' + esc(usablePhone(row).replace(/[^+\d]/g,'')) + '">' + esc(usablePhone(row)) + '</a></p>' : '') +
     (availableTiming(row) ? '<p><strong>Timings:</strong> ' + esc(availableTiming(row)) + '</p>' : '') +
     (Number(row.rating) > 0 && Number(row.rating) <= 5 ? '<p><strong>Listing rating:</strong> ' + esc(String(row.rating)) + '/5</p>' : '') +
     (availablePrice(row,category) ? '<p><strong>Listed price:</strong> ' + esc(availablePrice(row,category)) + '</p>' : '') +
@@ -346,7 +346,7 @@ function renderComparisonTable({category,city,area,topRows}) {
     const phone = usablePhone(row);
     return '<tr><th scope="row"><a href="' + esc(href) + '">' + esc(row.name) + '</a></th>' +
       cell(location) + cell(availablePrice(row,category)) + cell(availableTiming(row)) + cell(rating) +
-      '<td>' + (phone ? '<a href="tel:' + esc(phone.replace(/[^+\\d]/g,'')) + '">' + esc(phone) + '</a>' : 'Not provided in listing') + '</td></tr>';
+      '<td>' + (phone ? '<a href="tel:' + esc(phone.replace(/[^+\d]/g,'')) + '">' + esc(phone) + '</a>' : 'Not provided in listing') + '</td></tr>';
   }).join('');
   return '<section class="content-section comparison-section"><p class="eyebrow">COMPARE BEFORE YOU CHOOSE</p><h2>Top 5 ' + esc(category.label) + ' — Quick Comparison</h2><div class="comparison-wrap"><table class="comparison-table"><thead><tr><th scope="col">Name</th><th scope="col">Area</th><th scope="col">Price</th><th scope="col">Timings</th><th scope="col">Rating</th><th scope="col">Phone</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div><p class="table-note">“Not provided” means the published listing does not contain that detail. Ratings are displayed as listing data, not independently verified review counts.</p></section>';
 }
