@@ -10,17 +10,17 @@ export const TOP5_CATEGORIES = Object.freeze([
 ]);
 
 export function clean(value) {
-  return String(value ?? '').replace(/\\s+/g, ' ').trim();
+  return String(value ?? '').replace(/\s+/g, ' ').trim();
 }
 
 export function slugify(value) {
-  return clean(value).normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase()
+  return clean(value).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     .replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 90);
 }
 
 export function normalizeKey(value) {
-  return clean(value).normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase()
-    .replace(/[^\\p{L}\\p{N}]+/gu, ' ').replace(/\\s+/g, ' ').trim();
+  return clean(value).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/\s+/g, ' ').trim();
 }
 
 export function buildCityAliases(cityData = {}) {
@@ -44,16 +44,16 @@ export function canonicalCity(value, aliases = new Map()) {
 export function accommodationKinds(row) {
   const value = clean(row?.type || row?.accommodation_type || '');
   const text = normalizeKey(value);
-  const hasHostel = /(^|\\s)hostel(s)?($|\\s)/.test(text);
-  const hasPg = /(^|\\s)pg($|\\s)|paying guest/.test(text);
+  const hasHostel = /(^|\s)hostel(s)?($|\s)/.test(text);
+  const hasPg = /(^|\s)pg($|\s)|paying guest/.test(text);
   return { hostel:hasHostel, pg:hasPg };
 }
 
 export function accommodationGender(row) {
   const source = normalizeKey([row?.type, row?.rules, row?.name].filter(Boolean).join(' '));
-  if (/\\b(girls?|women|female|ladies)\\b/.test(source)) return 'girls';
-  if (/\\b(boys?|men|male|gents)\\b/.test(source)) return 'boys';
-  if (/\\b(co ed|coed|unisex|mixed)\\b/.test(source)) return 'unisex';
+  if (/\b(girls?|women|female|ladies)\b/.test(source)) return 'girls';
+  if (/\b(boys?|men|male|gents)\b/.test(source)) return 'boys';
+  if (/\b(co ed|coed|unisex|mixed)\b/.test(source)) return 'unisex';
   return 'unknown';
 }
 
@@ -132,7 +132,7 @@ export function classifyArea(value, cityName, stateName = '') {
     else if (lowerArea.endsWith(' ' + lowerSuffix)) area = area.slice(0, -(lowerSuffix.length + 1)).trim();
     else if (lowerArea === lowerSuffix) area = '';
   }
-  return area.replace(/^[,\\s]+|[,\\s]+$/g, '').replace(/\\s+/g, ' ');
+  return area.replace(/^[,\s]+|[,\s]+$/g, '').replace(/\s+/g, ' ');
 }
 
 export function areaMatches(row, areaName) {
@@ -141,7 +141,7 @@ export function areaMatches(row, areaName) {
   const area = normalizeKey(row?.area);
   const address = normalizeKey(row?.address);
   if (target === 'piprali road') {
-    return /\\bpiprali (road|rd)\\b/.test(area) || /\\bpiprali (road|rd)\\b/.test(address);
+    return /\bpiprali (road|rd)\b/.test(area) || /\bpiprali (road|rd)\b/.test(address);
   }
   const phrase = ' ' + target + ' ';
   return (' ' + area + ' ').includes(phrase) || (' ' + address + ' ').includes(phrase);
@@ -154,7 +154,7 @@ export function candidateAreaNames(rows, cityName, stateName = '') {
     if (!area) continue;
     const parts = area.split(/[,/|]+/).map(clean).filter(Boolean);
     for (const rawPart of parts) {
-      const part = /^piprali\\s+rd$/i.test(rawPart) ? 'Piprali Road' : rawPart;
+      const part = /^piprali\s+rd$/i.test(rawPart) ? 'Piprali Road' : rawPart;
       const key = normalizeKey(part);
       if (key && !names.has(key)) names.set(key, part);
     }
