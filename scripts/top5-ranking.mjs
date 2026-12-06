@@ -153,7 +153,8 @@ export function candidateAreaNames(rows, cityName, stateName = '') {
     const area = classifyArea(row.area, cityName, stateName);
     if (!area) continue;
     const parts = area.split(/[,/|]+/).map(clean).filter(Boolean);
-    for (const part of parts) {
+    for (const rawPart of parts) {
+      const part = /^piprali\\s+rd$/i.test(rawPart) ? 'Piprali Road' : rawPart;
       const key = normalizeKey(part);
       if (key && !names.has(key)) names.set(key, part);
     }
