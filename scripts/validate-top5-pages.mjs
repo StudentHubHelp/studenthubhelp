@@ -67,7 +67,7 @@ for (const item of manifest.generated) {
   assert.ok(graph.some(node=>node['@type']==='BreadcrumbList'),'Missing BreadcrumbList schema: '+item.path);
   const faqNode=graph.find(node=>node['@type']==='FAQPage');
   assert.ok(faqNode,'Missing FAQPage schema: '+item.path);
-  assert.equal(faqNode.mainEntity?.length,5,'FAQ schema must match five visible, page-specific answers: '+item.path);
+  assert.equal(faqNode.mainEntity?.length,6,'FAQ schema must match six visible, page-specific answers: '+item.path);
   assert.ok(sitemap.includes('<loc>'+item.url+'</loc>'),'Top 5 URL missing from sitemap-pages.xml: '+item.url);
   checked++;
 }
