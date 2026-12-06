@@ -42,7 +42,7 @@ function titleFor(category, city, area = '') {
   if (full.length <= 60) return full;
   const compact = 'Best ' + category.label + ' in ' + place;
   if (compact.length <= 60) return compact;
-  return compact.slice(0, 57).replace(/\\s+\\S*$/, '') + '...';
+  return compact.slice(0, 57).replace(/\s+\S*$/, '') + '...';
 }
 function h1For(category, city, area = '') {
   const place = area ? area + ', ' + city : city;
@@ -52,19 +52,24 @@ function descriptionFor(category, city, area = '', listingCount = 0) {
   const place = area ? area + ', ' + city : city;
   const text = 'Explore ' + listingCount + ' published ' + category.label.toLowerCase() + ' listings in ' + place +
     ' for students. Compare locations and available provider details before choosing.';
-  return text.length <= 155 ? text : text.slice(0, 152).replace(/\\s+\\S*$/, '') + '...';
+  return text.length <= 155 ? text : text.slice(0, 152).replace(/\s+\S*$/, '') + '...';
 }
 function usablePhone(row) {
   const value = clean(row?.phone || row?.whatsapp);
-  return value && !/^0+$/.test(value) && /\\d{7,}/.test(value) ? value : '';
+  return value && !/^0+$/.test(value) && /\d{7,}/.test(value) ? value : '';
 }
 function availablePrice(row, category) {
   const raw = row?.price_range || row?.priceRange || row?.monthly_fee || row?.price;
   if (raw === null || raw === undefined || raw === '' || Number(raw) <= 0) return '';
-  return typeof raw === 'number' || /^\\d+(?:\\.\\d+)?$/.test(String(raw).trim()) ? '₹' + Number(raw).toLocaleString('en-IN') : clean(raw);
+  return typeof raw === 'number' || /^\\d+(?:\.\\d+)?$/.test(String(raw).trim()) ? '₹' + Number(raw).toLocaleString('en-IN') : clean(raw);
 }
 function availableTiming(row) {
   return clean(row?.timing || (row?.opening_time && row?.closing_time ? row.opening_time + '–' + row.closing_time : ''));
+}
+function hasCoordinates(row) {
+  return clean(row?.latitude) !== '' && clean(row?.longitude) !== '' &&
+    Number.isFinite(Number(row.latitude)) && Number.isFinite(Number(row.longitude)) &&
+    Math.abs(Number(row.latitude)) <= 90 && Math.abs(Number(row.longitude)) <= 180;
 }
 function firstImage(row) {
   const keys = ['images','image','image_urls','gallery_images','gallery','photos','image_url','photo_url','property_images'];
@@ -363,8 +368,7 @@ function renderBestFor({category,city,area,topRows}) {
       '</ul></article>').join('') + '</div><p class="table-note">These matches are based on wording in the saved listing details, not on an independent facility inspection.</p></section>';
 }
 function renderMap({category,city,area,topRows}) {
-  const points = topRows.filter(row=>Number.isFinite(Number(row.latitude)) && Number.isFinite(Number(row.longitude)) &&
-    Math.abs(Number(row.latitude))<=90 && Math.abs(Number(row.longitude))<=180)
+  const points = topRows.filter(hasCoordinates)
     .map(row=>({name:clean(row.name),lat:Number(row.latitude),lng:Number(row.longitude),url:propertyUrl(row,category),
       mapUrl:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(Number(row.latitude)+','+Number(row.longitude))}));
   const place = area ? area.name + ', ' + city.name : city.name;
@@ -455,15 +459,15 @@ function renderPage({ category, city, area, rows, unclassifiedRows, cityPageLink
     '<meta name="twitter:description" content="' + esc(description) + '"><meta name="twitter:image" content="' + esc(firstImage(topRows[0]) || absolute(category.banner)) + '">' +
     '<meta name="twitter:image:alt" content="' + esc(category.label + ' student guide in ' + (area ? area.name + ', ' : '') + city.name) + '">' +
     '<link rel="icon" href="' + root + 'logo.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
-    (topRows.some(row=>Number.isFinite(Number(row.latitude)) && Number.isFinite(Number(row.longitude))) ? '<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">' : '') +
+    (topRows.some(hasCoordinates) ? '<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">' : '') +
     '<style>' + pageStyles() + '</style><script type="application/ld+json">' + jsonLd + '</script></head><body data-shh-chat-category="' + esc(category.key === 'pg' ? 'hostel' : category.key) + '" data-shh-chat-city="' + esc(city.name) + '" data-shh-chat-area="' + esc(area?.name || '') + '" data-shh-chat-title="' + esc(title) + '">';
   const header = renderHeader(city, category, area, depth);
   const breadcrumb = '<nav class="breadcrumb" aria-label="Breadcrumb"><ol>' + breadcrumbs + '</ol></nav>';
   const localSnapshot = renderLocalSnapshot({category,city,area,rows});
   const body = '<main><div class="page-container">' + directAnswer + localSnapshot + editorial + comparison + overall + genderSections.join('') + bestFor + more + mapSection + unclassified + areaLinks + cityLinks + related + faqHtml +
     '<section class="content-section"><h2>Explore StudentHubHelp</h2><div class="related-links"><a href="' + root + 'explore-listings.html">All listings</a><a href="' + root + category.finder + '">Search ' + esc(category.label) + '</a><a href="' + root + 'student-support.html">Student support</a></div></section></div></main>';
-  const mapScript = topRows.some(row=>Number.isFinite(Number(row.latitude)) && Number.isFinite(Number(row.longitude)))
-    ? '<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script><script>(function(){var el=document.getElementById("top5-map");if(!el)return;var points=[];try{points=JSON.parse(el.getAttribute("data-map-points")||"[]")}catch(e){}if(!window.L||!points.length){el.textContent="Interactive map could not load. Use the individual map links below.";return}var map=L.map(el).setView([points[0].lat,points[0].lng],14);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(map);var bounds=[];points.forEach(function(p,i){var marker=L.marker([p.lat,p.lng]).addTo(map);marker.bindPopup("<strong>"+String(p.name).replace(/[&<>\\"']/g,"")+"</strong><br><a href=\\""+p.url+"\\">View details</a>");bounds.push([p.lat,p.lng])});if(bounds.length>1)map.fitBounds(bounds,{padding:[24,24]})})();</script>'
+  const mapScript = topRows.some(hasCoordinates)
+    ? '<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script><script>(function(){var el=document.getElementById("top5-map");if(!el)return;var points=[];try{points=JSON.parse(el.getAttribute("data-map-points")||"[]")}catch(e){}if(!window.L||!points.length){el.textContent="Interactive map could not load. Use the individual map links below.";return}var map=L.map(el).setView([points[0].lat,points[0].lng],14);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(map);var bounds=[];points.forEach(function(p,i){var marker=L.marker([p.lat,p.lng]).addTo(map);var popup=document.createElement("div");var label=document.createElement("strong");label.textContent=p.name;var link=document.createElement("a");link.href=p.url;link.textContent="View details";popup.appendChild(label);popup.appendChild(document.createElement("br"));popup.appendChild(link);marker.bindPopup(popup);bounds.push([p.lat,p.lng])});if(bounds.length>1)map.fitBounds(bounds,{padding:[24,24]})})();</script>'
     : '';
   const script = '<script>(function(){var grids=document.querySelectorAll("[data-listing-grid]");grids.forEach(function(grid){var cards=Array.from(grid.querySelectorAll("[data-property-card]"));var button=grid.parentElement.querySelector("[data-load-more]");if(!button||cards.length<=12)return;var shown=12;cards.forEach(function(card,index){if(index>=shown)card.hidden=true;});button.addEventListener("click",function(){var next=shown+12;cards.forEach(function(card,index){if(index<next)card.hidden=false;});shown=next;if(shown>=cards.length)button.hidden=true;});});})();</script>';
   return head + header + breadcrumb + hero + body + mapScript + script + renderFooter(depth) + '<script src="' + root + 'chatbot/chatbot.js" defer></script></body></html>';
@@ -563,7 +567,7 @@ function injectTop5Links(targetPath, links, heading) {
     const start='<!-- BEGIN STUDENTHUBHELP TOP5 LINKS -->';
     const end='<!-- END STUDENTHUBHELP TOP5 LINKS -->';
     const block=start+'<section class="top5-directory-links" style="margin:26px 0;padding:18px;background:#f4f8f4;border-radius:16px"><h2>'+esc(heading)+'</h2>'+links.map(item=>'<a href="'+esc(item.href)+'">'+esc(item.label)+'</a>').join('')+'</section>'+end;
-    const cleaned=html.replace(new RegExp(start+'[\\s\\S]*?'+end,'g'),'');
+    const cleaned=html.replace(new RegExp(start+'[\\s\S]*?'+end,'g'),'');
     if(!cleaned.includes('</main>')) return;
     return writeFile(targetPath,cleaned.replace('</main>',block+'</main>'),'utf8');
   }).catch(()=>{});
