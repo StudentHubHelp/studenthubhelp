@@ -38,13 +38,33 @@ function absolute(value) {
 }
 function titleFor(category, city, area = '') {
   const place = area ? area + ', ' + city : city;
-  return 'Top 5 ' + category.label + ' in ' + place;
+  const full = 'Best ' + category.label + ' in ' + place + ' for Students';
+  if (full.length <= 60) return full;
+  const compact = 'Best ' + category.label + ' in ' + place;
+  if (compact.length <= 60) return compact;
+  return compact.slice(0, 57).replace(/\\s+\\S*$/, '') + '...';
+}
+function h1For(category, city, area = '') {
+  const place = area ? area + ', ' + city : city;
+  return 'Top 5 ' + category.label + ' in ' + place + ' for Students';
 }
 function descriptionFor(category, city, area = '', listingCount = 0) {
   const place = area ? area + ', ' + city : city;
-  const text = 'Compare the top 5 ' + category.label.toLowerCase() + ' in ' + place +
-    ', explore ' + listingCount + ' published listings and check provider details before choosing.';
-  return text.length <= 160 ? text : text.slice(0, 157).replace(/\\s+\\S*$/, '') + '...';
+  const text = 'Explore ' + listingCount + ' published ' + category.label.toLowerCase() + ' listings in ' + place +
+    ' for students. Compare locations and available provider details before choosing.';
+  return text.length <= 155 ? text : text.slice(0, 152).replace(/\\s+\\S*$/, '') + '...';
+}
+function usablePhone(row) {
+  const value = clean(row?.phone || row?.whatsapp);
+  return value && !/^0+$/.test(value) && /\\d{7,}/.test(value) ? value : '';
+}
+function availablePrice(row, category) {
+  const raw = row?.price_range || row?.priceRange || row?.monthly_fee || row?.price;
+  if (raw === null || raw === undefined || raw === '' || Number(raw) <= 0) return '';
+  return typeof raw === 'number' || /^\\d+(?:\\.\\d+)?$/.test(String(raw).trim()) ? '₹' + Number(raw).toLocaleString('en-IN') : clean(raw);
+}
+function availableTiming(row) {
+  return clean(row?.timing || (row?.opening_time && row?.closing_time ? row.opening_time + '–' + row.closing_time : ''));
 }
 function firstImage(row) {
   const keys = ['images','image','image_urls','gallery_images','gallery','photos','image_url','photo_url','property_images'];
@@ -121,6 +141,13 @@ function renderCard(row, category, index, options = {}) {
     (verified ? '<span class="verified-pill">✓ Verified</span>' : '<span class="details-pill">Details provided</span>') + '</div>' +
     '<h3><a href="' + esc(href) + '">' + esc(row.name) + '</a></h3>' +
     (area ? '<p class="property-location">⌖ ' + esc(area) + '</p>' : '') +
+    '<div class="property-facts">' +
+    (clean(row.address) ? '<p><strong>Address:</strong> ' + esc(clean(row.address)) + '</p>' : '') +
+    (usablePhone(row) ? '<p><strong>Phone:</strong> <a href="tel:' + esc(usablePhone(row).replace(/[^+\\d]/g,'')) + '">' + esc(usablePhone(row)) + '</a></p>' : '') +
+    (availableTiming(row) ? '<p><strong>Timings:</strong> ' + esc(availableTiming(row)) + '</p>' : '') +
+    (Number(row.rating) > 0 && Number(row.rating) <= 5 ? '<p><strong>Listing rating:</strong> ' + esc(String(row.rating)) + '/5</p>' : '') +
+    (availablePrice(row,category) ? '<p><strong>Listed price:</strong> ' + esc(availablePrice(row,category)) + '</p>' : '') +
+    '</div>' +
     (clean(row.description) ? '<p class="property-description">' + esc(clean(row.description).slice(0, 190)) + (clean(row.description).length > 190 ? '…' : '') + '</p>' : '') +
     (chips ? '<div class="feature-chips">' + chips + '</div>' : '') +
     '<a class="details-link" href="' + esc(href) + '">View Details <span aria-hidden="true">→</span></a>' +
@@ -207,7 +234,9 @@ function faqItems(category, city, area, count) {
     ['How many ' + category.label.toLowerCase() + ' listings are included in ' + place + '?','The current published directory snapshot contains ' + count + ' eligible ' + category.label.toLowerCase() + ' listings for this page. Listings and provider details can change, so confirm current information directly.'],
     ['How are the Top 5 listings selected?','The directory compares public listing records using profile completeness, provider verification, available rating data and category-specific information. The order is not a guarantee of quality or availability.'],
     ['Are all available listings shown on this page?','The page shows the featured Top 5 first and then the other eligible public listings available in the current published directory snapshot.'],
-    ['How can I confirm current details?','Open the individual View Details page and contact the provider to confirm the address, current availability, charges, facilities and visiting arrangements.']
+    ['How can I confirm current details?','Open the individual View Details page and contact the provider to confirm the address, current availability, charges, facilities and visiting arrangements.'],
+    ['Are prices and opening hours guaranteed to be current?','Only details present in the published listing record are displayed. Prices, timings, facilities and availability can change; confirm them directly with the provider before visiting or booking.'],
+    ['Does StudentHubHelp independently inspect every listing?','The page is generated from the published directory records. A provider-marked verification status is shown only when the source record marks it verified; it does not mean StudentHubHelp independently inspected the premises.']
   ];
 }
 function jsonLdForPage({ title, description, url, breadcrumbs, category, city, area, rows, faq }) {
@@ -278,6 +307,10 @@ function renderLocalSnapshot({ category, city, area, rows }) {
       ? 'Published listings identify these localities: ' + localityNames.slice(0,8).join(', ') +
         (localityNames.length > 8 ? ' and other areas' : '') + '. Use each provider address to check the exact neighbourhood and travel distance.'
       : 'Locality details are limited in the current published records. Open each provider profile and confirm the full address before travelling.';
+  const generatedAt = snapshot.generatedAt ? new Date(snapshot.generatedAt) : null;
+  const snapshotDate = generatedAt && !Number.isNaN(generatedAt.getTime())
+    ? generatedAt.toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Kolkata'})
+    : '';
   return '<section class="content-section local-snapshot" aria-labelledby="local-snapshot-title">' +
     '<p class="eyebrow">LOCAL DIRECTORY SNAPSHOT</p><h2 id="local-snapshot-title">At a glance: ' + esc(category.label) + ' in ' + esc(area ? area.name + ', ' + city.name : city.name) + '</h2>' +
     '<p class="lead-copy">This page compares ' + rows.length + ' published ' + esc(category.label.toLowerCase()) +
@@ -288,7 +321,60 @@ function renderLocalSnapshot({ category, city, area, rows }) {
     '<div><strong>' + withAddress + '</strong><span>With address details</span></div>' +
     '<div><strong>' + withImages + '</strong><span>With listing images</span></div></div>' +
     '<p>' + esc(localityText) + '</p><p class="snapshot-method">Comparison order uses provider profile completeness, explicit verification and available rating/category details. These are directory signals, not an independent inspection or a guarantee of service quality.</p>' +
+    (snapshotDate ? '<p class="snapshot-date">Directory snapshot generated: ' + esc(snapshotDate) + ' (this is a data refresh date, not an on-site verification date).</p>' : '') +
     '</section>';
+}
+function renderDirectAnswer({category,city,area,rows,topRows}) {
+  const place = area ? area.name + ', ' + city.name : city.name;
+  const names = topRows.map(row=>clean(row.name)).filter(Boolean);
+  const answer = 'Featured ' + category.label.toLowerCase() + ' in ' + place + ' include ' + names.join(', ') +
+    '. The published directory contains ' + rows.length + ' eligible listings. Prices, timings and facilities are included only when present in the provider listing; confirm current details before visiting.';
+  return '<section class="content-section direct-answer" aria-labelledby="direct-answer-title"><p class="eyebrow">QUICK ANSWER</p><h2 id="direct-answer-title">Best ' + esc(category.label) + ' in ' + esc(place) + ' for Students</h2><p class="lead-copy">' + esc(answer) + '</p></section>';
+}
+function renderComparisonTable({category,city,area,topRows}) {
+  const place = area ? area.name + ', ' + city.name : city.name;
+  const cell = value => '<td>' + esc(value || 'Not provided in listing') + '</td>';
+  const rowsHtml = topRows.map(row => {
+    const href = propertyUrl(row,category);
+    const location = clean(row.area) || clean(row.address) || place;
+    const rating = Number(row.rating)>0 && Number(row.rating)<=5 ? String(row.rating)+'/5 (listing)' : '';
+    const phone = usablePhone(row);
+    return '<tr><th scope="row"><a href="' + esc(href) + '">' + esc(row.name) + '</a></th>' +
+      cell(location) + cell(availablePrice(row,category)) + cell(availableTiming(row)) + cell(rating) +
+      '<td>' + (phone ? '<a href="tel:' + esc(phone.replace(/[^+\\d]/g,'')) + '">' + esc(phone) + '</a>' : 'Not provided in listing') + '</td></tr>';
+  }).join('');
+  return '<section class="content-section comparison-section"><p class="eyebrow">COMPARE BEFORE YOU CHOOSE</p><h2>Top 5 ' + esc(category.label) + ' — Quick Comparison</h2><div class="comparison-wrap"><table class="comparison-table"><thead><tr><th scope="col">Name</th><th scope="col">Area</th><th scope="col">Price</th><th scope="col">Timings</th><th scope="col">Rating</th><th scope="col">Phone</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div><p class="table-note">“Not provided” means the published listing does not contain that detail. Ratings are displayed as listing data, not independently verified review counts.</p></section>';
+}
+function renderBestFor({category,city,area,topRows}) {
+  const place = area ? area.name + ', ' + city.name : city.name;
+  const candidates = {
+    hostel:[['Food availability',/food|meal|mess/i],['Room facilities',/room|furnished|ac|attached/i],['Study connectivity',/wifi|internet|study/i]],
+    pg:[['Food availability',/food|meal|mess/i],['Furnished rooms',/furnished|bed|wardrobe/i],['Study connectivity',/wifi|internet|study/i]],
+    tiffin:[['Vegetarian meals',/vegetarian|veg/i],['Delivery options',/delivery|home delivery/i],['Meal variety',/thali|meal|menu|lunch|dinner/i]],
+    library:[['Extended study hours',/24.?hour|24x7|late night|night/i],['Study facilities',/wifi|charging|power|ac/i],['Quiet study setup',/silent|quiet|reading|study/i]],
+    cafe:[['Group meet-ups',/group|party|seating|gathering|celebrat/i],['Quick refreshments',/juice|lassi|shake|beverage|takeaway/i],['Bakery and snacks',/bakery|muffin|pastry|cake|snack|pizza/i],['Casual dining',/dine.?in|restaurant|food|cafe/i]],
+    bookstore:[['Competitive exam books',/competitive|exam|ssc|neet|jee|upsc/i],['Stationery',/stationery|notebook|pen/i],['Printing services',/printing|photocopy|xerox/i]]
+  }[category.key] || [];
+  const groups = candidates.map(([label,re])=>({label,rows:topRows.filter(row=>re.test([row.description,row.facilities,row.categories,row.name].map(clean).join(' ')))})).filter(group=>group.rows.length);
+  if (!groups.length) return '';
+  return '<section class="content-section best-for-section"><p class="eyebrow">MATCH YOUR REQUIREMENT</p><h2>Choose by What Matters to You</h2><div class="best-for-grid">' +
+    groups.map(group=>'<article class="best-for-card"><h3>' + esc(group.label) + '</h3><p>Listings whose published details mention this feature:</p><ul>' +
+      group.rows.map(row=>'<li><a href="' + esc(propertyUrl(row,category)) + '">' + esc(row.name) + '</a></li>').join('') +
+      '</ul></article>').join('') + '</div><p class="table-note">These matches are based on wording in the saved listing details, not on an independent facility inspection.</p></section>';
+}
+function renderMap({category,city,area,topRows}) {
+  const points = topRows.filter(row=>Number.isFinite(Number(row.latitude)) && Number.isFinite(Number(row.longitude)) &&
+    Math.abs(Number(row.latitude))<=90 && Math.abs(Number(row.longitude))<=180)
+    .map(row=>({name:clean(row.name),lat:Number(row.latitude),lng:Number(row.longitude),url:propertyUrl(row,category),
+      mapUrl:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(Number(row.latitude)+','+Number(row.longitude))}));
+  const place = area ? area.name + ', ' + city.name : city.name;
+  const pointLinks = points.map((point,index)=>'<li><a href="' + esc(point.mapUrl) + '" target="_blank" rel="noopener noreferrer">#' + (index+1) + ' ' + esc(point.name) + ' — Open map</a></li>').join('');
+  const map = points.length >= 2
+    ? '<div id="top5-map" class="top5-map" data-map-points="' + esc(JSON.stringify(points)) + '" role="application" aria-label="Map of featured ' + esc(category.label.toLowerCase()) + '"></div>'
+    : '<div class="map-unavailable">An interactive multi-pin map is unavailable because fewer than two featured listings have usable coordinates. Use the individual map links below.</div>';
+  return '<section class="content-section map-section"><p class="eyebrow">LOCAL AREA MAP</p><h2>Find Featured ' + esc(category.label) + ' in ' + esc(place) + '</h2>' + map +
+    (pointLinks ? '<ul class="map-point-links">' + pointLinks + '</ul>' : '<p>Map links are not available in the current listing data.</p>') +
+    '<p class="table-note">Map pins use the coordinates saved in each public listing. Confirm the address and route with the provider before travelling.</p></section>';
 }
 function renderFaq(faq) {
   return '<section class="content-section faq-section"><p class="eyebrow">HELPFUL ANSWERS</p><h2>Frequently Asked Questions</h2>' +
@@ -298,13 +384,14 @@ function pageStyles() {
   return [
     ':root{--green:#0F3C2D;--green-2:#185642;--amber:#F5B942;--ink:#17231f;--muted:#64736d;--line:#e4ebe6;--surface:#f5f8f5;--white:#fff;--radius:20px}',
     '*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#fff;color:var(--ink);font:16px/1.65 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}a{color:var(--green);text-decoration:none}a:hover{text-decoration:underline}.site-header{height:auto;min-height:76px;padding:14px max(22px,calc((100vw - 1180px)/2));display:flex;align-items:center;gap:26px;border-bottom:1px solid var(--line);background:#fff}.brand{display:flex;align-items:center;gap:10px;font-weight:850;font-size:1.08rem;color:var(--green);white-space:nowrap}.brand img{object-fit:contain}.site-header nav{display:flex;gap:20px;align-items:center;flex:1;justify-content:center}.site-header nav a{font-size:.91rem;font-weight:650;color:#41554c}.header-cta{background:var(--green);color:#fff;padding:10px 16px;border-radius:999px;font-weight:750;font-size:.88rem}.breadcrumb{max-width:1180px;margin:0 auto;padding:18px 22px 10px;color:var(--muted);font-size:.86rem}.breadcrumb ol{display:flex;gap:9px;list-style:none;margin:0;padding:0;flex-wrap:wrap}.breadcrumb li+li:before{content:"/";margin-right:9px;color:#9ba9a2}.hero{max-width:1180px;margin:14px auto 34px;padding:0 22px}.hero-panel{position:relative;min-height:310px;overflow:hidden;border-radius:28px;background:var(--green);display:grid;grid-template-columns:1.1fr .9fr;color:#fff}.hero-copy{padding:48px 44px;align-self:center;position:relative;z-index:1}.eyebrow{font-size:.75rem;letter-spacing:.14em;font-weight:850;color:#c4e3d3;text-transform:uppercase;margin:0 0 12px}.hero h1{font-size:clamp(2.1rem,4vw,3.55rem);line-height:1.08;letter-spacing:-.04em;margin:0 0 16px;max-width:650px}.hero-copy>p:not(.eyebrow){max-width:610px;color:#e0eee7;margin:0;font-size:1.04rem}.hero-meta{display:flex;gap:9px;flex-wrap:wrap;margin-top:22px}.hero-meta span{border:1px solid #ffffff42;border-radius:999px;padding:6px 11px;font-size:.78rem;color:#f4f8f5}.hero-image{min-height:310px;position:relative}.hero-image:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--green),transparent 40%),linear-gradient(0deg,#0f3c2d55,transparent)}.hero-image img{width:100%;height:100%;position:absolute;inset:0;object-fit:cover}.page-container{max-width:1180px;padding:0 22px;margin:0 auto}.content-section{margin:0 auto 42px;max-width:920px}.content-section h2{font-size:clamp(1.55rem,2.4vw,2.1rem);line-height:1.2;letter-spacing:-.025em;margin:0 0 14px;color:var(--green)}.content-section h3{font-size:1.12rem;margin:24px 0 8px;color:var(--ink)}.content-section p{color:#53635b;margin:0 0 14px}.content-section .eyebrow{color:#9b6a0c}.lead-copy{font-size:1.1rem;color:#31453b!important}.check-list{display:grid;grid-template-columns:1fr 1fr;gap:10px 24px;padding-left:22px;color:#41554b}.check-list li::marker{color:#1f9d63}.editorial-note{background:#f5f8f5;border-left:4px solid var(--amber);padding:14px 16px;border-radius:0 12px 12px 0;font-size:.9rem}.ranked-section{margin:0 auto 48px}.section-heading{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:18px}.section-heading h2{margin:0;color:var(--green);font-size:clamp(1.5rem,2.5vw,2.05rem);line-height:1.2}.section-heading p{margin:6px 0 0;color:var(--muted);font-size:.92rem}.section-kicker{color:#9b6a0c;font-size:.72rem;font-weight:850;letter-spacing:.12em;text-transform:uppercase}.property-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.property-card{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 8px 28px #153d2b0b;display:flex;flex-direction:column;min-width:0}.property-image-link{display:block;aspect-ratio:16/10;background:#edf2ed;overflow:hidden}.property-image-link img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s}.property-card:hover .property-image-link img{transform:scale(1.035)}.property-card-content{padding:16px;display:flex;flex-direction:column;flex:1}.property-card-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:9px}.rank-number{background:#fff4d9;color:#81570b;border-radius:8px;padding:3px 8px;font-weight:900;font-size:.8rem}.type-pill,.verified-pill,.details-pill{border-radius:999px;padding:4px 8px;font-size:.7rem;font-weight:750;background:#eef5f0;color:var(--green)}.verified-pill{background:#e8f7ed;color:#167044}.details-pill{background:#f1f3f1;color:#65716b}.property-card h3{font-size:1.06rem;line-height:1.35;margin:0 0 7px}.property-card h3 a{color:var(--ink)}.property-location{color:var(--muted);font-size:.82rem;margin:0 0 9px}.property-description{font-size:.87rem;line-height:1.55;color:#59675f;margin:0 0 12px}.feature-chips{display:flex;gap:6px;flex-wrap:wrap;margin:auto 0 13px}.feature-chip{font-size:.69rem;color:#52645a;background:#f3f6f3;border-radius:7px;padding:4px 7px}.details-link{display:flex;justify-content:space-between;align-items:center;padding-top:11px;border-top:1px solid var(--line);font-weight:800;font-size:.87rem;margin-top:auto}.empty-gender-note{padding:18px;border:1px dashed #cbd8cf;border-radius:14px;color:var(--muted);background:#fafcf9}.more-listings{background:var(--surface);padding:28px;border-radius:22px}.more-listings .property-grid{margin-top:18px}.load-more-wrap{text-align:center;margin-top:20px}.load-more{border:1px solid var(--green);background:#fff;color:var(--green);border-radius:999px;padding:11px 20px;font-weight:800;cursor:pointer}.load-more:hover{background:var(--green);color:#fff}.related-links{display:flex;gap:10px;flex-wrap:wrap}.related-links a{padding:9px 13px;border:1px solid var(--line);border-radius:999px;font-weight:700;font-size:.86rem;background:#fff}.faq-section{max-width:920px}.faq-item{border-bottom:1px solid var(--line);padding:15px 0}.faq-item summary{font-weight:750;cursor:pointer;color:#263b30}.faq-item p{margin:10px 0 0}.site-footer{background:#0d3025;color:#e7f0eb;margin-top:52px;padding:42px 22px 18px}.footer-inner{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:1.5fr 1fr 1fr 1.3fr;gap:30px}.footer-brand{color:#fff;font-weight:900;font-size:1.3rem}.footer-inner p{color:#c2d2c9;max-width:300px;font-size:.9rem}.footer-inner strong{display:block;color:#fff;margin-bottom:12px}.footer-inner div:not(:first-child){display:flex;flex-direction:column;gap:8px}.footer-inner a:not(.footer-brand){color:#d1e0d7;font-size:.88rem}.footer-bottom{max-width:1180px;margin:28px auto 0;padding-top:16px;border-top:1px solid #ffffff25;color:#afc2b7;font-size:.78rem}@media(max-width:850px){.site-header{flex-wrap:wrap;gap:12px}.site-header nav{order:3;width:100%;justify-content:flex-start;overflow:auto;padding:4px 0}.hero-panel{grid-template-columns:1fr}.hero-copy{padding:34px 28px}.hero-image{min-height:180px;grid-row:1}.hero-image:after{background:linear-gradient(0deg,var(--green),transparent 75%)}.property-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.footer-inner{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.site-header{padding:12px 16px}.brand{font-size:1rem}.header-cta{margin-left:auto;padding:9px 12px}.breadcrumb,.page-container{padding-left:16px;padding-right:16px}.hero{padding:0 16px;margin-top:8px}.hero-panel{border-radius:20px}.hero-image{min-height:145px}.hero-copy{padding:25px 21px 28px}.hero h1{font-size:2.05rem}.hero-copy>p:not(.eyebrow){font-size:.93rem}.content-section{margin-bottom:34px}.check-list{grid-template-columns:1fr}.property-grid{grid-template-columns:1fr;gap:14px}.property-card{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:stretch}.property-image-link{height:100%;min-height:170px;aspect-ratio:auto}.property-card-content{padding:12px}.property-card h3{font-size:.96rem}.property-description{font-size:.8rem;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.property-card-top{gap:5px}.more-listings{padding:18px 14px}.section-heading{display:block}.footer-inner{grid-template-columns:1fr 1fr;gap:22px}.footer-inner>div:first-child{grid-column:1/-1}.site-footer{padding:32px 18px 16px}}',
-    '.local-snapshot{background:#f7faf7;border:1px solid var(--line);border-radius:20px;padding:24px;margin-top:6px}.snapshot-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0}.snapshot-stats>div{display:flex;flex-direction:column;gap:3px;padding:14px;border-radius:12px;background:#fff;border:1px solid var(--line)}.snapshot-stats strong{font-size:1.5rem;line-height:1.2;color:var(--green)}.snapshot-stats span{font-size:.78rem;color:var(--muted)}.snapshot-method{font-size:.88rem;background:#fff;border-left:3px solid var(--amber);padding:10px 13px;border-radius:0 9px 9px 0}@media(max-width:560px){.local-snapshot{padding:18px 14px}.snapshot-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}[hidden]{display:none!important}.top5-directory-links{margin:26px 0;padding:18px;background:#f4f8f4;border-radius:16px}.top5-directory-links h2{color:#0F3C2D;margin:0 0 10px}.top5-directory-links a{display:inline-block;margin:5px 8px 5px 0}'
+    '.local-snapshot{background:#f7faf7;border:1px solid var(--line);border-radius:20px;padding:24px;margin-top:6px}.snapshot-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0}.snapshot-stats>div{display:flex;flex-direction:column;gap:3px;padding:14px;border-radius:12px;background:#fff;border:1px solid var(--line)}.snapshot-stats strong{font-size:1.5rem;line-height:1.2;color:var(--green)}.snapshot-stats span{font-size:.78rem;color:var(--muted)}.snapshot-method{font-size:.88rem;background:#fff;border-left:3px solid var(--amber);padding:10px 13px;border-radius:0 9px 9px 0}.snapshot-date,.table-note{font-size:.82rem;color:var(--muted)}.property-facts{display:grid;gap:3px;margin:0 0 10px;padding:9px 10px;background:#f7faf7;border-radius:10px}.property-facts p{margin:0;font-size:.76rem;line-height:1.45;color:#52645a}.property-facts strong{color:#263b30}.direct-answer{padding:20px 22px;border:1px solid #dfe9e1;border-left:4px solid var(--amber);border-radius:16px;background:#fbfdfb}.comparison-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px}.comparison-table{width:100%;border-collapse:collapse;min-width:760px;font-size:.84rem}.comparison-table th,.comparison-table td{padding:12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}.comparison-table thead{background:#f2f7f3;color:var(--green)}.comparison-table tbody th{font-weight:800}.comparison-table tbody tr:last-child th,.comparison-table tbody tr:last-child td{border-bottom:0}.best-for-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.best-for-card{padding:16px;border:1px solid var(--line);border-radius:14px;background:#fff}.best-for-card h3{margin:0 0 7px}.best-for-card p,.best-for-card li{font-size:.85rem;color:var(--muted)}.best-for-card ul{padding-left:19px;margin:8px 0 0}.top5-map{height:360px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#eef3ef}.map-point-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px;padding-left:20px}.map-unavailable{padding:18px;border:1px dashed #cbd8cf;border-radius:12px;color:var(--muted);background:#fafcf9}@media(max-width:560px){.local-snapshot{padding:18px 14px}.snapshot-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.best-for-grid,.map-point-links{grid-template-columns:1fr}.top5-map{height:290px}}[hidden]{display:none!important}.top5-directory-links{margin:26px 0;padding:18px;background:#f4f8f4;border-radius:16px}.top5-directory-links h2{color:#0F3C2D;margin:0 0 10px}.top5-directory-links a{display:inline-block;margin:5px 8px 5px 0}'
   ].join('');
 }
 function renderPage({ category, city, area, rows, unclassifiedRows, cityPageLinks, areaPageLinks, siblingLinks }) {
   const depth = area ? 3 : 2;
   const root = '../'.repeat(depth);
   const title = titleFor(category, city.name, area?.name || '');
+  const h1 = h1For(category, city.name, area?.name || '');
   const description = descriptionFor(category, city.name, area?.name || '', rows.length);
   const pagePath = area ? city.slug + '/' + area.slug + '/' + category.slug + '/index.html' : city.slug + '/' + category.slug + '/index.html';
   const url = absolute('/' + pagePath.replace(/index\.html$/, ''));
@@ -332,7 +419,7 @@ function renderPage({ category, city, area, rows, unclassifiedRows, cityPageLink
   const remaining = rows.filter(row => !featured.has(propertyIdentity(row)));
   const faq = faqItems(category, city.name, area?.name || '', rows.length);
   const breadcrumbs = crumbs.map((crumb,index)=>'<li>'+(index===crumbs.length-1?'<span aria-current="page">'+esc(crumb.name)+'</span>':'<a href="'+esc(crumb.url)+'">'+esc(crumb.name)+'</a>')+'</li>').join('');
-  const hero = '<section class="hero"><div class="hero-panel"><div class="hero-copy"><p class="eyebrow">STUDENTHUBHELP • LOCAL STUDENT GUIDE</p><h1>' + esc(title) + '</h1><p>Read a practical student guide, compare five featured ' + esc(category.label.toLowerCase()) + ' and explore the other public listings in ' + esc(area ? area.name + ', ' + city.name : city.name) + '.</p><div class="hero-meta"><span>Student guide</span><span>Provider-listed details</span><span>' + esc(city.name) + ', India</span></div></div><div class="hero-image"><img src="' + esc(root + category.banner.replace(/^\//,'')) + '" alt="' + esc(category.label + ' guide in ' + (area ? area.name + ', ' : '') + city.name) + '" width="900" height="600" fetchpriority="high"></div></div></section>';
+  const hero = '<section class="hero"><div class="hero-panel"><div class="hero-copy"><p class="eyebrow">STUDENTHUBHELP • LOCAL STUDENT GUIDE</p><h1>' + esc(h1) + '</h1><p>Read a practical student guide, compare five featured ' + esc(category.label.toLowerCase()) + ' and explore the other public listings in ' + esc(area ? area.name + ', ' + city.name : city.name) + '.</p><div class="hero-meta"><span>Student guide</span><span>Provider-listed details</span><span>' + esc(city.name) + ', India</span></div></div><div class="hero-image"><img src="' + esc(root + category.banner.replace(/^\//,'')) + '" alt="' + esc(category.label + ' guide in ' + (area ? area.name + ', ' : '') + city.name) + '" width="900" height="600" fetchpriority="high"></div></div></section>';
   const overall = '<section class="ranked-section content-section" id="top-five"><div class="section-heading"><div><span class="section-kicker">FEATURED DIRECTORY</span><h2>Overall Top 5 ' + esc(category.label) + ' in ' + esc(area ? area.name + ', ' + city.name : city.name) + '</h2><p>Combined comparison across all clearly classified listings in this category.</p></div></div><div class="property-grid">' + renderCards(topRows, category, true) + '</div></section>';
   const more = '<section class="content-section more-listings" id="all-listings"><div class="section-heading"><div><span class="section-kicker">COMPLETE DIRECTORY</span><h2>More ' + esc(category.label) + ' in ' + esc(area ? area.name + ', ' + city.name : city.name) + '</h2><p>' + remaining.length + ' additional eligible listings beyond the featured Top 5.</p></div></div>' +
     (remaining.length ? '<div class="property-grid" data-listing-grid>' + renderCards(remaining, category, false) + '</div>' + (remaining.length > PAGE_SIZE ? '<div class="load-more-wrap"><button class="load-more" type="button" data-load-more>Load more listings</button></div>' : '') : '<p>No additional eligible listings are present in the current public directory snapshot.</p>') + '</section>';
@@ -349,6 +436,10 @@ function renderPage({ category, city, area, rows, unclassifiedRows, cityPageLink
     ? '<section class="content-section"><h2>Related Top 5 guides</h2><div class="related-links">' + siblingLinks.map(item=>'<a href="' + esc(item.url) + '">' + esc(item.label) + '</a>').join('') + '</div></section>'
     : '';
   const editorial = editorialCopy(category, city.name, area?.name || '');
+  const directAnswer = renderDirectAnswer({category,city,area,rows,topRows});
+  const comparison = renderComparisonTable({category,city,area,topRows});
+  const bestFor = renderBestFor({category,city,area,topRows});
+  const mapSection = renderMap({category,city,area,topRows});
   const faqHtml = renderFaq(faq);
   const schema = jsonLdForPage({title,description,url,breadcrumbs:crumbs,category,city,area:area?.name||'',rows:rankListings(rows,category.key),faq});
   const jsonLd = JSON.stringify(schema).replace(/</g,'\\u003c');
@@ -359,19 +450,23 @@ function renderPage({ category, city, area, rows, unclassifiedRows, cityPageLink
     '<meta name="author" content="StudentHubHelp"><meta name="theme-color" content="#0F3C2D"><meta property="og:locale" content="en_IN">' +
     '<meta property="og:type" content="website"><meta property="og:site_name" content="StudentHubHelp"><meta property="og:title" content="' + esc(title) + '">' +
     '<meta property="og:description" content="' + esc(description) + '"><meta property="og:url" content="' + esc(url) + '">' +
-    '<meta property="og:image" content="' + esc(absolute(category.banner)) + '"><meta property="og:image:alt" content="' + esc(category.label + ' student guide in ' + (area ? area.name + ', ' : '') + city.name) + '">' +
+    '<meta property="og:image" content="' + esc(firstImage(topRows[0]) || absolute(category.banner)) + '"><meta property="og:image:alt" content="' + esc((firstImage(topRows[0]) ? clean(topRows[0].name) + ' — ' : '') + category.label + ' student guide in ' + (area ? area.name + ', ' : '') + city.name) + '">' +
     '<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="' + esc(title) + '">' +
-    '<meta name="twitter:description" content="' + esc(description) + '"><meta name="twitter:image" content="' + esc(absolute(category.banner)) + '">' +
+    '<meta name="twitter:description" content="' + esc(description) + '"><meta name="twitter:image" content="' + esc(firstImage(topRows[0]) || absolute(category.banner)) + '">' +
     '<meta name="twitter:image:alt" content="' + esc(category.label + ' student guide in ' + (area ? area.name + ', ' : '') + city.name) + '">' +
     '<link rel="icon" href="' + root + 'logo.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
+    (topRows.some(row=>Number.isFinite(Number(row.latitude)) && Number.isFinite(Number(row.longitude))) ? '<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">' : '') +
     '<style>' + pageStyles() + '</style><script type="application/ld+json">' + jsonLd + '</script></head><body data-shh-chat-category="' + esc(category.key === 'pg' ? 'hostel' : category.key) + '" data-shh-chat-city="' + esc(city.name) + '" data-shh-chat-area="' + esc(area?.name || '') + '" data-shh-chat-title="' + esc(title) + '">';
   const header = renderHeader(city, category, area, depth);
   const breadcrumb = '<nav class="breadcrumb" aria-label="Breadcrumb"><ol>' + breadcrumbs + '</ol></nav>';
   const localSnapshot = renderLocalSnapshot({category,city,area,rows});
-  const body = '<main><div class="page-container">' + localSnapshot + editorial + overall + genderSections.join('') + more + unclassified + areaLinks + cityLinks + related + faqHtml +
+  const body = '<main><div class="page-container">' + directAnswer + localSnapshot + editorial + comparison + overall + genderSections.join('') + bestFor + more + mapSection + unclassified + areaLinks + cityLinks + related + faqHtml +
     '<section class="content-section"><h2>Explore StudentHubHelp</h2><div class="related-links"><a href="' + root + 'explore-listings.html">All listings</a><a href="' + root + category.finder + '">Search ' + esc(category.label) + '</a><a href="' + root + 'student-support.html">Student support</a></div></section></div></main>';
+  const mapScript = topRows.some(row=>Number.isFinite(Number(row.latitude)) && Number.isFinite(Number(row.longitude)))
+    ? '<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script><script>(function(){var el=document.getElementById("top5-map");if(!el)return;var points=[];try{points=JSON.parse(el.getAttribute("data-map-points")||"[]")}catch(e){}if(!window.L||!points.length){el.textContent="Interactive map could not load. Use the individual map links below.";return}var map=L.map(el).setView([points[0].lat,points[0].lng],14);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(map);var bounds=[];points.forEach(function(p,i){var marker=L.marker([p.lat,p.lng]).addTo(map);marker.bindPopup("<strong>"+String(p.name).replace(/[&<>\\"']/g,"")+"</strong><br><a href=\\""+p.url+"\\">View details</a>");bounds.push([p.lat,p.lng])});if(bounds.length>1)map.fitBounds(bounds,{padding:[24,24]})})();</script>'
+    : '';
   const script = '<script>(function(){var grids=document.querySelectorAll("[data-listing-grid]");grids.forEach(function(grid){var cards=Array.from(grid.querySelectorAll("[data-property-card]"));var button=grid.parentElement.querySelector("[data-load-more]");if(!button||cards.length<=12)return;var shown=12;cards.forEach(function(card,index){if(index>=shown)card.hidden=true;});button.addEventListener("click",function(){var next=shown+12;cards.forEach(function(card,index){if(index<next)card.hidden=false;});shown=next;if(shown>=cards.length)button.hidden=true;});});})();</script>';
-  return head + header + breadcrumb + hero + body + script + renderFooter(depth) + '<script src="' + root + 'chatbot/chatbot.js" defer></script></body></html>';
+  return head + header + breadcrumb + hero + body + mapScript + script + renderFooter(depth) + '<script src="' + root + 'chatbot/chatbot.js" defer></script></body></html>';
 }
 
 const cityGroups = new Map();
