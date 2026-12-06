@@ -77,6 +77,21 @@ function restoreConversationContext(){
       facilities:Array.isArray(saved.facilities)?saved.facilities:[],offset:Number(saved.offset)||0,results:[]};
   }catch(e){}
 }
+function restoreTop5PageContext(){
+  const body=document.body;
+  const category=String(body?.dataset?.shhChatCategory||'').trim();
+  const cityName=String(body?.dataset?.shhChatCity||'').trim();
+  const areaName=String(body?.dataset?.shhChatArea||'').trim();
+  if(!category||!cityName)return false;
+  activeSearch={
+    category,
+    query:category+' in '+(areaName?areaName+', ':'')+cityName,
+    city:cityName,cityName,
+    area:areaName||null,areaName:areaName||null,
+    gender:null,budget:null,facilities:[],results:[],offset:0
+  };
+  return true;
+}
 function isTechnicalSupportQuery(n){
   return /\b(technical|techincal|tech|website|site|webpage|page|browser|server|login|log in|sign in|signin|password|form|upload|search|error|bug|glitch|crash)\b/.test(n)
     && /\b(issue|problem|error|bug|glitch|not working|doesnt work|does not work|wont open|not opening|not loading|loading|dikkat|problem|issue|fail|failed|stuck|nahi chal|nhi chal|nahi khul|nhi khul|khul nahi|khul nhi|load nahi|load nhi|chal nahi|chal nhi|chal rahi|chal raha|kaam nahi|kaam nhi|pareshani)\b/.test(n)
@@ -862,6 +877,7 @@ function buildUI(){
 function start(){
   restoreHistory();
   restoreConversationContext();
+  restoreTop5PageContext();
   getChatSession();
   const link=document.createElement('link');link.rel='stylesheet';link.href='/chatbot/chatbot.css';document.head.appendChild(link);
   buildUI();
