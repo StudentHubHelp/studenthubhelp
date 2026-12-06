@@ -5,7 +5,7 @@ import {
   isPublicListing, categoryMatches, accommodationGender, rankListings, candidateAreaNames, areaMatches
 } from './top5-ranking.mjs';
 
-const BASE = (process.env.BASE_URL || 'https://studenthubhelp.in').replace(/\\/+$/, '');
+const BASE = (process.env.BASE_URL || 'https://studenthubhelp.in').replace(/\/+$/, '');
 const ROOT = process.cwd();
 const SNAPSHOT_PATH = path.join(ROOT, 'data', 'public-listings.json');
 const MANIFEST_PATH = path.join(ROOT, 'top5-generated-manifest.json');
@@ -45,7 +45,7 @@ function descriptionFor(category, city, area = '') {
   const place = area ? area + ', ' + city : city;
   const text = 'Explore the top 5 ' + category.label.toLowerCase() + ' in ' + place +
     '. Read the student guide, compare real provider details and browse other available listings.';
-  return text.length <= 160 ? text : text.slice(0, 157).replace(/\\s+\\S*$/, '') + '...';
+  return text.length <= 160 ? text : text.slice(0, 157).replace(/\s+\S*$/, '') + '...';
 }
 function firstImage(row) {
   const keys = ['images','image','image_urls','gallery_images','gallery','photos','image_url','photo_url','property_images'];
@@ -59,7 +59,7 @@ function firstImage(row) {
     if (typeof value !== 'string') return '';
     const raw = value.trim();
     try { const parsed = JSON.parse(raw); if (parsed !== raw) return find(parsed); } catch {}
-    for (const part of raw.split(/\\r?\\n|,\\s*(?=https?:\\/\\/)/i)) {
+    for (const part of raw.split(/\r?\n|,\s*(?=https?:\/\/)/i)) {
       const candidate = part.trim().replace(/^['"]|['"]$/g, '');
       try { const parsed = new URL(candidate); if (parsed.protocol === 'https:') return parsed.href; } catch {}
     }
@@ -83,7 +83,7 @@ function displayLocation(row) {
   return [clean(row.area), clean(row.city)].filter(Boolean).join(', ');
 }
 function facilityChips(row) {
-  const values = Array.isArray(row.facilities) ? row.facilities : clean(row.facilities).split(/[,;|\\n]+/);
+  const values = Array.isArray(row.facilities) ? row.facilities : clean(row.facilities).split(/[,;|\n]+/);
   return [...new Set(values.map(clean).filter(value => value && value.length <= 32))].slice(0, 3);
 }
 function renderCard(row, category, index, options = {}) {
@@ -255,7 +255,7 @@ function renderPage({ category, city, area, rows, unclassifiedRows, cityPageLink
   const title = titleFor(category, city.name, area?.name || '');
   const description = descriptionFor(category, city.name, area?.name || '');
   const pagePath = area ? city.slug + '/' + area.slug + '/' + category.slug + '/index.html' : city.slug + '/' + category.slug + '/index.html';
-  const url = absolute('/' + pagePath.replace(/index\\.html$/, ''));
+  const url = absolute('/' + pagePath.replace(/index\.html$/, ''));
   const cityUrl = absolute('/' + city.slug + '/');
   const crumbs = [{name:'Home',url:absolute('/')},{name:city.name,url:cityUrl}];
   if (area) crumbs.push({name:area.name,url:absolute('/' + city.slug + '/' + area.slug + '/')});
@@ -280,7 +280,7 @@ function renderPage({ category, city, area, rows, unclassifiedRows, cityPageLink
   const remaining = rows.filter(row => !featured.has(propertyIdentity(row)));
   const faq = faqItems(category, city.name, area?.name || '', rows.length);
   const breadcrumbs = crumbs.map((crumb,index)=>'<li>'+(index===crumbs.length-1?'<span aria-current="page">'+esc(crumb.name)+'</span>':'<a href="'+esc(crumb.url)+'">'+esc(crumb.name)+'</a>')+'</li>').join('');
-  const hero = '<section class="hero"><div class="hero-panel"><div class="hero-copy"><p class="eyebrow">STUDENTHUBHELP • LOCAL STUDENT GUIDE</p><h1>' + esc(title) + '</h1><p>Read a practical student guide, compare five featured ' + esc(category.label.toLowerCase()) + ' and explore the other public listings in ' + esc(area ? area.name + ', ' + city.name : city.name) + '.</p><div class="hero-meta"><span>Student guide</span><span>Provider-listed details</span><span>' + esc(city.name) + ', India</span></div></div><div class="hero-image"><img src="' + esc(root + category.banner.replace(/^\\//,'')) + '" alt="' + esc(category.label + ' guide in ' + (area ? area.name + ', ' : '') + city.name) + '" width="900" height="600" fetchpriority="high"></div></div></section>';
+  const hero = '<section class="hero"><div class="hero-panel"><div class="hero-copy"><p class="eyebrow">STUDENTHUBHELP • LOCAL STUDENT GUIDE</p><h1>' + esc(title) + '</h1><p>Read a practical student guide, compare five featured ' + esc(category.label.toLowerCase()) + ' and explore the other public listings in ' + esc(area ? area.name + ', ' + city.name : city.name) + '.</p><div class="hero-meta"><span>Student guide</span><span>Provider-listed details</span><span>' + esc(city.name) + ', India</span></div></div><div class="hero-image"><img src="' + esc(root + category.banner.replace(/^\//,'')) + '" alt="' + esc(category.label + ' guide in ' + (area ? area.name + ', ' : '') + city.name) + '" width="900" height="600" fetchpriority="high"></div></div></section>';
   const overall = '<section class="ranked-section content-section" id="top-five"><div class="section-heading"><div><span class="section-kicker">FEATURED DIRECTORY</span><h2>Overall Top 5 ' + esc(category.label) + ' in ' + esc(area ? area.name + ', ' + city.name : city.name) + '</h2><p>Combined comparison across all clearly classified listings in this category.</p></div></div><div class="property-grid">' + renderCards(topRows, category, true) + '</div></section>';
   const more = '<section class="content-section more-listings" id="all-listings"><div class="section-heading"><div><span class="section-kicker">COMPLETE DIRECTORY</span><h2>More ' + esc(category.label) + ' in ' + esc(area ? area.name + ', ' + city.name : city.name) + '</h2><p>' + remaining.length + ' additional eligible listings beyond the featured Top 5.</p></div></div>' +
     (remaining.length ? '<div class="property-grid" data-listing-grid>' + renderCards(remaining, category, false) + '</div>' + (remaining.length > PAGE_SIZE ? '<div class="load-more-wrap"><button class="load-more" type="button" data-load-more>Load more listings</button></div>' : '') : '<p>No additional eligible listings are present in the current public directory snapshot.</p>') + '</section>';
@@ -401,7 +401,7 @@ async function writePage(item) {
   const target = path.join(ROOT,pagePath);
   await mkdir(path.dirname(target),{recursive:true});
   await writeFile(target,html,'utf8');
-  const url = absolute('/'+pagePath.replace(/index\\.html$/,''));
+  const url = absolute('/'+pagePath.replace(/index\.html$/,''));
   generatedPages.push({url,path:pagePath,title:titleFor(category,city.name,area?.name||''),city:city.name,citySlug:city.slug,area:area?.name||null,areaSlug:area?.slug||null,category:category.key,listingCount:rows.length,topFiveCount:5});
 }
 
@@ -430,5 +430,5 @@ for (const item of areaCategoryPages.values()) {
   await injectTop5Links(path.join(ROOT,item.city.slug,item.area.slug,'index.html'),links,'Top 5 student guides in '+item.area.name);
 }
 
-await writeFile(MANIFEST_PATH,JSON.stringify({version:1,generatedAt:snapshot.generatedAt||new Date().toISOString(),minimumListings:MINIMUM_LISTINGS,generated:generatedPages},null,2)+'\\n','utf8');
+await writeFile(MANIFEST_PATH,JSON.stringify({version:1,generatedAt:snapshot.generatedAt||new Date().toISOString(),minimumListings:MINIMUM_LISTINGS,generated:generatedPages},null,2)+'\n','utf8');
 console.log(JSON.stringify({cities:cityGroups.size,cityCategoryPages:cityCategoryPages.size,areaCategoryPages:areaCategoryPages.size,generatedPages:generatedPages.length,minimumListings:MINIMUM_LISTINGS},null,2));
