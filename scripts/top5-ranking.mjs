@@ -61,10 +61,8 @@ export function accommodationGender(row) {
   if (identityGirls && identityBoys) return 'unisex';
 
   const rules = normalizeKey(row?.rules);
-  const girlsOnly = /\b(girls?|women|female|ladies)\b/.test(rules) &&
-    /\b(only|exclusively|female students|girls students|women only|ladies only)\b/.test(rules);
-  const boysOnly = /\b(boys?|men|male|gents)\b/.test(rules) &&
-    /\b(only|exclusively|male students|boys students|men only|gents only)\b/.test(rules);
+  const girlsOnly = /\b(?:only\s+(?:for\s+)?(?:girls?|women|female|ladies)|(?:girls?|women|female|ladies)\s+only|exclusively\s+(?:for\s+)?(?:girls?|women|female|ladies))\b/.test(rules);
+  const boysOnly = /\b(?:only\s+(?:for\s+)?(?:boys?|men|male|gents)|(?:boys?|men|male|gents)\s+only|exclusively\s+(?:for\s+)?(?:boys?|men|male|gents))\b/.test(rules);
   if (girlsOnly && !boysOnly) return 'girls';
   if (boysOnly && !girlsOnly) return 'boys';
   if (/\b(co ed|coed|unisex|mixed)\b/.test(rules)) return 'unisex';
