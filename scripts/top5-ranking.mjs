@@ -42,7 +42,7 @@ export function canonicalCity(value, aliases = new Map()) {
 }
 
 export function accommodationKinds(row) {
-  const value = clean(row?.type || row?.category || '');
+  const value = clean(row?.type || row?.accommodation_type || '');
   const text = normalizeKey(value);
   const hasHostel = /(^|\\s)hostel(s)?($|\\s)/.test(text);
   const hasPg = /(^|\\s)pg($|\\s)|paying guest/.test(text);
