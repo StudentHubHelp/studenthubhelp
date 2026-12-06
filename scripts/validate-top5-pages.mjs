@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile, access } from 'node:fs/promises';
 import { constants } from 'node:fs';
-import { pathToFileURL } from 'node:url';
 
 const base = 'https://studenthubhelp.in';
 const manifest = JSON.parse(await readFile('top5-generated-manifest.json','utf8'));
@@ -37,7 +36,7 @@ for (const item of manifest.generated) {
   assert.ok(topSection,'Combined Top 5 section is not present as static HTML: '+item.path);
   const topCards = (topSection[1].match(/class="property-card"/g)||[]).length;
   assert.equal(topCards,5,'Combined Top 5 section must contain exactly five static cards: '+item.path);
-  const propertyLinks = [...topSection[1].matchAll(/href="(https:\/\/studenthubhelp\.in\/properties\/[^"]+)"/g)].map(match=>match[1]);
+  const propertyLinks = [...new Set([...topSection[1].matchAll(/href="(https:\/\/studenthubhelp\.in\/properties\/[^"]+)"/g)].map(match=>match[1]))];
   assert.equal(propertyLinks.length,5,'Top 5 must link to five canonical property details pages: '+item.path);
   for (const propertyUrl of propertyLinks) {
     const pathname = new URL(propertyUrl).pathname.replace(/^\/+|\/+$/g,'');
