@@ -20,7 +20,6 @@ const [snapshot, cityData, redirects] = await Promise.all([
 ]);
 if (!snapshot || !snapshot.listings) throw new Error('Public listing snapshot is missing its listings object.');
 const aliases = buildCityAliases(cityData);
-const categoryByKey = new Map(TOP5_CATEGORIES.map(item => [item.key, item]));
 const sourceByCategory = {
   hostel: snapshot.listings.hostels || [],
   pg: snapshot.listings.hostels || [],
@@ -337,16 +336,14 @@ for (const city of cityGroups.values()) {
 const generatedPages = [];
 const cityCategoryPages = new Map();
 const areaCategoryPages = new Map();
-const allCategoryRows = new Map();
 for (const city of cityGroups.values()) {
   for (const category of TOP5_CATEGORIES) {
-    const rows = rankListings(city.rows.filter(row => {
-      if (category.key === 'hostel' || category.key === 'pg') return categoryMatches(row, category.key);
-      return categoryMatches(row, category.key) && sourceByCategory[category.key].some(source=>propertyIdentity(source)===propertyIdentity(row));
-    }), category.key);
+    const rows = rankListings(city.rows.filter(row =>
+      categoryMatches(row, category.key) &&
+      sourceByCategory[category.key].some(source=>propertyIdentity(source)===propertyIdentity(row))
+    ), category.key);
     if (rows.length >= MINIMUM_LISTINGS) {
       cityCategoryPages.set(city.slug + '|' + category.key, { city, category, rows });
-      allCategoryRows.set(city.slug + '|' + category.key, rows);
     }
   }
 }
@@ -356,11 +353,11 @@ for (const city of cityGroups.values()) {
     const areaSlug = slugify(areaName);
     if (!areaSlug || areaSlug === city.slug) continue;
     for (const category of TOP5_CATEGORIES) {
-      const rows = rankListings(city.rows.filter(row => {
-        if (!areaMatches(row, areaName)) return false;
-        if (category.key === 'hostel' || category.key === 'pg') return categoryMatches(row, category.key);
-        return categoryMatches(row, category.key) && sourceByCategory[category.key].some(source=>propertyIdentity(source)===propertyIdentity(row));
-      }), category.key);
+      const rows = rankListings(city.rows.filter(row =>
+        areaMatches(row, areaName) &&
+        categoryMatches(row, category.key) &&
+        sourceByCategory[category.key].some(source=>propertyIdentity(source)===propertyIdentity(row))
+      ), category.key);
       if (rows.length >= MINIMUM_LISTINGS) {
         areaCategoryPages.set(city.slug + '|' + areaSlug + '|' + category.key, { city, area:{name:areaName,slug:areaSlug}, category, rows });
       }
@@ -392,8 +389,9 @@ function relatedLinksFor(city, category, area = null) {
 }
 async function writePage(item) {
   const {city,category,area,rows} = item;
+  const accommodationIds = new Set(sourceByCategory.hostel.map(propertyIdentity));
   const unclassifiedRows = category.key==='hostel'
-    ? city.rows.filter(row=>row.status && isPublicListing(row) && !categoryMatches(row,'hostel') && !categoryMatches(row,'pg') && (!area || areaMatches(row,area.name)))
+    ? city.rows.filter(row=>accommodationIds.has(propertyIdentity(row)) && isPublicListing(row) && !categoryMatches(row,'hostel') && !categoryMatches(row,'pg') && (!area || areaMatches(row,area.name)))
     : [];
   const links = relatedLinksFor(city,category,area || null);
   const html = renderPage({category,city,area,rows,unclassifiedRows,cityPageLinks:links.cityLinks,areaPageLinks:area?[]:links.areaLinks,siblingLinks:links.siblingLinks});
@@ -413,7 +411,7 @@ function injectTop5Links(targetPath, links, heading) {
   return readFile(targetPath,'utf8').then(html=>{
     const start='<!-- BEGIN STUDENTHUBHELP TOP5 LINKS -->';
     const end='<!-- END STUDENTHUBHELP TOP5 LINKS -->';
-    const block=start+'<section class="top5-directory-links"><h2>'+esc(heading)+'</h2>'+links.map(item=>'<a href="'+esc(item.href)+'">'+esc(item.label)+'</a>').join('')+'</section>'+end;
+    const block=start+'<section class="top5-directory-links" style="margin:26px 0;padding:18px;background:#f4f8f4;border-radius:16px"><h2>'+esc(heading)+'</h2>'+links.map(item=>'<a href="'+esc(item.href)+'">'+esc(item.label)+'</a>').join('')+'</section>'+end;
     const cleaned=html.replace(new RegExp(start+'[\\s\\S]*?'+end,'g'),'');
     if(!cleaned.includes('</main>')) return;
     return writeFile(targetPath,cleaned.replace('</main>',block+'</main>'),'utf8');
