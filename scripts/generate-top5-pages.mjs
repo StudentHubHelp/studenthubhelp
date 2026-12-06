@@ -221,11 +221,9 @@ function jsonLdForPage({ title, description, url, breadcrumbs, category, city, a
 function renderHeader(city, category, area, depth) {
   const root = '../'.repeat(depth);
   const nav = [
-    ['Hostels','/' + city.slug + '/top-hostels/'],
-    ['PGs','/' + city.slug + '/top-pg/'],
-    ['Tiffin','/' + city.slug + '/top-tiffin-services/'],
-    ['Libraries','/' + city.slug + '/top-libraries/'],
-    ['Explore','/explore-listings.html']
+    ['Student Cities',root + 'student-cities.html'],
+    ['All Listings',root + 'explore-listings.html'],
+    ['Student Support',root + 'student-support.html']
   ];
   return '<header class="site-header"><a class="brand" href="' + root + '"><img src="' + root + 'logo.png" alt="StudentHubHelp" width="42" height="42"><span>StudentHubHelp</span></a>' +
     '<nav aria-label="Main navigation">' + nav.map(item=>'<a href="' + esc(item[1]) + '">' + esc(item[0]) + '</a>').join('') + '</nav>' +
