@@ -364,14 +364,14 @@ function renderPage({ category, city, area, rows, unclassifiedRows, cityPageLink
     '<meta name="twitter:description" content="' + esc(description) + '"><meta name="twitter:image" content="' + esc(absolute(category.banner)) + '">' +
     '<meta name="twitter:image:alt" content="' + esc(category.label + ' student guide in ' + (area ? area.name + ', ' : '') + city.name) + '">' +
     '<link rel="icon" href="' + root + 'logo.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
-    '<style>' + pageStyles() + '</style><script type="application/ld+json">' + jsonLd + '</script></head><body>';
+    '<style>' + pageStyles() + '</style><script type="application/ld+json">' + jsonLd + '</script></head><body data-shh-chat-category="' + esc(category.key === 'pg' ? 'hostel' : category.key) + '" data-shh-chat-city="' + esc(city.name) + '" data-shh-chat-area="' + esc(area?.name || '') + '" data-shh-chat-title="' + esc(title) + '">';
   const header = renderHeader(city, category, area, depth);
   const breadcrumb = '<nav class="breadcrumb" aria-label="Breadcrumb"><ol>' + breadcrumbs + '</ol></nav>';
   const localSnapshot = renderLocalSnapshot({category,city,area,rows});
   const body = '<main><div class="page-container">' + localSnapshot + editorial + overall + genderSections.join('') + more + unclassified + areaLinks + cityLinks + related + faqHtml +
     '<section class="content-section"><h2>Explore StudentHubHelp</h2><div class="related-links"><a href="' + root + 'explore-listings.html">All listings</a><a href="' + root + category.finder + '">Search ' + esc(category.label) + '</a><a href="' + root + 'student-support.html">Student support</a></div></section></div></main>';
   const script = '<script>(function(){var grids=document.querySelectorAll("[data-listing-grid]");grids.forEach(function(grid){var cards=Array.from(grid.querySelectorAll("[data-property-card]"));var button=grid.parentElement.querySelector("[data-load-more]");if(!button||cards.length<=12)return;var shown=12;cards.forEach(function(card,index){if(index>=shown)card.hidden=true;});button.addEventListener("click",function(){var next=shown+12;cards.forEach(function(card,index){if(index<next)card.hidden=false;});shown=next;if(shown>=cards.length)button.hidden=true;});});})();</script>';
-  return head + header + breadcrumb + hero + body + script + renderFooter(depth) + '</body></html>';
+  return head + header + breadcrumb + hero + body + script + renderFooter(depth) + '<script src="' + root + 'chatbot/chatbot.js" defer></script></body></html>';
 }
 
 const cityGroups = new Map();
