@@ -21,6 +21,21 @@ assert.deepEqual(accommodationKinds(pg),{hostel:false,pg:true});
 assert.equal(accommodationGender(boys),'boys');
 assert.equal(accommodationGender(girls),'girls');
 assert.equal(accommodationGender({...boys,type:'Boys and Girls Hostel'}),'unisex');
+assert.equal(accommodationGender({
+  name:'Apex Girls Hostel & Library 02',
+  type:'Girls Hostel',
+  rules:'Only for female students; outside persons/men are prohibited; 24x7 CCTV surveillance.'
+}),'girls');
+assert.equal(accommodationGender({
+  name:'Student Hostel',
+  type:'Hostel',
+  rules:'Only for female students; men are not permitted.'
+}),'girls');
+assert.equal(accommodationGender({
+  name:'Boys Residence',
+  type:'Boys Hostel',
+  rules:'Women and female visitors are prohibited.'
+}),'boys');
 assert.equal(categoryMatches(unclassified,'hostel'),false);
 assert.equal(categoryMatches(unclassified,'pg'),false);
 assert.equal(isPublicListing({...boys,status:'inactive'}),false);
