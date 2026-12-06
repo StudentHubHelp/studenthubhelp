@@ -1,0 +1,450 @@
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import {
+  TOP5_CATEGORIES, buildCityAliases, canonicalCity, clean, slugify, normalizeKey,
+  isPublicListing, categoryMatches, accommodationGender, rankListings, candidateAreaNames, areaMatches
+} from './top5-ranking.mjs';
+
+const BASE = (process.env.BASE_URL || 'https://studenthubhelp.in').replace(/\/+$/, '');
+const ROOT = process.cwd();
+const SNAPSHOT_PATH = path.join(ROOT, 'data', 'public-listings.json');
+const MANIFEST_PATH = path.join(ROOT, 'top5-generated-manifest.json');
+const PAGE_MARKER = '<meta name="studenthubhelp-top5-directory" content="true">';
+const MINIMUM_LISTINGS = 5;
+const PAGE_SIZE = 12;
+
+const [snapshot, cityData, redirects] = await Promise.all([
+  readFile(SNAPSHOT_PATH, 'utf8').then(JSON.parse),
+  readFile(path.join(ROOT, 'data', 'city-aliases.json'), 'utf8').then(JSON.parse),
+  readFile(path.join(ROOT, 'property-url-redirects.json'), 'utf8').then(JSON.parse)
+]);
+if (!snapshot || !snapshot.listings) throw new Error('Public listing snapshot is missing its listings object.');
+const aliases = buildCityAliases(cityData);
+const sourceByCategory = {
+  hostel: snapshot.listings.hostels || [],
+  pg: snapshot.listings.hostels || [],
+  tiffin: snapshot.listings.tiffins || [],
+  library: snapshot.listings.libraries || [],
+  cafe: snapshot.listings.cafes || [],
+  bookstore: snapshot.listings.bookstores || []
+};
+
+function esc(value) {
+  return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function absolute(value) {
+  return new URL(value, BASE + '/').href;
+}
+function titleFor(category, city, area = '') {
+  const place = area ? area + ', ' + city : city;
+  return 'Top 5 ' + category.label + ' in ' + place;
+}
+function descriptionFor(category, city, area = '') {
+  const place = area ? area + ', ' + city : city;
+  const text = 'Explore the top 5 ' + category.label.toLowerCase() + ' in ' + place +
+    '. Read the student guide, compare real provider details and browse other available listings.';
+  return text.length <= 160 ? text : text.slice(0, 157).replace(/\s+\S*$/, '') + '...';
+}
+function firstImage(row) {
+  const keys = ['images','image','image_urls','gallery_images','gallery','photos','image_url','photo_url','property_images'];
+  function find(value) {
+    if (!value) return '';
+    if (Array.isArray(value)) {
+      for (const item of value) { const found = find(item); if (found) return found; }
+      return '';
+    }
+    if (typeof value === 'object') return find(value.url || value.image_url || value.src || value.path || value.publicUrl);
+    if (typeof value !== 'string') return '';
+    const raw = value.trim();
+    try { const parsed = JSON.parse(raw); if (parsed !== raw) return find(parsed); } catch {}
+    for (const part of raw.split(/\r?\n|,\s*(?=https?:\/\/)/i)) {
+      const candidate = part.trim().replace(/^['"]|['"]$/g, '');
+      try { const parsed = new URL(candidate); if (parsed.protocol === 'https:') return parsed.href; } catch {}
+    }
+    return '';
+  }
+  for (const key of keys) { const found = find(row?.[key]); if (found) return found; }
+  return '';
+}
+function propertyUrl(row, category) {
+  const type = category.table === 'hostels' ? 'hostel' : category.key;
+  const saved = clean(row.slug);
+  const mapped = redirects['/properties/' + type + '/' + saved + '/'];
+  const slug = clean(mapped?.slug || saved);
+  if (!slug) throw new Error('Cannot render Top 5 card without a stable property slug: ' + clean(row.name));
+  return absolute('/properties/' + type + '/' + encodeURIComponent(slug) + '/');
+}
+function propertyIdentity(row) {
+  return clean(row.slug) || String(row.property_id || row.id || '');
+}
+function canonicalPropertyIdentity(row, category) {
+  const type = category.table === 'hostels' ? 'hostel' : category.key;
+  const saved = clean(row.slug);
+  const mapped = redirects['/properties/' + type + '/' + saved + '/'];
+  return clean(mapped?.slug || saved);
+}
+function dedupeCanonicalRows(rows, category) {
+  const seen = new Set();
+  return rows.filter(row => {
+    const identity = canonicalPropertyIdentity(row, category);
+    if (!identity || seen.has(identity)) return false;
+    seen.add(identity);
+    return true;
+  });
+}
+function rankCategoryRows(rows, category) {
+  return rankListings(dedupeCanonicalRows(rows, category), category.key);
+}
+function displayLocation(row) {
+  return [clean(row.area), clean(row.city)].filter(Boolean).join(', ');
+}
+function facilityChips(row) {
+  const values = Array.isArray(row.facilities) ? row.facilities : clean(row.facilities).split(/[,;|\n]+/);
+  return [...new Set(values.map(clean).filter(value => value && value.length <= 32))].slice(0, 3);
+}
+function renderCard(row, category, index, options = {}) {
+  const href = propertyUrl(row, category);
+  const image = firstImage(row) || category.banner;
+  const verified = row.verified === true;
+  const area = displayLocation(row);
+  const chips = facilityChips(row).map(item => '<span class="feature-chip">' + esc(item) + '</span>').join('');
+  const rank = options.rank ? '<span class="rank-number">#' + options.rank + '</span>' : '';
+  const categoryLabel = category.key === 'hostel' || category.key === 'pg'
+    ? (accommodationGender(row) === 'boys' ? 'Boys' : accommodationGender(row) === 'girls' ? 'Girls' : accommodationGender(row) === 'unisex' ? 'Co-ed / Unisex' : 'Type not specified')
+    : category.label;
+  return '<article class="property-card" data-property-card>' +
+    '<a class="property-image-link" href="' + esc(href) + '" aria-label="View ' + esc(row.name) + '">' +
+    '<img src="' + esc(image) + '" alt="' + esc(row.name + ' in ' + (area || 'India')) + '" loading="lazy" decoding="async" width="640" height="420"></a>' +
+    '<div class="property-card-content">' +
+    '<div class="property-card-top">' + rank + '<span class="type-pill">' + esc(categoryLabel) + '</span>' +
+    (verified ? '<span class="verified-pill">✓ Verified</span>' : '<span class="details-pill">Details provided</span>') + '</div>' +
+    '<h3><a href="' + esc(href) + '">' + esc(row.name) + '</a></h3>' +
+    (area ? '<p class="property-location">⌖ ' + esc(area) + '</p>' : '') +
+    (clean(row.description) ? '<p class="property-description">' + esc(clean(row.description).slice(0, 190)) + (clean(row.description).length > 190 ? '…' : '') + '</p>' : '') +
+    (chips ? '<div class="feature-chips">' + chips + '</div>' : '') +
+    '<a class="details-link" href="' + esc(href) + '">View Details <span aria-hidden="true">→</span></a>' +
+    '</div></article>';
+}
+function renderCards(rows, category, ranked = false) {
+  return rows.map((row, index) => renderCard(row, category, index, { rank:ranked ? index + 1 : 0 })).join('');
+}
+function editorialCopy(category, city, area) {
+  const place = area ? area + ', ' + city : city;
+  const copy = {
+    hostel: {
+      lead:'Choosing a hostel is about more than finding a room. Students should compare the exact locality, room-sharing arrangement, food availability, house rules, facilities and how easily they can reach their daily study destinations.',
+      guide:'Before shortlisting a hostel, confirm whether the accommodation is intended for boys, girls or all genders; ask about room occupancy, meals, security arrangements, visitor rules, deposit terms and what is included in the monthly charge. Listing details can change, so confirm availability and terms directly with the provider.',
+      checks:['Confirm the exact address and visit the property before paying','Ask for the room type, sharing arrangement and current availability','Check food, water, electricity, internet and laundry arrangements','Read house rules, deposit terms and cancellation conditions']
+    },
+    pg: {
+      lead:'A paying guest accommodation should fit a student’s daily routine, budget and comfort. Compare room sharing, furnished facilities, food arrangements, house rules, privacy and the exact location before making a decision.',
+      guide:'Ask whether the PG is boys-only, girls-only or co-ed, and confirm the room occupancy, meals, utilities, deposit, visitor policy and notice period. A listing is a starting point for comparison, not a guarantee of a vacant room or a current price.',
+      checks:['Confirm who the PG accepts and the room-sharing options','Ask what meals and utilities are included','Check security, entry timings and house rules','Verify the total payable amount and deposit directly']
+    },
+    tiffin: {
+      lead:'A dependable tiffin service can make student life easier when classes and study schedules are busy. Compare the meal type, menu, delivery coverage, timings, subscription options and how the provider handles dietary requests.',
+      guide:'Before subscribing, ask for the current menu, portion size, delivery schedule, trial-meal availability, payment cycle and pause or cancellation terms. Confirm whether the service reaches your exact address.',
+      checks:['Ask for the current menu and meal timings','Confirm delivery coverage for your exact address','Check subscription duration, payment and pause rules','Discuss dietary preferences and food handling directly']
+    },
+    library: {
+      lead:'The right library should support focused study and a predictable routine. Students can compare access hours, seating, study environment, charging points, Wi-Fi, lockers, power backup and the published fee structure.',
+      guide:'Visit or contact the library to confirm seat availability, opening hours, entry rules, noise policy, facilities and any separate charges. A listing may not reflect real-time seat availability.',
+      checks:['Confirm current seat availability and access hours','Check desk, charging, Wi-Fi and locker facilities','Ask about monthly, daily or other fee options','Review entry rules, breaks and power-backup arrangements']
+    },
+    cafe: {
+      lead:'A student-friendly cafe can be useful for a quick meal, a break or a casual group meet-up. Compare the location, seating, opening hours, menu information, connectivity and available services before visiting.',
+      guide:'Check the current opening hours, seating availability, menu and price range directly with the cafe. Wi-Fi, power sockets and group seating should only be assumed when the provider has listed them.',
+      checks:['Confirm opening hours before travelling','Check seating and group arrangements','Review the current menu and price range','Ask about Wi-Fi, charging and takeaway if needed']
+    },
+    bookstore: {
+      lead:'A useful bookstore helps students find course books, exam preparation material, stationery and supporting study resources. Check the subjects and classes covered, stock availability, second-hand options and services such as photocopying or printing.',
+      guide:'Book and stationery stock changes throughout the academic year. Contact the store with the exact title, author, edition or exam name before visiting, and confirm current availability and price.',
+      checks:['Share the exact book title, author and edition','Confirm exam, school or college material availability','Ask about stationery, printing and photocopying','Check current stock and price directly with the store']
+    }
+  }[category.key];
+  const areaSentence = area
+    ? 'This guide focuses on listings whose saved locality or address refers to ' + area + ' in ' + city + '. Check each property page for the provider-supplied address and confirm the route before travelling.'
+    : 'This city guide brings together active public listings in ' + city + '. Use the area details on each card to compare locations, then confirm the exact address and current availability with the provider.';
+  return '<section class="editorial-intro content-section"><p class="eyebrow">STUDENTHUBHELP STUDENT GUIDE</p>' +
+    '<h2>Understanding ' + esc(category.label) + ' in ' + esc(place) + '</h2>' +
+    '<p class="lead-copy">' + esc(copy.lead) + '</p><p>' + esc(areaSentence) + '</p>' +
+    '<h3>What to check before choosing</h3><p>' + esc(copy.guide) + '</p>' +
+    '<ul class="check-list">' + copy.checks.map(item => '<li>' + esc(item) + '</li>').join('') + '</ul>' +
+    '<p class="editorial-note">Directory order is based on available listing information, profile completeness, verification status and available rating data. It is an editorial comparison aid, not a guarantee of quality, availability or endorsement. No paid placement is used by this ranking rule.</p>' +
+    '</section>';
+}
+function faqItems(category, city, area, count) {
+  const place = area ? area + ', ' + city : city;
+  const specific = {
+    hostel:[
+      ['What should I check before choosing a hostel in ' + place + '?','Confirm the exact address, room sharing, food arrangements, house rules, safety arrangements, total charges and current availability directly with the hostel.'],
+      ['Are boys and girls hostels listed separately?','Where the provider-supplied accommodation type clearly identifies boys or girls, StudentHubHelp shows separate gender-specific comparison sections. Unclear records are not assigned a gender.']
+    ],
+    pg:[
+      ['How do I compare PG accommodation in ' + place + '?','Compare the provider-stated gender policy, room sharing, meals, utilities, deposit, notice period, location and current availability. Confirm all terms directly.'],
+      ['Are boys and girls PGs shown separately?','Separate sections are generated only when the saved accommodation type clearly identifies boys or girls. Unclassified records are not guessed into either group.']
+    ],
+    tiffin:[
+      ['What should I ask a tiffin provider?','Confirm the current menu, meal timings, delivery area, portion size, subscription price, payment cycle and pause or cancellation terms.'],
+      ['Can I get delivery at my address?','Delivery availability depends on the provider and your exact location. Contact the service and confirm your address before subscribing.']
+    ],
+    library:[
+      ['How can I choose a library in ' + place + '?','Compare opening hours, seat availability, study environment, charging, Wi-Fi, lockers, fees and entry rules. Confirm current availability before visiting.'],
+      ['Are library seats available immediately?','The directory does not show live seat availability unless a provider explicitly supplies it. Contact the library to confirm before travelling.']
+    ],
+    cafe:[
+      ['What details should I check before visiting a cafe?','Confirm opening hours, current menu, seating availability, price range and any facilities you need directly with the cafe.'],
+      ['Can I use a cafe for group study?','Seating and group policies vary by cafe. Ask the provider whether group seating and the facilities you need are available.']
+    ],
+    bookstore:[
+      ['How can I check whether a bookstore has my book?','Contact the store with the exact title, author, edition or exam name and confirm current stock before visiting.'],
+      ['Do bookstores provide printing or stationery?','Only rely on services listed on the provider profile or confirmed directly with the store. Availability can change.']
+    ]
+  }[category.key];
+  return [
+    ...specific,
+    ['How are the Top 5 listings selected?','The directory compares public listing records using profile completeness, provider verification, available rating data and category-specific information. The order is not a guarantee of quality or availability.'],
+    ['Are all available listings shown on this page?','The page shows the featured Top 5 first and then the other eligible public listings available in the current published directory snapshot.'],
+    ['How can I confirm current details?','Open the individual View Details page and contact the provider to confirm the address, current availability, charges, facilities and visiting arrangements.']
+  ];
+}
+function jsonLdForPage({ title, description, url, breadcrumbs, category, city, area, topRows, faq }) {
+  const items = topRows.map((row, index) => ({
+    '@type':'ListItem', position:index + 1,
+    item:{ '@type':'Thing', name:clean(row.name), url:propertyUrl(row, category) }
+  }));
+  const breadcrumb = {
+    '@type':'BreadcrumbList',
+    itemListElement:breadcrumbs.map((crumb,index)=>({
+      '@type':'ListItem', position:index+1, name:crumb.name, item:crumb.url
+    }))
+  };
+  const collection = {
+    '@type':'CollectionPage', name:title, description, url,
+    about:[category.label, city, ...(area ? [area] : [])],
+    mainEntity:{ '@type':'ItemList', name:'Top 5 ' + category.label, numberOfItems:items.length, itemListElement:items },
+    dateModified:snapshot.generatedAt || undefined
+  };
+  const faqSchema = {
+    '@type':'FAQPage',
+    mainEntity:faq.map(item=>({
+      '@type':'Question', name:item[0],
+      acceptedAnswer:{ '@type':'Answer', text:item[1] }
+    }))
+  };
+  return { '@context':'https://schema.org', '@graph':[collection,breadcrumb,faqSchema] };
+}
+function renderHeader(city, category, area, depth) {
+  const root = '../'.repeat(depth);
+  const nav = [
+    ['Student Cities',root + 'student-cities.html'],
+    ['All Listings',root + 'explore-listings.html'],
+    ['Student Support',root + 'student-support.html']
+  ];
+  return '<header class="site-header"><a class="brand" href="' + root + '"><img src="' + root + 'logo.png" alt="StudentHubHelp" width="42" height="42"><span>StudentHubHelp</span></a>' +
+    '<nav aria-label="Main navigation">' + nav.map(item=>'<a href="' + esc(item[1]) + '">' + esc(item[0]) + '</a>').join('') + '</nav>' +
+    '<a class="header-cta" href="' + root + category.finder + '">Explore listings</a></header>';
+}
+function renderFooter(depth) {
+  const root = '../'.repeat(depth);
+  return '<footer class="site-footer"><div class="footer-inner"><div><a class="footer-brand" href="' + root + '">StudentHubHelp</a>' +
+    '<p>Your student-life companion for finding accommodation, food and study spaces.</p></div>' +
+    '<div><strong>Explore</strong><a href="' + root + 'student-cities.html">Student Cities</a><a href="' + root + 'explore-listings.html">All Listings</a><a href="' + root + 'student-support.html">Student Support</a></div>' +
+    '<div><strong>Company</strong><a href="' + root + 'about.html">About Us</a><a href="' + root + 'contact-us.html">Contact Us</a><a href="' + root + 'privacy-policy.html">Privacy Policy</a></div>' +
+    '<div><strong>Contact</strong><a href="mailto:contact@studenthubhelp.in">contact@studenthubhelp.in</a><a href="mailto:support@studenthubhelp.in">support@studenthubhelp.in</a></div></div>' +
+    '<div class="footer-bottom">© ' + new Date().getFullYear() + ' StudentHubHelp. Information is provider-supplied; confirm details before booking.</div></footer>';
+}
+function renderFaq(faq) {
+  return '<section class="content-section faq-section"><p class="eyebrow">HELPFUL ANSWERS</p><h2>Frequently Asked Questions</h2>' +
+    faq.map(item=>'<details class="faq-item"><summary>' + esc(item[0]) + '</summary><p>' + esc(item[1]) + '</p></details>').join('') + '</section>';
+}
+function pageStyles() {
+  return [
+    ':root{--green:#0F3C2D;--green-2:#185642;--amber:#F5B942;--ink:#17231f;--muted:#64736d;--line:#e4ebe6;--surface:#f5f8f5;--white:#fff;--radius:20px}',
+    '*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#fff;color:var(--ink);font:16px/1.65 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}a{color:var(--green);text-decoration:none}a:hover{text-decoration:underline}.site-header{height:auto;min-height:76px;padding:14px max(22px,calc((100vw - 1180px)/2));display:flex;align-items:center;gap:26px;border-bottom:1px solid var(--line);background:#fff}.brand{display:flex;align-items:center;gap:10px;font-weight:850;font-size:1.08rem;color:var(--green);white-space:nowrap}.brand img{object-fit:contain}.site-header nav{display:flex;gap:20px;align-items:center;flex:1;justify-content:center}.site-header nav a{font-size:.91rem;font-weight:650;color:#41554c}.header-cta{background:var(--green);color:#fff;padding:10px 16px;border-radius:999px;font-weight:750;font-size:.88rem}.breadcrumb{max-width:1180px;margin:0 auto;padding:18px 22px 10px;color:var(--muted);font-size:.86rem}.breadcrumb ol{display:flex;gap:9px;list-style:none;margin:0;padding:0;flex-wrap:wrap}.breadcrumb li+li:before{content:"/";margin-right:9px;color:#9ba9a2}.hero{max-width:1180px;margin:14px auto 34px;padding:0 22px}.hero-panel{position:relative;min-height:310px;overflow:hidden;border-radius:28px;background:var(--green);display:grid;grid-template-columns:1.1fr .9fr;color:#fff}.hero-copy{padding:48px 44px;align-self:center;position:relative;z-index:1}.eyebrow{font-size:.75rem;letter-spacing:.14em;font-weight:850;color:#c4e3d3;text-transform:uppercase;margin:0 0 12px}.hero h1{font-size:clamp(2.1rem,4vw,3.55rem);line-height:1.08;letter-spacing:-.04em;margin:0 0 16px;max-width:650px}.hero-copy>p:not(.eyebrow){max-width:610px;color:#e0eee7;margin:0;font-size:1.04rem}.hero-meta{display:flex;gap:9px;flex-wrap:wrap;margin-top:22px}.hero-meta span{border:1px solid #ffffff42;border-radius:999px;padding:6px 11px;font-size:.78rem;color:#f4f8f5}.hero-image{min-height:310px;position:relative}.hero-image:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--green),transparent 40%),linear-gradient(0deg,#0f3c2d55,transparent)}.hero-image img{width:100%;height:100%;position:absolute;inset:0;object-fit:cover}.page-container{max-width:1180px;padding:0 22px;margin:0 auto}.content-section{margin:0 auto 42px;max-width:920px}.content-section h2{font-size:clamp(1.55rem,2.4vw,2.1rem);line-height:1.2;letter-spacing:-.025em;margin:0 0 14px;color:var(--green)}.content-section h3{font-size:1.12rem;margin:24px 0 8px;color:var(--ink)}.content-section p{color:#53635b;margin:0 0 14px}.content-section .eyebrow{color:#9b6a0c}.lead-copy{font-size:1.1rem;color:#31453b!important}.check-list{display:grid;grid-template-columns:1fr 1fr;gap:10px 24px;padding-left:22px;color:#41554b}.check-list li::marker{color:#1f9d63}.editorial-note{background:#f5f8f5;border-left:4px solid var(--amber);padding:14px 16px;border-radius:0 12px 12px 0;font-size:.9rem}.ranked-section{margin:0 auto 48px}.section-heading{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:18px}.section-heading h2{margin:0;color:var(--green);font-size:clamp(1.5rem,2.5vw,2.05rem);line-height:1.2}.section-heading p{margin:6px 0 0;color:var(--muted);font-size:.92rem}.section-kicker{color:#9b6a0c;font-size:.72rem;font-weight:850;letter-spacing:.12em;text-transform:uppercase}.property-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.property-card{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 8px 28px #153d2b0b;display:flex;flex-direction:column;min-width:0}.property-image-link{display:block;aspect-ratio:16/10;background:#edf2ed;overflow:hidden}.property-image-link img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s}.property-card:hover .property-image-link img{transform:scale(1.035)}.property-card-content{padding:16px;display:flex;flex-direction:column;flex:1}.property-card-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:9px}.rank-number{background:#fff4d9;color:#81570b;border-radius:8px;padding:3px 8px;font-weight:900;font-size:.8rem}.type-pill,.verified-pill,.details-pill{border-radius:999px;padding:4px 8px;font-size:.7rem;font-weight:750;background:#eef5f0;color:var(--green)}.verified-pill{background:#e8f7ed;color:#167044}.details-pill{background:#f1f3f1;color:#65716b}.property-card h3{font-size:1.06rem;line-height:1.35;margin:0 0 7px}.property-card h3 a{color:var(--ink)}.property-location{color:var(--muted);font-size:.82rem;margin:0 0 9px}.property-description{font-size:.87rem;line-height:1.55;color:#59675f;margin:0 0 12px}.feature-chips{display:flex;gap:6px;flex-wrap:wrap;margin:auto 0 13px}.feature-chip{font-size:.69rem;color:#52645a;background:#f3f6f3;border-radius:7px;padding:4px 7px}.details-link{display:flex;justify-content:space-between;align-items:center;padding-top:11px;border-top:1px solid var(--line);font-weight:800;font-size:.87rem;margin-top:auto}.empty-gender-note{padding:18px;border:1px dashed #cbd8cf;border-radius:14px;color:var(--muted);background:#fafcf9}.more-listings{background:var(--surface);padding:28px;border-radius:22px}.more-listings .property-grid{margin-top:18px}.load-more-wrap{text-align:center;margin-top:20px}.load-more{border:1px solid var(--green);background:#fff;color:var(--green);border-radius:999px;padding:11px 20px;font-weight:800;cursor:pointer}.load-more:hover{background:var(--green);color:#fff}.related-links{display:flex;gap:10px;flex-wrap:wrap}.related-links a{padding:9px 13px;border:1px solid var(--line);border-radius:999px;font-weight:700;font-size:.86rem;background:#fff}.faq-section{max-width:920px}.faq-item{border-bottom:1px solid var(--line);padding:15px 0}.faq-item summary{font-weight:750;cursor:pointer;color:#263b30}.faq-item p{margin:10px 0 0}.site-footer{background:#0d3025;color:#e7f0eb;margin-top:52px;padding:42px 22px 18px}.footer-inner{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:1.5fr 1fr 1fr 1.3fr;gap:30px}.footer-brand{color:#fff;font-weight:900;font-size:1.3rem}.footer-inner p{color:#c2d2c9;max-width:300px;font-size:.9rem}.footer-inner strong{display:block;color:#fff;margin-bottom:12px}.footer-inner div:not(:first-child){display:flex;flex-direction:column;gap:8px}.footer-inner a:not(.footer-brand){color:#d1e0d7;font-size:.88rem}.footer-bottom{max-width:1180px;margin:28px auto 0;padding-top:16px;border-top:1px solid #ffffff25;color:#afc2b7;font-size:.78rem}@media(max-width:850px){.site-header{flex-wrap:wrap;gap:12px}.site-header nav{order:3;width:100%;justify-content:flex-start;overflow:auto;padding:4px 0}.hero-panel{grid-template-columns:1fr}.hero-copy{padding:34px 28px}.hero-image{min-height:180px;grid-row:1}.hero-image:after{background:linear-gradient(0deg,var(--green),transparent 75%)}.property-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.footer-inner{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.site-header{padding:12px 16px}.brand{font-size:1rem}.header-cta{margin-left:auto;padding:9px 12px}.breadcrumb,.page-container{padding-left:16px;padding-right:16px}.hero{padding:0 16px;margin-top:8px}.hero-panel{border-radius:20px}.hero-image{min-height:145px}.hero-copy{padding:25px 21px 28px}.hero h1{font-size:2.05rem}.hero-copy>p:not(.eyebrow){font-size:.93rem}.content-section{margin-bottom:34px}.check-list{grid-template-columns:1fr}.property-grid{grid-template-columns:1fr;gap:14px}.property-card{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:stretch}.property-image-link{height:100%;min-height:170px;aspect-ratio:auto}.property-card-content{padding:12px}.property-card h3{font-size:.96rem}.property-description{font-size:.8rem;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.property-card-top{gap:5px}.more-listings{padding:18px 14px}.section-heading{display:block}.footer-inner{grid-template-columns:1fr 1fr;gap:22px}.footer-inner>div:first-child{grid-column:1/-1}.site-footer{padding:32px 18px 16px}}',
+    '[hidden]{display:none!important}.top5-directory-links{margin:26px 0;padding:18px;background:#f4f8f4;border-radius:16px}.top5-directory-links h2{color:#0F3C2D;margin:0 0 10px}.top5-directory-links a{display:inline-block;margin:5px 8px 5px 0}'
+  ].join('');
+}
+function renderPage({ category, city, area, rows, unclassifiedRows, cityPageLinks, areaPageLinks, siblingLinks }) {
+  const depth = area ? 3 : 2;
+  const root = '../'.repeat(depth);
+  const title = titleFor(category, city.name, area?.name || '');
+  const description = descriptionFor(category, city.name, area?.name || '');
+  const pagePath = area ? city.slug + '/' + area.slug + '/' + category.slug + '/index.html' : city.slug + '/' + category.slug + '/index.html';
+  const url = absolute('/' + pagePath.replace(/index\.html$/, ''));
+  const cityUrl = absolute('/' + city.slug + '/');
+  const crumbs = [{name:'Home',url:absolute('/')},{name:city.name,url:cityUrl}];
+  if (area) crumbs.push({name:area.name,url:absolute('/' + city.slug + '/' + area.slug + '/')});
+  crumbs.push({name:category.label,url});
+  const topRows = rankListings(rows, category.key).slice(0, 5);
+  const featured = new Set();
+  for (const row of topRows) featured.add(propertyIdentity(row));
+  const genderSections = [];
+  if (category.key === 'hostel' || category.key === 'pg') {
+    for (const gender of ['boys','girls']) {
+      const genderRows = rankListings(rows.filter(row => accommodationGender(row) === gender), category.key);
+      if (!genderRows.length) continue;
+      const heading = (gender === 'boys' ? 'Boys ' : 'Girls ') + category.label;
+      const featuredGender = genderRows.slice(0, 5);
+      for (const row of featuredGender) featured.add(propertyIdentity(row));
+      genderSections.push('<section class="ranked-section content-section"><div class="section-heading"><div><span class="section-kicker">GENDER-SPECIFIC GUIDE</span><h2>' +
+        (genderRows.length >= 5 ? 'Top 5 ' : '') + esc(heading) + ' in ' + esc(area ? area.name + ', ' + city.name : city.name) + '</h2><p>' +
+        (genderRows.length >= 5 ? 'A separate comparison of the five highest-completeness matching profiles.' : 'Only ' + genderRows.length + ' clearly classified listings are currently available; no five-item ranking is claimed.') +
+        '</p></div></div><div class="property-grid">' + renderCards(featuredGender, category, genderRows.length >= 5) + '</div></section>');
+    }
+  }
+  const remaining = rows.filter(row => !featured.has(propertyIdentity(row)));
+  const faq = faqItems(category, city.name, area?.name || '', rows.length);
+  const breadcrumbs = crumbs.map((crumb,index)=>'<li>'+(index===crumbs.length-1?'<span aria-current="page">'+esc(crumb.name)+'</span>':'<a href="'+esc(crumb.url)+'">'+esc(crumb.name)+'</a>')+'</li>').join('');
+  const hero = '<section class="hero"><div class="hero-panel"><div class="hero-copy"><p class="eyebrow">STUDENTHUBHELP • LOCAL STUDENT GUIDE</p><h1>' + esc(title) + '</h1><p>Read a practical student guide, compare five featured ' + esc(category.label.toLowerCase()) + ' and explore the other public listings in ' + esc(area ? area.name + ', ' + city.name : city.name) + '.</p><div class="hero-meta"><span>Student guide</span><span>Provider-listed details</span><span>' + esc(city.name) + ', India</span></div></div><div class="hero-image"><img src="' + esc(root + category.banner.replace(/^\//,'')) + '" alt="' + esc(category.label + ' guide in ' + (area ? area.name + ', ' : '') + city.name) + '" width="900" height="600" fetchpriority="high"></div></div></section>';
+  const overall = '<section class="ranked-section content-section" id="top-five"><div class="section-heading"><div><span class="section-kicker">FEATURED DIRECTORY</span><h2>Overall Top 5 ' + esc(category.label) + ' in ' + esc(area ? area.name + ', ' + city.name : city.name) + '</h2><p>Combined comparison across all clearly classified listings in this category.</p></div></div><div class="property-grid">' + renderCards(topRows, category, true) + '</div></section>';
+  const more = '<section class="content-section more-listings" id="all-listings"><div class="section-heading"><div><span class="section-kicker">COMPLETE DIRECTORY</span><h2>More ' + esc(category.label) + ' in ' + esc(area ? area.name + ', ' + city.name : city.name) + '</h2><p>' + remaining.length + ' additional eligible listings beyond the featured Top 5.</p></div></div>' +
+    (remaining.length ? '<div class="property-grid" data-listing-grid>' + renderCards(remaining, category, false) + '</div>' + (remaining.length > PAGE_SIZE ? '<div class="load-more-wrap"><button class="load-more" type="button" data-load-more>Load more listings</button></div>' : '') : '<p>No additional eligible listings are present in the current public directory snapshot.</p>') + '</section>';
+  const unclassified = unclassifiedRows?.length
+    ? '<section class="content-section"><h2>Other accommodation listings</h2><p>These active accommodation records do not clearly identify themselves as a hostel or PG in the saved type field. They are shown separately and are not included in the category ranking.</p><div class="property-grid">' + renderCards(unclassifiedRows, category, false) + '</div></section>'
+    : '';
+  const areaLinks = areaPageLinks?.length
+    ? '<section class="content-section"><h2>Explore ' + esc(category.label) + ' by area</h2><div class="related-links">' + areaPageLinks.map(item=>'<a href="' + esc(item.url) + '">' + esc(item.name) + '</a>').join('') + '</div></section>'
+    : '';
+  const cityLinks = cityPageLinks?.length
+    ? '<section class="content-section"><h2>Explore more Top 5 categories in ' + esc(city.name) + '</h2><div class="related-links">' + cityPageLinks.map(item=>'<a href="' + esc(item.url) + '">' + esc(item.label) + '</a>').join('') + '</div></section>'
+    : '';
+  const related = siblingLinks?.length
+    ? '<section class="content-section"><h2>Related Top 5 guides</h2><div class="related-links">' + siblingLinks.map(item=>'<a href="' + esc(item.url) + '">' + esc(item.label) + '</a>').join('') + '</div></section>'
+    : '';
+  const editorial = editorialCopy(category, city.name, area?.name || '');
+  const faqHtml = renderFaq(faq);
+  const schema = jsonLdForPage({title,description,url,breadcrumbs:crumbs,category,city:city.name,area:area?.name||'',topRows,faq});
+  const jsonLd = JSON.stringify(schema).replace(/</g,'\\u003c');
+  const head = '<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<title>' + esc(title) + '</title><meta name="description" content="' + esc(description) + '">' +
+    '<meta name="robots" content="index,follow">' + PAGE_MARKER +
+    '<link rel="canonical" href="' + esc(url) + '">' +
+    '<meta property="og:type" content="website"><meta property="og:site_name" content="StudentHubHelp"><meta property="og:title" content="' + esc(title) + '">' +
+    '<meta property="og:description" content="' + esc(description) + '"><meta property="og:url" content="' + esc(url) + '">' +
+    '<meta property="og:image" content="' + esc(absolute(category.banner)) + '">' +
+    '<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="' + esc(title) + '">' +
+    '<meta name="twitter:description" content="' + esc(description) + '"><meta name="twitter:image" content="' + esc(absolute(category.banner)) + '">' +
+    '<link rel="icon" href="' + root + 'logo.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
+    '<style>' + pageStyles() + '</style><script type="application/ld+json">' + jsonLd + '</script></head><body>';
+  const header = renderHeader(city, category, area, depth);
+  const breadcrumb = '<nav class="breadcrumb" aria-label="Breadcrumb"><ol>' + breadcrumbs + '</ol></nav>';
+  const body = '<main><div class="page-container">' + editorial + overall + genderSections.join('') + more + unclassified + areaLinks + cityLinks + related + faqHtml +
+    '<section class="content-section"><h2>Explore StudentHubHelp</h2><div class="related-links"><a href="' + root + 'explore-listings.html">All listings</a><a href="' + root + category.finder + '">Search ' + esc(category.label) + '</a><a href="' + root + 'student-support.html">Student support</a></div></section></div></main>';
+  const script = '<script>(function(){var grids=document.querySelectorAll("[data-listing-grid]");grids.forEach(function(grid){var cards=Array.from(grid.querySelectorAll("[data-property-card]"));var button=grid.parentElement.querySelector("[data-load-more]");if(!button||cards.length<=12)return;var shown=12;cards.forEach(function(card,index){if(index>=shown)card.hidden=true;});button.addEventListener("click",function(){var next=shown+12;cards.forEach(function(card,index){if(index<next)card.hidden=false;});shown=next;if(shown>=cards.length)button.hidden=true;});});})();</script>';
+  return head + header + breadcrumb + hero + body + script + renderFooter(depth) + '</body></html>';
+}
+
+const cityGroups = new Map();
+for (const [categoryKey, rows] of Object.entries(sourceByCategory)) {
+  for (const row of rows) {
+    if (!isPublicListing(row)) continue;
+    const city = canonicalCity(row.city, aliases);
+    if (!city) continue;
+    const key = city.slug;
+    if (!cityGroups.has(key)) cityGroups.set(key, { ...city, rows:[] });
+    cityGroups.get(key).rows.push({ ...row, city:city.name });
+  }
+}
+for (const city of cityGroups.values()) {
+  city.rows = city.rows.filter((row,index,all)=>all.findIndex(other=>propertyIdentity(other)===propertyIdentity(row))===index);
+}
+
+const generatedPages = [];
+const cityCategoryPages = new Map();
+const areaCategoryPages = new Map();
+for (const city of cityGroups.values()) {
+  for (const category of TOP5_CATEGORIES) {
+    const rows = rankCategoryRows(city.rows.filter(row =>
+      categoryMatches(row, category.key) &&
+      sourceByCategory[category.key].some(source=>propertyIdentity(source)===propertyIdentity(row))
+    ), category);
+    if (rows.length >= MINIMUM_LISTINGS) {
+      cityCategoryPages.set(city.slug + '|' + category.key, { city, category, rows });
+    }
+  }
+}
+for (const city of cityGroups.values()) {
+  const candidates = candidateAreaNames(city.rows, city.name, city.state);
+  for (const areaName of candidates) {
+    const areaSlug = slugify(areaName);
+    if (!areaSlug || areaSlug === city.slug) continue;
+    for (const category of TOP5_CATEGORIES) {
+      const rows = rankCategoryRows(city.rows.filter(row =>
+        areaMatches(row, areaName) &&
+        categoryMatches(row, category.key) &&
+        sourceByCategory[category.key].some(source=>propertyIdentity(source)===propertyIdentity(row))
+      ), category);
+      if (rows.length >= MINIMUM_LISTINGS) {
+        areaCategoryPages.set(city.slug + '|' + areaSlug + '|' + category.key, { city, area:{name:areaName,slug:areaSlug}, category, rows });
+      }
+    }
+  }
+}
+
+const previous = await readFile(MANIFEST_PATH, 'utf8').then(JSON.parse).catch(()=>({generated:[]}));
+const previousPaths = (previous.generated || []).map(item=>item.path).filter(Boolean);
+const currentPaths = new Set();
+for (const item of cityCategoryPages.values()) currentPaths.add(item.city.slug + '/' + item.category.slug + '/index.html');
+for (const item of areaCategoryPages.values()) currentPaths.add(item.city.slug + '/' + item.area.slug + '/' + item.category.slug + '/index.html');
+for (const oldPath of previousPaths) {
+  if (currentPaths.has(oldPath)) continue;
+  const existing = await readFile(path.join(ROOT, oldPath), 'utf8').catch(()=> '');
+  if (existing.includes(PAGE_MARKER)) await rm(path.join(ROOT, oldPath), {force:true});
+}
+
+function relatedLinksFor(city, category, area = null) {
+  const cityLinks = [...cityCategoryPages.values()].filter(item=>item.city.slug===city.slug && item.category.key!==category.key)
+    .map(item=>({label:'Top 5 '+item.category.label,url:absolute('/'+city.slug+'/'+item.category.slug+'/')}));
+  const areaLinks = [...areaCategoryPages.values()].filter(item=>item.city.slug===city.slug && item.category.key===category.key)
+    .map(item=>({name:item.area.name,url:absolute('/'+city.slug+'/'+item.area.slug+'/'+item.category.slug+'/')}));
+  const siblingLinks = area
+    ? [...areaCategoryPages.values()].filter(item=>item.city.slug===city.slug && item.area.slug===area.slug && item.category.key!==category.key)
+      .map(item=>({label:'Top 5 '+item.category.label+' in '+area.name,url:absolute('/'+city.slug+'/'+area.slug+'/'+item.category.slug+'/')}))
+    : [];
+  return {cityLinks,areaLinks,siblingLinks};
+}
+async function writePage(item) {
+  const {city,category,area,rows} = item;
+  const accommodationIds = new Set(sourceByCategory.hostel.map(propertyIdentity));
+  const unclassifiedRows = category.key==='hostel'
+    ? dedupeCanonicalRows(city.rows.filter(row=>accommodationIds.has(propertyIdentity(row)) && isPublicListing(row) && !categoryMatches(row,'hostel') && !categoryMatches(row,'pg') && (!area || areaMatches(row,area.name))), category)
+    : [];
+  const links = relatedLinksFor(city,category,area || null);
+  const html = renderPage({category,city,area,rows,unclassifiedRows,cityPageLinks:links.cityLinks,areaPageLinks:area?[]:links.areaLinks,siblingLinks:links.siblingLinks});
+  const pagePath = area ? city.slug+'/'+area.slug+'/'+category.slug+'/index.html' : city.slug+'/'+category.slug+'/index.html';
+  const target = path.join(ROOT,pagePath);
+  await mkdir(path.dirname(target),{recursive:true});
+  await writeFile(target,html,'utf8');
+  const url = absolute('/'+pagePath.replace(/index\.html$/,''));
+  generatedPages.push({url,path:pagePath,title:titleFor(category,city.name,area?.name||''),city:city.name,citySlug:city.slug,area:area?.name||null,areaSlug:area?.slug||null,category:category.key,listingCount:rows.length,topFiveCount:5});
+}
+
+for (const item of cityCategoryPages.values()) await writePage(item);
+for (const item of areaCategoryPages.values()) await writePage(item);
+
+function injectTop5Links(targetPath, links, heading) {
+  if (!links.length) return;
+  return readFile(targetPath,'utf8').then(html=>{
+    const start='<!-- BEGIN STUDENTHUBHELP TOP5 LINKS -->';
+    const end='<!-- END STUDENTHUBHELP TOP5 LINKS -->';
+    const block=start+'<section class="top5-directory-links" style="margin:26px 0;padding:18px;background:#f4f8f4;border-radius:16px"><h2>'+esc(heading)+'</h2>'+links.map(item=>'<a href="'+esc(item.href)+'">'+esc(item.label)+'</a>').join('')+'</section>'+end;
+    const cleaned=html.replace(new RegExp(start+'[\\s\\S]*?'+end,'g'),'');
+    if(!cleaned.includes('</main>')) return;
+    return writeFile(targetPath,cleaned.replace('</main>',block+'</main>'),'utf8');
+  }).catch(()=>{});
+}
+for (const city of cityGroups.values()) {
+  const links=[...cityCategoryPages.values()].filter(item=>item.city.slug===city.slug)
+    .map(item=>({href:'/'+city.slug+'/'+item.category.slug+'/',label:'Top 5 '+item.category.label}));
+  if (links.length) await injectTop5Links(path.join(ROOT,city.slug,'index.html'),links,'Top 5 student guides in '+city.name);
+}
+for (const item of areaCategoryPages.values()) {
+  const links=[...areaCategoryPages.values()].filter(other=>other.city.slug===item.city.slug && other.area.slug===item.area.slug)
+    .map(other=>({href:'/'+other.city.slug+'/'+other.area.slug+'/'+other.category.slug+'/',label:'Top 5 '+other.category.label+' in '+other.area.name}));
+  await injectTop5Links(path.join(ROOT,item.city.slug,item.area.slug,'index.html'),links,'Top 5 student guides in '+item.area.name);
+}
+
+await writeFile(MANIFEST_PATH,JSON.stringify({version:1,generatedAt:snapshot.generatedAt||new Date().toISOString(),minimumListings:MINIMUM_LISTINGS,generated:generatedPages},null,2)+'\n','utf8');
+console.log(JSON.stringify({cities:cityGroups.size,cityCategoryPages:cityCategoryPages.size,areaCategoryPages:areaCategoryPages.size,generatedPages:generatedPages.length,minimumListings:MINIMUM_LISTINGS},null,2));
