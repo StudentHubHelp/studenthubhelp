@@ -10,6 +10,11 @@ on:
       - 'scripts/seo-listing-data.mjs'
       - 'tests/seo-listing-data.test.mjs'
       - 'scripts/generate-seo-pages.mjs'
+      - 'scripts/top5-ranking.mjs'
+      - 'scripts/generate-top5-pages.mjs'
+      - 'scripts/validate-top5-pages.mjs'
+      - 'tests/top5-ranking.test.mjs'
+      - 'scripts/generate-public-listings-cache.mjs'
       - 'scripts/seo-aeo-build.mjs'
       - 'scripts/link-city-area-hubs.mjs'
       - 'tests/link-city-area-hubs.test.mjs'
@@ -80,12 +85,17 @@ jobs:
         run: node tests/seo-page-eligibility.test.mjs
       - name: Test SEO listing data normalization
         run: node tests/seo-listing-data.test.mjs
+      - name: Test Top 5 ranking and locality logic
+        run: node tests/top5-ranking.test.mjs
       - name: Test city Area Hub links
         run: node tests/link-city-area-hubs.test.mjs
       - name: Check SEO generator syntax
         run: |
           node --check scripts/generate-property-pages.mjs
           node --check scripts/generate-seo-pages.mjs
+          node --check scripts/top5-ranking.mjs
+          node --check scripts/generate-top5-pages.mjs
+          node --check scripts/validate-top5-pages.mjs
           node --check scripts/seo-aeo-build.mjs
           node --check scripts/generate-sitemap.mjs
           node --check scripts/generate-city-area-guides.mjs
@@ -194,6 +204,12 @@ jobs:
           print(f"SEO validation passed: {report['total']} property pages; category totals {report['byCategory']}")
           PY
 
+      - name: Refresh public listing snapshot for Top 5 editorial pages
+        env:
+          SUPABASE_URL: https://idurlccrarznnnqixxsd.supabase.co
+          SUPABASE_KEY: sb_publishable_JIRAAdzm97xMNN1jIS_idg_oHEObFhT
+        run: node scripts/generate-public-listings-cache.mjs
+
       - name: Regenerate SEO directories and XML sitemap
         env:
           SUPABASE_URL: https://idurlccrarznnnqixxsd.supabase.co
@@ -205,7 +221,9 @@ jobs:
           node scripts/generate-city-area-guides.mjs
           node scripts/link-city-area-hubs.mjs
           node scripts/link-city-area-hubs.mjs --check
+          node scripts/generate-top5-pages.mjs
           node scripts/generate-sitemap.mjs
+          node scripts/validate-top5-pages.mjs
 
       - name: Validate canonical city hubs and 14-city footer links
         run: |
