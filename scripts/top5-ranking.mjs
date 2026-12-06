@@ -51,8 +51,11 @@ export function accommodationKinds(row) {
 
 export function accommodationGender(row) {
   const source = normalizeKey([row?.type, row?.rules, row?.name].filter(Boolean).join(' '));
-  if (/\b(girls?|women|female|ladies)\b/.test(source)) return 'girls';
-  if (/\b(boys?|men|male|gents)\b/.test(source)) return 'boys';
+  const girls = /\b(girls?|women|female|ladies)\b/.test(source);
+  const boys = /\b(boys?|men|male|gents)\b/.test(source);
+  if (girls && boys) return 'unisex';
+  if (girls) return 'girls';
+  if (boys) return 'boys';
   if (/\b(co ed|coed|unisex|mixed)\b/.test(source)) return 'unisex';
   return 'unknown';
 }
