@@ -60,7 +60,10 @@ const PREVIOUS_SEO_MANIFEST = JSON.parse(await readFile('seo-generated-manifest.
 const NEXT_PAGE_STATE = { version:1, generatedAt:new Date().toISOString(), pages:{ ...(PREVIOUS_PAGE_STATE.pages || {}) } };
 const PENDING_ELIGIBILITY_REDIRECTS = new Map();
 const PAGE_DECISION_CACHE = new Map();
-const ROOT_CITY_REDIRECTS = [];
+const ROOT_CITY_REDIRECTS = [
+  {from:'/gurugram-gurgaon/',to:'/gurugram/'},
+  {from:'/gurugram-gurgaon',to:'/gurugram/'}
+];
 const SEO_RUN_NOW = new Date();
 const AREA_PROFILE_MAP = new Map(SEO_AREAS.map(profile => {
   const introWords=String(profile.intro_text||'').trim().split(/\s+/).filter(Boolean).length;
@@ -236,9 +239,11 @@ function joinWithAnd(items){
   return items.slice(0,-1).join(', ')+' and '+items[items.length-1];
 }
 function titleForCity(city, rows){
+  if(slug(city.name)==='gurugram') return 'Best Hostels, PGs, Tiffin & Cafes in Gurugram (Gurgaon) | StudentHubHelp';
   return 'Best Hostels, PGs, Libraries, Cafes & Tiffin Services in '+city+' | StudentHubHelp';
 }
 function descriptionForCity(city){
+  if(slug(city.name)==='gurugram') return 'Find hostels, PGs, tiffin services and cafes in Gurugram (Gurgaon). Compare local listings, addresses and facilities on StudentHubHelp.';
   const profile=citySeoProfile(city);
   const shortNames={hostel:'hostels/PGs',tiffin:'tiffin/mess services',library:'libraries',cafe:'cafes',bookstore:'bookstores'};
   const categories=profile.ordered.slice(0,3).map(meta=>shortNames[meta.type]||meta.label.toLowerCase());
@@ -250,7 +255,7 @@ function descriptionForCity(city){
 function h1ForCity(city){
   const profile=citySeoProfile(city);
   const phrase=joinWithAnd(profile.topServices.length?profile.topServices:['Student Services']);
-  return phrase+' in '+city.name;
+  return phrase+' in '+(slug(city.name)==='gurugram'?'Gurugram (Gurgaon)':city.name);
 }
 function cityContentIntro(city){
   const profile=citySeoProfile(city);
