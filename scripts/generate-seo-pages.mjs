@@ -239,7 +239,6 @@ function joinWithAnd(items){
   return items.slice(0,-1).join(', ')+' and '+items[items.length-1];
 }
 function titleForCity(city, rows){
-  if(slug(city)==='gurugram') return 'Best Hostels, PGs, Tiffin & Cafes in Gurugram (Gurgaon) | StudentHubHelp';
   return 'Best Hostels, PGs, Libraries, Cafes & Tiffin Services in '+city+' | StudentHubHelp';
 }
 function descriptionForCity(city){
