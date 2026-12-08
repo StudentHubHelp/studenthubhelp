@@ -228,9 +228,11 @@
         </div>
 
         <div class="field" id="imageField">
-          <label for="fImage"><i class="fa-regular fa-image"></i> Listing Photo URL (optional)</label>
+          <label for="fPhotos"><i class="fa-regular fa-image"></i> Upload Listing Photos (up to 5)</label>
+          <input id="fPhotos" class="input" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+          <div class="hint">Choose up to 5 JPG, PNG or WebP photos. Images are resized and compressed before upload. Max 10 MB per original photo.</div>
+          <label for="fImage" style="margin-top:10px">Or use one existing image URL (optional)</label>
           <input id="fImage" class="input" type="url" maxlength="500" placeholder="https://...">
-          <div class="hint">Add a publicly accessible image URL if available. Do not use images you are not authorised to share. File uploads are not enabled in this form yet.</div>
           <label for="fImageAlt" style="margin-top:10px">Photo description (alt text)</label><input id="fImageAlt" class="input" maxlength="160" placeholder="Describe what the photo shows">
           <div class="image-preview" id="imagePreview">
             <img id="previewImg" src="cafe-banner.png" alt="Cafe preview" loading="lazy" decoding="async">
@@ -394,6 +396,14 @@
     });
   });
 
+  $("fPhotos").addEventListener("change", () => {
+    const files = Array.from($("fPhotos").files || []);
+    if (files.length > 5) { $("fPhotos").value = ""; setStatus("error", "Please select no more than 5 photos."); return; }
+    if (files.some(file => !["image/jpeg","image/png","image/webp"].includes(file.type) || file.size > 10 * 1024 * 1024)) { $("fPhotos").value = ""; setStatus("error", "Use JPG, PNG or WebP photos up to 10 MB each."); return; }
+    if (files[0]) { $("previewImg").src = URL.createObjectURL(files[0]); $("imagePreview").classList.add("show"); }
+    else { $("imagePreview").classList.remove("show"); }
+  });
+
   $("fImage").addEventListener("input", () => {
     const url = clean($("fImage").value);
     if (!url) {
@@ -550,6 +560,7 @@
       category_details: categoryDetails,
       google_maps_url: mapUrl || null,
       image: clean($("fImage").value) || null,
+      image_urls: clean($("fImage").value) ? [clean($("fImage").value)] : [],
       image_alt: imageAlt || null,
       rating: null,
       status: "pending",
@@ -572,6 +583,28 @@
     );
 
     try {
+      const selectedPhotos = Array.from($("fPhotos").files || []);
+      const uploadedUrls = [];
+      for (let index = 0; index < selectedPhotos.length; index++) {
+        const file = selectedPhotos[index];
+        const bitmap = await createImageBitmap(file);
+        const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        const context = canvas.getContext("2d", { alpha: false });
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        bitmap.close();
+        const blob = await new Promise((resolve, reject) => canvas.toBlob(result => result ? resolve(result) : reject(new Error("Photo compression failed.")), "image/webp", 0.82));
+        const objectPath = user.id + "/listing-" + Date.now() + "-" + index + ".webp";
+        const { error: uploadError } = await db.storage.from("property-images").upload(objectPath, blob, { contentType: "image/webp", cacheControl: "31536000", upsert: false });
+        if (uploadError) throw uploadError;
+        uploadedUrls.push(db.storage.from("property-images").getPublicUrl(objectPath).data.publicUrl);
+      }
+      if (uploadedUrls.length) {
+        payload.image_urls = uploadedUrls;
+        payload.image = uploadedUrls[0];
+      }
       const { error } = await db
         .from("listing_requests")
         .insert(payload);
