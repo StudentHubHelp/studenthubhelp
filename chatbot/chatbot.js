@@ -585,7 +585,7 @@ function supportAnswer(q){
     return 'Aapka feedback welcome hai. Apna suggestion <a href="/contact-us.html">Contact Us</a> page ya support email ke through share karein.';
   }
   if(/add listing|listing add|property add|list kar|register property|अपनी प्रॉपर्टी/.test(n)){
-    return 'Apni property ya service submit karne ke liye <a href="/add-listing.html">Add Listing page</a> kholen. Form submit hone ke baad listing admin review ke liye jaati hai.';
+    return 'Apni property ya service submit karne ke liye <a href="/list-your-property.html">List Your Property page</a> kholen. Form submit hone ke baad listing admin review ke liye jaati hai.';
   }
   if(/login|sign in|password|account|लॉग.?इन/.test(n)){
     return 'Login ya account help ke liye <a href="/auth.html">Login / Register page</a> kholen. Password ya OTP chat mein share na karein.';
