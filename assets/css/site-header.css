@@ -10,8 +10,11 @@
   --shh-nav-muted: #53665b;
   position: sticky;
   top: 0;
-  z-index: 1000;
+  z-index: 10000;
+  isolation: isolate;
   background: var(--shh-nav-bg);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   color: var(--shh-nav-text);
   box-shadow: 0 3px 14px rgba(3, 12, 26, .14);
   font: 500 15px/1.3 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -163,7 +166,7 @@
   .shh-dropdown > summary { font-size: 14px; }
 }
 @media (max-width: 900px) {
-  .shh-header-inner { min-height: 68px; padding: 0 16px; gap: 12px; }
+  .shh-header-inner { position: relative; z-index: 10002; min-height: 68px; padding: 0 16px; gap: 12px; }
   .shh-brand { gap: 9px; }
   .shh-brand img { width: 40px; height: 40px; }
   .shh-brand-copy strong { font-size: 17px; }
@@ -177,8 +180,15 @@
   .shh-primary-nav {
     display: none;
     position: fixed;
-    inset: 68px 0 0;
+    z-index: 10001;
+    top: 68px;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    max-height: calc(100dvh - 68px);
     overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
     background: var(--shh-nav-bg);
     padding: 16px 20px 24px;
     align-items: stretch;
@@ -190,6 +200,11 @@
   .shh-primary-nav > a,
   .shh-dropdown > summary { min-height: 48px; padding: 0 8px; font-size: 16px; }
   .shh-dropdown-panel { position: static; min-width: 0; margin: 0 0 8px; box-shadow: none; }
+  .shh-dropdown > summary { border-radius: 9px; }
+  .shh-dropdown[open] > summary { background: var(--shh-brand-mint); }
+  .shh-primary-nav > a { width: 100%; border-bottom: 1px solid var(--shh-brand-line); }
+  .shh-primary-nav > a:last-child { border-bottom: 0; }
+  .shh-menu-toggle { position: relative; z-index: 10003; }
   .shh-primary-nav .shh-signin,
   .shh-primary-nav .shh-list-link {
     min-height: 48px;
