@@ -9,7 +9,7 @@ const SITE_ID = `${BASE}#website`;
 const ORG_ID = `${BASE}#organization`;
 
 const excluded = new Set([
-  'auth.html', 'property-details.html', 'global-search.html', '404.html', 'add-listing.html',
+  'auth.html', 'property-details.html', 'global-search.html', '404.html', 'add-listing.html', 'list-your-property.html',
   'owner-dashboard.html', 'student-dashboard.html', 'partner-dashboard.html'
 ]);
 
