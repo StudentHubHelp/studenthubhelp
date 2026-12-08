@@ -8,12 +8,6 @@
    root.innerHTML=html;
    const header=root.querySelector("[data-shh-header]");
    if(!header)return;
-   const path=location.pathname.replace(/\/$/,"")||"/";
-   const activePath=path==="/add-listing.html"?"/list-your-property.html":path;
-   header.querySelectorAll(".shh-primary-nav a[href]").forEach(a=>{
-    const target=new URL(a.href,location.origin).pathname.replace(/\/$/,"")||"/";
-    if(target===activePath)a.setAttribute("aria-current","page");
-   });
    const menu=header.querySelector(".shh-menu-toggle");
    const nav=header.querySelector("#shh-primary-nav");
    const close=()=>{header.classList.remove("shh-menu-open");menu.setAttribute("aria-expanded","false");menu.setAttribute("aria-label","Open navigation menu");document.body.classList.remove("shh-nav-lock")};
