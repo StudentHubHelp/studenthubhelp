@@ -401,12 +401,52 @@ jobs:
           print('All 9 search scripts attached once and in correct order:',pos)
           PY
 
-      - name: Commit and push
+      - name: Commit and safely sync with main
         shell: bash
         run: |
+          set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add global-search.html
-          if git diff --cached --quiet; then echo 'Global search attachment already correct.'; exit 0; fi
+          if git diff --cached --quiet; then
+            echo 'Global search attachment already correct.'
+            exit 0
+          fi
           git commit -m 'test: finalize 45-case search validation suite'
-          git push
+
+          # Other workflows may update global-search.html at the same time.
+          # Integrate the latest main safely; never force-push.
+          for attempt in 1 2 3; do
+            echo "Sync attempt ${attempt}: fetch latest origin/main"
+            git fetch origin main
+            if ! git rebase origin/main; then
+              git rebase --abort || true
+              echo "Rebase conflict detected. Check whether latest main already has all 9 scripts in the required order."
+              git fetch origin main
+              git show origin/main:global-search.html > /tmp/global-search-main.html
+              python3 - <<'PY'
+          from pathlib import Path
+          s=Path('/tmp/global-search-main.html').read_text(encoding='utf-8')
+          files=['search-query-parser.js','search-phase6-universal.js','search-relevance-fix.js','search-distance-intelligence.js','search-phase1-intelligence.js','search-phase2-intelligence.js','search-phase3-location-intelligence.js','search-phase4-final-fusion.js','search-phase5-natural-language.js']
+          pos=[s.find(f'<script src="{f}"></script>') for f in files]
+          if any(x<0 for x in pos) or pos!=sorted(pos) or len(set(pos))!=9:
+              raise SystemExit('Latest main does not yet contain all 9 search scripts in the required order.')
+          print('Latest main already contains all 9 search scripts in the required order; no push is needed.')
+          PY
+              exit 0
+            fi
+
+            if [ "$(git rev-list --count origin/main..HEAD)" -eq 0 ]; then
+              echo 'The validated search-script attachment is already present on origin/main.'
+              exit 0
+            fi
+
+            if git push origin HEAD:main; then
+              echo 'Validated search-script attachment pushed successfully.'
+              exit 0
+            fi
+            echo "Remote main moved during attempt ${attempt}; retrying."
+          done
+
+          echo '::error::Could not push after 3 safe rebase attempts. No force-push was attempted.'
+          exit 1
