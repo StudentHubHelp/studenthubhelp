@@ -1955,28 +1955,7 @@ footer {
 }
 </style>
 
-<script id="shh-homepage-navbar-consistency-js">
-(function(){
-  var headers=document.querySelectorAll('body > header.top, body > header.topbar, body > header.nav, body > header:has(> .nav), body > nav.navbar, body > nav.site-nav');
-  headers.forEach(function(header){
-    var nav=header.querySelector('nav, .nav-links, .navlinks');
-    var row=header.querySelector('.nav, .navin, .nav-container, .nav-inner');
-    if(!nav || !row || header.querySelector('.shh-navbar-toggle')) return;
-    var button=document.createElement('button');
-    button.type='button'; button.className='shh-navbar-toggle'; button.setAttribute('aria-label','Open navigation menu');
-    button.setAttribute('aria-expanded','false'); button.setAttribute('aria-controls',nav.id || 'shh-page-navigation'); button.textContent='☰';
-    if(!nav.id) nav.id='shh-page-navigation';
-    row.insertBefore(button,nav);
-    button.addEventListener('click',function(){
-      var open=!nav.classList.contains('open'); nav.classList.toggle('open',open);
-      button.setAttribute('aria-expanded',String(open)); button.setAttribute('aria-label',open?'Close navigation menu':'Open navigation menu');
-      button.textContent=open?'×':'☰';
-    });
-    nav.addEventListener('click',function(e){if(e.target.closest('a')){nav.classList.remove('open');button.setAttribute('aria-expanded','false');button.setAttribute('aria-label','Open navigation menu');button.textContent='☰';}});
-    document.addEventListener('click',function(e){if(!header.contains(e.target)){nav.classList.remove('open');button.setAttribute('aria-expanded','false');button.textContent='☰';}});
-  });
-})();
-</script>
+
 
 <style id="shh-privacy-content-card-fix">
 /* Correct the policy reading area: remove inherited homepage mauve backgrounds. */
@@ -2130,6 +2109,26 @@ body footer .footer-bottom {
   body footer .footer-column a { font-size: 11px; line-height: 1.35; margin: 5px 0; overflow-wrap: anywhere; }
   body footer .footer-bottom { padding-top: 10px !important; font-size: 10px; line-height: 1.4; }
 }
+
+/* Legal pages: no injected desktop hamburger; keep the full navigation usable on small screens. */
+.shh-navbar-toggle { display:none !important; }
+@media (max-width: 900px) {
+  .navbar .nav-container { flex-wrap:wrap !important; row-gap:10px !important; }
+  .navbar .nav-links { order:3; flex:1 0 100%; width:100%; max-width:100%; min-width:0; overflow-x:auto !important; overflow-y:hidden; white-space:nowrap; padding:2px 0 8px; -webkit-overflow-scrolling:touch; scrollbar-width:thin; }
+  .navbar .nav-links a { flex:0 0 auto; }
+}
+@media (max-width: 600px) {
+  .navbar .nav-container { padding:10px 12px !important; gap:8px 12px !important; }
+  .navbar .brand { min-width:0; }
+  .navbar .brand img { width:38px; height:38px; }
+  .navbar .brand-title { font-size:16px; }
+  .navbar .nav-links { gap:3px !important; }
+  .navbar .nav-links a { font-size:12px !important; padding:8px 10px !important; }
+  .hero { padding-left:16px !important; padding-right:16px !important; }
+  .page { width:100%; min-width:0; }
+  .content, .toc { min-width:0; }
+}
+
 </style>
 
 <script src="/chatbot/chatbot.js" defer></script>
