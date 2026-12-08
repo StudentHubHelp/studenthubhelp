@@ -51,7 +51,7 @@
 .btn-primary{background:#d6a84f;color:#071a33;box-shadow:0 10px 24px rgba(214,168,79,.18)}.btn-primary:hover{background:#f0d48a}
 .input,.select,.textarea{min-height:46px}.input:focus,.select:focus,.textarea:focus{border-color:#d6a84f;box-shadow:0 0 0 3px rgba(214,168,79,.22)}
 .category-card{min-height:76px}.required{color:#8b6b22}.site-footer{background:#071a33!important;color:#dce5f1!important}.footer-links a{color:#dce5f1}.footer-brandline{color:#fff}
-.consent-row{display:flex;align-items:flex-start;gap:11px;padding:14px 15px;margin:15px 0;border:1px solid #dce4ed;border-radius:14px;background:#f8fafc;color:#334155;font-size:12px;line-height:1.6;font-weight:650}.consent-row input{width:20px;height:20px;min-width:20px;margin:1px 0 0;accent-color:#0b2547}.consent-row a{color:#0b4c8a;text-decoration:underline;text-underline-offset:2px}.privacy-notice{background:#f1f7ff;border-color:#d3e4f8}
+.duplicate-notice{display:none;margin-top:8px;padding:10px 12px;border:1px solid #f0d89d;border-radius:12px;background:#fff9e9;color:#6d571f;font-size:11px;line-height:1.55}.duplicate-notice.show{display:block}.duplicate-notice a{color:#0b4c8a;text-decoration:underline;font-weight:800}.consent-row{display:flex;align-items:flex-start;gap:11px;padding:14px 15px;margin:15px 0;border:1px solid #dce4ed;border-radius:14px;background:#f8fafc;color:#334155;font-size:12px;line-height:1.6;font-weight:650}.consent-row input{width:20px;height:20px;min-width:20px;margin:1px 0 0;accent-color:#0b2547}.consent-row a{color:#0b4c8a;text-decoration:underline;text-underline-offset:2px}.privacy-notice{background:#f1f7ff;border-color:#d3e4f8}
 @media(max-width:900px){.nav-inner{flex-wrap:wrap;gap:10px}.nav-links{order:3;flex:1 0 100%;width:100%;padding:2px 0 6px}.nav-links a{flex:0 0 auto}.layout{grid-template-columns:1fr}.side-panel{position:static}}
 @media(max-width:600px){.nav-inner{padding:10px 12px}.brand img{width:42px;height:42px}.brand-title{font-size:18px}.brand-sub{font-size:9px}.page{padding:20px 12px 38px}.hero{padding:23px 17px;border-radius:18px}.hero h1{font-size:clamp(28px,8vw,36px)}.journey{grid-template-columns:1fr 1fr;gap:7px}.journey-step{font-size:10px;padding:9px}.form-panel,.side-panel{padding:16px;border-radius:17px}.grid2{grid-template-columns:1fr;gap:0}.category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.category-card{min-width:0}.section-head{align-items:flex-start;flex-direction:column}.actions{flex-direction:column-reverse}.btn{width:100%;min-height:48px}.footer-inner{padding:20px 14px}.footer-links{gap:10px}.consent-row{font-size:11px}}
 </style>
@@ -172,7 +172,8 @@
         <div class="grid2">
           <div class="field">
             <label for="fName">Business / Property Name <span class="required">*</span></label>
-            <input id="fName" class="input" required maxlength="120" placeholder="e.g. Sharma Boys Hostel">
+            <input id="fName" class="input" required maxlength="120" autocomplete="organization" placeholder="e.g. Sharma Boys Hostel">
+            <div id="duplicateNotice" class="duplicate-notice" aria-live="polite"></div>
           </div>
 
           <div class="field">
@@ -402,6 +403,25 @@
     if (files.some(file => !["image/jpeg","image/png","image/webp"].includes(file.type) || file.size > 10 * 1024 * 1024)) { $("fPhotos").value = ""; setStatus("error", "Use JPG, PNG or WebP photos up to 10 MB each."); return; }
     if (files[0]) { $("previewImg").src = URL.createObjectURL(files[0]); $("imagePreview").classList.add("show"); }
     else { $("imagePreview").classList.remove("show"); }
+  });
+
+  let duplicateTimer = null;
+  $("fName").addEventListener("input", () => {
+    clearTimeout(duplicateTimer);
+    const name = clean($("fName").value);
+    const notice = $("duplicateNotice");
+    if (name.length < 4) { notice.classList.remove("show"); notice.textContent = ""; return; }
+    duplicateTimer = setTimeout(async () => {
+      try {
+        const tables = ["hostels","tiffins","libraries","cafes","bookstores"];
+        const matches = await Promise.all(tables.map(table => db.from(table).select("name,city,area").ilike("name", "%" + name.replace(/[%_]/g,"") + "%").limit(3)));
+        const rows = matches.flatMap(result => result.error ? [] : (result.data || []));
+        const unique = rows.filter((row,index,self) => row.name && self.findIndex(other => String(other.name).toLowerCase() === String(row.name).toLowerCase() && String(other.city||"").toLowerCase() === String(row.city||"").toLowerCase()) === index).slice(0,4);
+        if (!unique.length) { notice.classList.remove("show"); notice.textContent = ""; return; }
+        notice.innerHTML = "<strong>Similar existing listings found:</strong> " + unique.map(row => escapeHTML(row.name) + (row.city ? " — " + escapeHTML(row.city) : "")).join("; ") + '. If one is yours, <a href="mailto:support@studenthubhelp.in?subject=Existing%20listing%20claim%20request">request a listing claim review</a> before submitting a duplicate.';
+        notice.classList.add("show");
+      } catch (error) { console.warn("Duplicate lookup unavailable", error); }
+    }, 450);
   });
 
   $("fImage").addEventListener("input", () => {
