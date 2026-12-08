@@ -9,9 +9,10 @@
    const header=root.querySelector("[data-shh-header]");
    if(!header)return;
    const path=location.pathname.replace(/\/$/,"")||"/";
+   const activePath=path==="/add-listing.html"?"/list-your-property.html":path;
    header.querySelectorAll(".shh-primary-nav a[href]").forEach(a=>{
     const target=new URL(a.href,location.origin).pathname.replace(/\/$/,"")||"/";
-    if(target===path)a.setAttribute("aria-current","page");
+    if(target===activePath)a.setAttribute("aria-current","page");
    });
    const menu=header.querySelector(".shh-menu-toggle");
    const nav=header.querySelector("#shh-primary-nav");
@@ -23,9 +24,8 @@
     d.addEventListener("keydown",e=>{if(e.key==="Escape"){d.open=false;d.querySelector("summary").focus()}});
    });
    document.addEventListener("keydown",e=>{if(e.key==="Escape"){header.querySelectorAll(".shh-dropdown[open]").forEach(d=>d.open=false);close()}});
-   const tokenKey=Object.keys(localStorage).find(k=>k.startsWith("sb-")&&k.endsWith("-auth-token"));
    const ownerLink=header.querySelector("[data-shh-auth-only]");
-   if(ownerLink&&tokenKey){try{const token=JSON.parse(localStorage.getItem(tokenKey)||"{}");if(token.access_token)ownerLink.hidden=false}catch{}}
+   try{const tokenKey=Object.keys(localStorage).find(k=>k.startsWith("sb-")&&k.endsWith("-auth-token"));if(ownerLink&&tokenKey){const token=JSON.parse(localStorage.getItem(tokenKey)||"{}");if(token.access_token)ownerLink.hidden=false}}catch{}
   })
   .catch(()=>{if(fallback)fallback.hidden=false});
 })();
