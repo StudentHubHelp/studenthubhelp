@@ -281,15 +281,7 @@ function jsonLdForPage({ title, description, url, breadcrumbs, category, city, a
   return {'@context':'https://schema.org','@graph':[website,organization,collection,breadcrumb,faqSchema]};
 }
 function renderHeader(city, category, area, depth) {
-  const root = '../'.repeat(depth);
-  const nav = [
-    ['Student Cities',root + 'student-cities.html'],
-    ['All Listings',root + 'explore-listings.html'],
-    ['Student Support',root + 'student-support.html']
-  ];
-  return '<header class="site-header"><a class="brand" href="' + root + '"><img src="' + root + 'logo.png" alt="StudentHubHelp" width="42" height="42"><span>StudentHubHelp</span></a>' +
-    '<nav aria-label="Main navigation">' + nav.map(item=>'<a href="' + esc(item[1]) + '">' + esc(item[0]) + '</a>').join('') + '</nav>' +
-    '<a class="header-cta" href="' + root + category.finder + '">Explore listings</a></header>';
+  return '<div data-shh-header-root></div>';
 }
 function renderFooter(depth) {
   const root = '../'.repeat(depth);
@@ -458,7 +450,7 @@ function renderPage({ category, city, area, rows, unclassifiedRows, cityPageLink
     '<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="' + esc(title) + '">' +
     '<meta name="twitter:description" content="' + esc(description) + '"><meta name="twitter:image" content="' + esc(firstImage(topRows[0]) || absolute(category.banner)) + '">' +
     '<meta name="twitter:image:alt" content="' + esc(category.label + ' student guide in ' + (area ? area.name + ', ' : '') + city.name) + '">' +
-    '<link rel="icon" href="' + root + 'logo.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
+    '<link rel="icon" href="' + root + 'logo.png"><link rel="stylesheet" href="' + root + 'assets/css/site-header.css"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
     (topRows.some(hasCoordinates) ? '<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">' : '') +
     '<style>' + pageStyles() + '</style><script type="application/ld+json">' + jsonLd + '</script></head><body data-shh-chat-category="' + esc(category.key === 'pg' ? 'hostel' : category.key) + '" data-shh-chat-city="' + esc(city.name) + '" data-shh-chat-area="' + esc(area?.name || '') + '" data-shh-chat-title="' + esc(title) + '">';
   const header = renderHeader(city, category, area, depth);
@@ -470,7 +462,7 @@ function renderPage({ category, city, area, rows, unclassifiedRows, cityPageLink
     ? '<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script><script>(function(){var el=document.getElementById("top5-map");if(!el)return;var points=[];try{points=JSON.parse(el.getAttribute("data-map-points")||"[]")}catch(e){}if(!window.L||!points.length){el.textContent="Interactive map could not load. Use the individual map links below.";return}var map=L.map(el).setView([points[0].lat,points[0].lng],14);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap contributors"}).addTo(map);var bounds=[];points.forEach(function(p,i){var marker=L.marker([p.lat,p.lng]).addTo(map);var popup=document.createElement("div");var label=document.createElement("strong");label.textContent=p.name;var link=document.createElement("a");link.href=p.url;link.textContent="View details";popup.appendChild(label);popup.appendChild(document.createElement("br"));popup.appendChild(link);marker.bindPopup(popup);bounds.push([p.lat,p.lng])});if(bounds.length>1)map.fitBounds(bounds,{padding:[24,24]})})();</script>'
     : '';
   const script = '<script>(function(){var grids=document.querySelectorAll("[data-listing-grid]");grids.forEach(function(grid){var cards=Array.from(grid.querySelectorAll("[data-property-card]"));var button=grid.parentElement.querySelector("[data-load-more]");if(!button||cards.length<=12)return;var shown=12;cards.forEach(function(card,index){if(index>=shown)card.hidden=true;});button.addEventListener("click",function(){var next=shown+12;cards.forEach(function(card,index){if(index<next)card.hidden=false;});shown=next;if(shown>=cards.length)button.hidden=true;});});})();</script>';
-  return head + header + breadcrumb + hero + body + mapScript + script + renderFooter(depth) + '<script src="' + root + 'chatbot/chatbot.js" defer></script></body></html>';
+  return head + header + breadcrumb + hero + body + mapScript + script + renderFooter(depth) + '<script src="' + root + 'js/site-header.js" defer></script><script src="' + root + 'chatbot/chatbot.js" defer></script></body></html>';
 }
 
 const cityGroups = new Map();
