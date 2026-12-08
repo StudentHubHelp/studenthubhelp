@@ -13,6 +13,8 @@
    const close=()=>{header.classList.remove("shh-menu-open");menu.setAttribute("aria-expanded","false");menu.setAttribute("aria-label","Open navigation menu");document.body.classList.remove("shh-nav-lock")};
    menu.addEventListener("click",()=>{const open=menu.getAttribute("aria-expanded")!=="true";menu.setAttribute("aria-expanded",String(open));menu.setAttribute("aria-label",open?"Close navigation menu":"Open navigation menu");header.classList.toggle("shh-menu-open",open);document.body.classList.toggle("shh-nav-lock",open)});
    nav.querySelectorAll("a").forEach(a=>a.addEventListener("click",close));
+   document.addEventListener("click",event=>{if(header.classList.contains("shh-menu-open")&&!header.contains(event.target))close()});
+   window.addEventListener("resize",()=>{if(window.innerWidth>900)close()},{passive:true});
    header.querySelectorAll(".shh-dropdown").forEach(d=>{
     d.addEventListener("toggle",()=>{if(d.open)header.querySelectorAll(".shh-dropdown").forEach(other=>{if(other!==d)other.open=false})});
     d.addEventListener("keydown",e=>{if(e.key==="Escape"){d.open=false;d.querySelector("summary").focus()}});
