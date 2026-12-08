@@ -27,6 +27,9 @@ jobs:
 
           skip = {'google7168366cd2bfb7eb.html'}
           finder_pages = {'pg-finder.html','tiffin-finder.html','library-finder.html','cafe-finder.html','bookstore-finder.html'}
+          # City hubs have their own responsive system in student-city-design.css.
+          # Do not inject the global mobile layer into these pages or their generated folder copies.
+          city_pages = {f'{slug}.html' for slug in ('sikar','jaipur','jhunjhunu','kota','delhi','gurugram','bengaluru','patna','chennai','pune','coimbatore','lucknow','ahmedabad','hyderabad')}
           for path in Path('.').glob('*.html'):
               # Homepage is intentionally frozen: never inject mobile styles,
               # menu markup/scripts, lazy-loading hints, or other automated edits.
@@ -40,7 +43,7 @@ jobs:
                   text = re.sub(r'''(?im)^[ \t]*<link\b(?=[^>]*\bhref\s*=\s*["']mobile\.css(?:\?[^"']*)?["'])[^>]*>[ \t]*(?:\r?\n)?''', '', text)
                   if 'href="/mobile.css"' not in text and '</head>' in text.lower():
                       text = re.sub(r'</head>', '  <link rel="stylesheet" href="/mobile.css">\n</head>', text, count=1, flags=re.I)
-              elif path.name != 'index.html' and 'href="mobile.css"' not in text and '</head>' in text.lower():
+              elif path.name != 'index.html' and path.name not in city_pages and 'href="mobile.css"' not in text and '</head>' in text.lower():
                   text = re.sub(r'</head>', '  <link rel="stylesheet" href="mobile.css">\n</head>', text, count=1, flags=re.I)
 
               if path.name in finder_pages and 'js/finder-power-search.js' not in text and '</body>' in text.lower():
