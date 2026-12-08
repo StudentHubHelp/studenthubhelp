@@ -36,13 +36,42 @@ jobs:
           node scripts/enforce-seo-title-terms.mjs
 
       - name: Commit normalized titles
+        shell: bash
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -- '*.html' '**/*.html'
           if git diff --cached --quiet; then
             echo "All HTML page titles already satisfy the Best/Top rule."
-          else
-            git commit -m "Normalize Best and Top titles across all website pages [seo-optimized]"
-            git push
+            exit 0
           fi
+
+          git commit -m "Normalize Best and Top titles across all website pages [seo-optimized]"
+
+          # Another workflow or contributor may update main while this job runs.
+          # Rebase our generated-title commit onto the latest remote main; never force-push.
+          for attempt in 1 2 3; do
+            echo "Sync attempt ${attempt}: fetching latest origin/main"
+            git fetch origin main
+            if ! git rebase origin/main; then
+              git rebase --abort || true
+              echo "::error::Could not rebase generated title changes onto origin/main. Resolve the overlapping HTML edit and rerun."
+              exit 1
+            fi
+
+            if [ "$(git rev-list --count origin/main..HEAD)" -eq 0 ]; then
+              echo "The normalized title commit is already present on origin/main."
+              exit 0
+            fi
+
+            if git push origin HEAD:main; then
+              echo "Normalized titles pushed successfully."
+              exit 0
+            fi
+
+            echo "Remote main moved during push attempt ${attempt}; retrying."
+          done
+
+          echo "::error::Could not push after 3 safe rebase attempts. No force-push was attempted."
+          exit 1
