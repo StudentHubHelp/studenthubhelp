@@ -824,29 +824,6 @@ async function showSuggestions(q){if(!q.trim()){hideSuggestions();return}const d
     const initialParams=new URLSearchParams(location.search),initial=initialParams.get('q')||'',initialArea=initialParams.get('area')||'',initialCategory=initialParams.get('category')||'';input.value=initial;const cityInput=document.getElementById('cityAreaInput');if(cityInput)cityInput.value=initialArea;if(initialCategory&&CATEGORIES[initialCategory]){activeFilter=initialCategory;filter.querySelectorAll('.filter-btn').forEach(btn=>btn.classList.toggle('active',btn.dataset.filter===activeFilter));}if(initial||initialArea||nearbyMode||activeFilter!=='all')setTimeout(()=>performSearch(buildSearchContext(initial,initialArea)),250);else syncNearbyToolbar(0);
   </script>
 
-<script id="shh-homepage-navbar-consistency-js">
-(function(){
-  var headers=document.querySelectorAll('body > header.top, body > header.topbar, body > header.nav, body > header:has(> .nav), body > nav.navbar, body > nav.site-nav');
-  headers.forEach(function(header){
-    var nav=header.querySelector('nav, .nav-links, .navlinks');
-    var row=header.querySelector('.nav, .navin, .nav-container, .nav-inner');
-    if(!nav || !row || header.querySelector('.shh-navbar-toggle')) return;
-    var button=document.createElement('button');
-    button.type='button'; button.className='shh-navbar-toggle'; button.setAttribute('aria-label','Open navigation menu');
-    button.setAttribute('aria-expanded','false'); button.setAttribute('aria-controls',nav.id || 'shh-page-navigation'); button.textContent='☰';
-    if(!nav.id) nav.id='shh-page-navigation';
-    row.insertBefore(button,nav);
-    button.addEventListener('click',function(){
-      var open=!nav.classList.contains('open'); nav.classList.toggle('open',open);
-      button.setAttribute('aria-expanded',String(open)); button.setAttribute('aria-label',open?'Close navigation menu':'Open navigation menu');
-      button.textContent=open?'×':'☰';
-    });
-    nav.addEventListener('click',function(e){if(e.target.closest('a')){nav.classList.remove('open');button.setAttribute('aria-expanded','false');button.setAttribute('aria-label','Open navigation menu');button.textContent='☰';}});
-    document.addEventListener('click',function(e){if(!header.contains(e.target)){nav.classList.remove('open');button.setAttribute('aria-expanded','false');button.textContent='☰';}});
-  });
-})();
-</script>
-
 <!-- BudgetPixel-inspired luxury visual refresh. CSS-only: existing search, Supabase, filters, URL state and modal scripts are preserved. -->
 <style id="shh-google-grade-searchbar">
 .search-shell{position:relative!important;z-index:20!important;width:min(100%,1000px)!important}
