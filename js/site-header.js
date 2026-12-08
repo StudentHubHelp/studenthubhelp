@@ -10,10 +10,13 @@
    if(!header)return;
    const menu=header.querySelector(".shh-menu-toggle");
    const nav=header.querySelector("#shh-primary-nav");
-   const close=()=>{header.classList.remove("shh-menu-open");menu.setAttribute("aria-expanded","false");menu.setAttribute("aria-label","Open navigation menu");document.body.classList.remove("shh-nav-lock")};
-   menu.addEventListener("click",()=>{const open=menu.getAttribute("aria-expanded")!=="true";menu.setAttribute("aria-expanded",String(open));menu.setAttribute("aria-label",open?"Close navigation menu":"Open navigation menu");header.classList.toggle("shh-menu-open",open);document.body.classList.toggle("shh-nav-lock",open)});
+   const navPlaceholder=document.createComment("StudentHubHelp mobile nav position");
+   nav.parentNode.insertBefore(navPlaceholder,nav);
+   const close=()=>{header.classList.remove("shh-menu-open");nav.classList.remove("shh-mobile-nav-portal");if(navPlaceholder.parentNode)navPlaceholder.parentNode.insertBefore(nav,navPlaceholder);menu.setAttribute("aria-expanded","false");menu.setAttribute("aria-label","Open navigation menu");document.body.classList.remove("shh-nav-lock")};
+   const openMenu=()=>{header.classList.add("shh-menu-open");nav.classList.add("shh-mobile-nav-portal");document.body.appendChild(nav);menu.setAttribute("aria-expanded","true");menu.setAttribute("aria-label","Close navigation menu");document.body.classList.add("shh-nav-lock")};
+   menu.addEventListener("click",()=>{if(menu.getAttribute("aria-expanded")==="true")close();else openMenu()});
    nav.querySelectorAll("a").forEach(a=>a.addEventListener("click",close));
-   document.addEventListener("click",event=>{if(header.classList.contains("shh-menu-open")&&!header.contains(event.target))close()});
+   document.addEventListener("click",event=>{if(header.classList.contains("shh-menu-open")&&!header.contains(event.target)&&!nav.contains(event.target))close()});
    window.addEventListener("resize",()=>{if(window.innerWidth>900)close()},{passive:true});
    header.querySelectorAll(".shh-dropdown").forEach(d=>{
     d.addEventListener("toggle",()=>{if(d.open)header.querySelectorAll(".shh-dropdown").forEach(other=>{if(other!==d)other.open=false})});
