@@ -342,7 +342,7 @@ function buildHtml({ type, slug, name, city, area, address, description, details
     '<link rel="shortcut icon" type="image/png" href="/logo.png">\n' +
     '<link rel="apple-touch-icon" href="/logo.png">\n' +
     '<meta property="og:image:secure_url" content="https://studenthubhelp.in/logo.png">\n' +
-    '<meta property="og:image:alt" content="StudentHubHelp logo">\\n' + heroPreload);
+    '<meta property="og:image:alt" content="StudentHubHelp logo">\n' + heroPreload);
   return renderedTemplate
     .replace(/<!--PROPERTY_APP_START-->[\s\S]*?<!--PROPERTY_APP_END-->/i, `<!--PROPERTY_APP_START--><div id="app" aria-busy="true">${loadingSkeleton}</div><section class="seo-fallback-content" aria-label="Property information">${fallbackHtml}</section><!--PROPERTY_APP_END-->`)
     .replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(title)}</title>`)
