@@ -202,6 +202,10 @@
           </div>
 
           <div class="field">
+            <label for="fWhatsapp">WhatsApp Number (optional)</label>
+            <input id="fWhatsapp" class="input" maxlength="16" inputmode="tel" autocomplete="tel" placeholder="+91 10-digit WhatsApp number">
+          </div>
+          <div class="field">
             <label for="fTiming">Opening / Service Timing</label>
             <input id="fTiming" class="input" maxlength="120" placeholder="e.g. 7:00 AM – 10:00 PM">
           </div>
@@ -217,10 +221,17 @@
           <textarea id="fFacilities" class="textarea" maxlength="1000" placeholder="Examples: Wi-Fi, AC, meals, study room, parking, AC rooms, home delivery, charging points..."></textarea>
         </div>
 
+        <div class="field">
+          <label for="fMapUrl">Google Maps Link (optional)</label>
+          <input id="fMapUrl" class="input" type="url" maxlength="600" placeholder="Paste your Google Maps place link">
+          <div class="hint">A map link helps students locate the service. Check that it opens the correct business location.</div>
+        </div>
+
         <div class="field" id="imageField">
           <label for="fImage"><i class="fa-regular fa-image"></i> Listing Photo URL (optional)</label>
           <input id="fImage" class="input" type="url" maxlength="500" placeholder="https://...">
           <div class="hint">Add a publicly accessible image URL if available. Do not use images you are not authorised to share. File uploads are not enabled in this form yet.</div>
+          <label for="fImageAlt" style="margin-top:10px">Photo description (alt text)</label><input id="fImageAlt" class="input" maxlength="160" placeholder="Describe what the photo shows">
           <div class="image-preview" id="imagePreview">
             <img id="previewImg" src="cafe-banner.png" alt="Cafe preview" loading="lazy" decoding="async">
           </div>
@@ -485,7 +496,10 @@
     const city = clean($("fCity").value);
     const phone = normalizePhone($("fPhone").value);
     const timing = clean($("fTiming").value);
-    const facilities = clean($("fFacilities").value);
+    const whatsappRaw = normalizePhone($("fWhatsapp").value);
+    const whatsapp = whatsappRaw ? (validPhone(whatsappRaw) ? "+91" + whatsappRaw : null) : null;
+    const mapUrl = clean($("fMapUrl").value);
+    const imageAlt = clean($("fImageAlt").value);
 
     if (!name || !locality || !state || !city || !address || !phone) {
       setStatus("error", '<i class="fa-solid fa-circle-exclamation"></i> Please complete all required fields.');
@@ -497,9 +511,7 @@
       return;
     }
 
-    const table = categoryMap[category];
-
-    if (!table) {
+    if (!categoryMap[category]) {
       setStatus("error", '<i class="fa-solid fa-triangle-exclamation"></i> Invalid listing category.');
       return;
     }
@@ -509,20 +521,40 @@
       return;
     }
 
-    const categoryDetails = Array.from(document.querySelectorAll(".category-detail:not([hidden]) [data-category-detail]")).filter(el => el.value && String(el.value).trim()).map(el => el.dataset.categoryDetail + ": " + clean(el.value)).join(" | ");
-    const facilityText = [clean($("fFacilities").value), landmark ? "Nearby landmark/coaching: " + landmark : "", categoryDetails].filter(Boolean).join(" | ").slice(0,1000);
+    if (whatsappRaw && !whatsapp) {
+      setStatus("error", '<i class="fa-solid fa-phone-slash"></i> Please enter a valid 10-digit WhatsApp number or leave it blank.');
+      return;
+    }
+    if (mapUrl && !/^https?:\\/\\//i.test(mapUrl)) {
+      setStatus("error", '<i class="fa-solid fa-map-location-dot"></i> Please enter a valid Google Maps URL.');
+      return;
+    }
+    const categoryDetails = Object.fromEntries(Array.from(document.querySelectorAll(".category-detail:not([hidden]) [data-category-detail]")).filter(el => el.value && String(el.value).trim()).map(el => [el.dataset.categoryDetail, clean(el.value)]));
+    const facilityText = [clean($("fFacilities").value), landmark ? "Nearby landmark/coaching: " + landmark : ""].filter(Boolean).join(" | ").slice(0,1000);
 
     const payload = {
+      owner_id: user.id,
+      owner_name: profile.full_name || user.email || "Owner",
+      owner_phone: profile.phone || null,
       name,
       category: categoryLabels[category],
       area,
-      city: city || null,
+      state,
+      city,
       address,
       phone: "+91" + phone,
+      whatsapp,
       landmark: landmark || null,
       timing: timing || null,
       facilities: facilityText || null,
-      rating: null
+      category_details: categoryDetails,
+      google_maps_url: mapUrl || null,
+      image: clean($("fImage").value) || null,
+      image_alt: imageAlt || null,
+      rating: null,
+      status: "pending",
+      owner_consent_at: new Date().toISOString(),
+      owner_consent_version: "2026-12-08"
     };
 
     // All five listing tables expose the same image column; the review trigger
@@ -541,7 +573,7 @@
 
     try {
       const { error } = await db
-        .from(table)
+        .from("listing_requests")
         .insert(payload);
 
       if (error) {
@@ -564,6 +596,9 @@
       $("fPhone").value = keepPhone;
       $("fAddress").value = keepAddress;
       $("fConsent").checked = false;
+      $("fWhatsapp").value = "";
+      $("fMapUrl").value = "";
+      $("fImageAlt").value = "";
       $("imagePreview").classList.remove("show");
 
     } catch (error) {
