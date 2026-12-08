@@ -443,14 +443,14 @@ function renderPage({ category, city, area, rows, unclassifiedRows, cityPageLink
     '<title>' + esc(title) + '</title><meta name="description" content="' + esc(description) + '">' +
     '<meta name="robots" content="index,follow">' + PAGE_MARKER +
     '<link rel="canonical" href="' + esc(url) + '">' +
-    '<meta name="author" content="StudentHubHelp"><meta name="theme-color" content="var(--shh-brand-primary)"><meta property="og:locale" content="en_IN">' +
+    '<meta name="author" content="StudentHubHelp"><meta name="theme-color" content="#0f3c2d"><meta property="og:locale" content="en_IN">' +
     '<meta property="og:type" content="website"><meta property="og:site_name" content="StudentHubHelp"><meta property="og:title" content="' + esc(title) + '">' +
     '<meta property="og:description" content="' + esc(description) + '"><meta property="og:url" content="' + esc(url) + '">' +
     '<meta property="og:image" content="' + esc(firstImage(topRows[0]) || absolute(category.banner)) + '"><meta property="og:image:alt" content="' + esc((firstImage(topRows[0]) ? clean(topRows[0].name) + ' — ' : '') + category.label + ' student guide in ' + (area ? area.name + ', ' : '') + city.name) + '">' +
     '<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="' + esc(title) + '">' +
     '<meta name="twitter:description" content="' + esc(description) + '"><meta name="twitter:image" content="' + esc(firstImage(topRows[0]) || absolute(category.banner)) + '">' +
     '<meta name="twitter:image:alt" content="' + esc(category.label + ' student guide in ' + (area ? area.name + ', ' : '') + city.name) + '">' +
-    '<link rel="icon" href="' + root + 'logo.png"><link rel="stylesheet" href="' + root + 'assets/css/site-header.css"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
+    '<link rel="icon" href="' + root + 'logo.png"><link rel="stylesheet" href="' + root + 'assets/css/site-theme.css"><link rel="stylesheet" href="' + root + 'assets/css/site-header.css"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
     (topRows.some(hasCoordinates) ? '<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">' : '') +
     '<style>' + pageStyles() + '</style><script type="application/ld+json">' + jsonLd + '</script></head><body data-shh-chat-category="' + esc(category.key === 'pg' ? 'hostel' : category.key) + '" data-shh-chat-city="' + esc(city.name) + '" data-shh-chat-area="' + esc(area?.name || '') + '" data-shh-chat-title="' + esc(title) + '">';
   const header = renderHeader(city, category, area, depth);
