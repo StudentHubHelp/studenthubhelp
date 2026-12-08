@@ -51,7 +51,7 @@
 .btn-primary{background:#d6a84f;color:#071a33;box-shadow:0 10px 24px rgba(214,168,79,.18)}.btn-primary:hover{background:#f0d48a}
 .input,.select,.textarea{min-height:46px}.input:focus,.select:focus,.textarea:focus{border-color:#d6a84f;box-shadow:0 0 0 3px rgba(214,168,79,.22)}
 .category-card{min-height:76px}.required{color:#8b6b22}.site-footer{background:#071a33!important;color:#dce5f1!important}.footer-links a{color:#dce5f1}.footer-brandline{color:#fff}
-.duplicate-notice{display:none;margin-top:8px;padding:10px 12px;border:1px solid #f0d89d;border-radius:12px;background:#fff9e9;color:#6d571f;font-size:11px;line-height:1.55}.duplicate-notice.show{display:block}.duplicate-notice a{color:#0b4c8a;text-decoration:underline;font-weight:800}.consent-row{display:flex;align-items:flex-start;gap:11px;padding:14px 15px;margin:15px 0;border:1px solid #dce4ed;border-radius:14px;background:#f8fafc;color:#334155;font-size:12px;line-height:1.6;font-weight:650}.consent-row input{width:20px;height:20px;min-width:20px;margin:1px 0 0;accent-color:#0b2547}.consent-row a{color:#0b4c8a;text-decoration:underline;text-underline-offset:2px}.privacy-notice{background:#f1f7ff;border-color:#d3e4f8}
+.amenity-chips{display:flex;flex-wrap:wrap;gap:8px}.amenity-chips label{display:inline-flex;align-items:center;gap:7px;padding:9px 11px;border:1px solid #dbe2ea;border-radius:999px;background:#f8fafc;color:#334155;font-size:11px;font-weight:750;cursor:pointer;min-height:40px}.amenity-chips input{accent-color:#0b2547;width:16px;height:16px}.duplicate-notice{display:none;margin-top:8px;padding:10px 12px;border:1px solid #f0d89d;border-radius:12px;background:#fff9e9;color:#6d571f;font-size:11px;line-height:1.55}.duplicate-notice.show{display:block}.duplicate-notice a{color:#0b4c8a;text-decoration:underline;font-weight:800}.consent-row{display:flex;align-items:flex-start;gap:11px;padding:14px 15px;margin:15px 0;border:1px solid #dce4ed;border-radius:14px;background:#f8fafc;color:#334155;font-size:12px;line-height:1.6;font-weight:650}.consent-row input{width:20px;height:20px;min-width:20px;margin:1px 0 0;accent-color:#0b2547}.consent-row a{color:#0b4c8a;text-decoration:underline;text-underline-offset:2px}.privacy-notice{background:#f1f7ff;border-color:#d3e4f8}
 @media(max-width:900px){.nav-inner{flex-wrap:wrap;gap:10px}.nav-links{order:3;flex:1 0 100%;width:100%;padding:2px 0 6px}.nav-links a{flex:0 0 auto}.layout{grid-template-columns:1fr}.side-panel{position:static}}
 @media(max-width:600px){.nav-inner{padding:10px 12px}.brand img{width:42px;height:42px}.brand-title{font-size:18px}.brand-sub{font-size:9px}.page{padding:20px 12px 38px}.hero{padding:23px 17px;border-radius:18px}.hero h1{font-size:clamp(28px,8vw,36px)}.journey{grid-template-columns:1fr 1fr;gap:7px}.journey-step{font-size:10px;padding:9px}.form-panel,.side-panel{padding:16px;border-radius:17px}.grid2{grid-template-columns:1fr;gap:0}.category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.category-card{min-width:0}.section-head{align-items:flex-start;flex-direction:column}.actions{flex-direction:column-reverse}.btn{width:100%;min-height:48px}.footer-inner{padding:20px 14px}.footer-links{gap:10px}.consent-row{font-size:11px}}
 </style>
@@ -218,8 +218,11 @@
         </div>
 
         <div class="field">
-          <label for="fFacilities">Facilities / Details</label>
-          <textarea id="fFacilities" class="textarea" maxlength="1000" placeholder="Examples: Wi-Fi, AC, meals, study room, parking, AC rooms, home delivery, charging points..."></textarea>
+          <label>Facilities (select all that apply)</label>
+          <div class="amenity-chips">
+            <label><input type="checkbox" name="amenity" value="Wi-Fi"> Wi-Fi</label><label><input type="checkbox" name="amenity" value="AC"> AC</label><label><input type="checkbox" name="amenity" value="Meals"> Meals</label><label><input type="checkbox" name="amenity" value="CCTV"> CCTV</label><label><input type="checkbox" name="amenity" value="Power backup"> Power backup</label><label><input type="checkbox" name="amenity" value="Parking"> Parking</label><label><input type="checkbox" name="amenity" value="Laundry"> Laundry</label><label><input type="checkbox" name="amenity" value="Security"> Security</label><label><input type="checkbox" name="amenity" value="Water"> Water</label><label><input type="checkbox" name="amenity" value="Study room"> Study room</label>
+          </div>
+          <div class="field" style="margin-top:12px"><label for="fFacilities">Short description / additional details</label><textarea id="fFacilities" class="textarea" maxlength="1000" placeholder="Briefly describe your service, facilities, meal options or important information..."></textarea></div>
         </div>
 
         <div class="field">
@@ -560,7 +563,8 @@
       return;
     }
     const categoryDetails = Object.fromEntries(Array.from(document.querySelectorAll(".category-detail:not([hidden]) [data-category-detail]")).filter(el => el.value && String(el.value).trim()).map(el => [el.dataset.categoryDetail, clean(el.value)]));
-    const facilityText = [clean($("fFacilities").value), landmark ? "Nearby landmark/coaching: " + landmark : ""].filter(Boolean).join(" | ").slice(0,1000);
+    const selectedAmenities = Array.from(document.querySelectorAll('input[name="amenity"]:checked')).map(input => input.value);
+    const facilityText = [selectedAmenities.length ? "Facilities: " + selectedAmenities.join(", ") : "", clean($("fFacilities").value), landmark ? "Nearby landmark/coaching: " + landmark : ""].filter(Boolean).join(" | ").slice(0,1000);
 
     const payload = {
       owner_id: user.id,
@@ -652,6 +656,7 @@
       $("fWhatsapp").value = "";
       $("fMapUrl").value = "";
       $("fImageAlt").value = "";
+      document.querySelectorAll('input[name="amenity"]').forEach(input => { input.checked = false; });
       $("imagePreview").classList.remove("show");
 
     } catch (error) {
