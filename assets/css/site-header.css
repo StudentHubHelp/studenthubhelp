@@ -232,3 +232,45 @@
   .shh-global-header * { transition: none; scroll-behavior: auto; }
 }
 body.shh-nav-lock { overflow: hidden; }
+
+
+/* Mobile navigation portal: render outside header stacking/overflow contexts. */
+@media (max-width: 900px) {
+  .shh-primary-nav.shh-mobile-nav-portal {
+    display: flex !important;
+    position: fixed !important;
+    z-index: 2147483000 !important;
+    top: 68px !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    max-height: calc(100dvh - 68px) !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 5px !important;
+    margin: 0 !important;
+    padding: 16px 20px max(24px, env(safe-area-inset-bottom)) !important;
+    background: var(--shh-nav-bg) !important;
+    box-shadow: 0 18px 38px rgba(15, 60, 45, .18) !important;
+  }
+  .shh-primary-nav.shh-mobile-nav-portal > a,
+  .shh-primary-nav.shh-mobile-nav-portal .shh-dropdown > summary {
+    display: flex !important;
+    width: 100% !important;
+    min-height: 50px !important;
+    justify-content: flex-start !important;
+    padding: 0 12px !important;
+    white-space: normal !important;
+  }
+  .shh-primary-nav.shh-mobile-nav-portal .shh-dropdown-panel {
+    position: static !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    box-shadow: none !important;
+  }
+}
