@@ -9,6 +9,10 @@ on:
       - 'property-details.html'
   workflow_dispatch:
 
+concurrency:
+  group: mobile-optimize-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
@@ -118,4 +122,6 @@ jobs:
           git config user.email 'actions@github.com'
           git add '*.html' mobile.css js/finder-power-search.js
           git diff --cached --quiet || git commit -m 'perf: add tappable mobile navbar menu [mobile-optimized]'
+          git fetch origin main
+          git rebase origin/main
           git push
