@@ -107,9 +107,19 @@
       setCanonical(new URL(finder,BASE).href);
       return;
     }
+    if(id&&!slug){
+      const currentCanonical=document.querySelector('link[rel="canonical"]')?.href||'';
+      if(currentCanonical.startsWith(BASE+'properties/')){
+        setRobots('index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
+        setCanonical(currentCanonical);
+        normalizeSchema();
+      }else{
+        setRobots('noindex, follow');
+        setCanonical(new URL(finder,BASE).href);
+      }
+      return;
+    }
     setRobots('index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
-    // Slug URLs are the canonical property URLs. For legacy id-only URLs,
-    // wait for property-details.html to load the record and resolve its stored slug.
     if(slug){
       setCanonical(canonicalUrl());
       normalizeSchema();
