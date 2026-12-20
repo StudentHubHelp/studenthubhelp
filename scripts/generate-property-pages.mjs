@@ -388,6 +388,7 @@ function buildLegacyRedirectHtml(oldPath, targetType, targetSlug) {
 
 async function main() {
   // The historical redirect map is a build input; retain manual numeric-ID aliases that point to active canonical slugs.
+  // Sitemap sync validates every map target against the generated canonical property manifest.
   const redirectsPath = path.join(ROOT, 'property-url-redirects.json');
   let redirects = {};
   try { redirects = JSON.parse(await readFile(redirectsPath, 'utf8')); } catch {}
