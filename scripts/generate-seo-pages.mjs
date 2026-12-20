@@ -1295,8 +1295,15 @@ for (const citySlug of CITY_HTML_ROOTS) {
   }
 }
 
-// Preserve the old area URLs as safe redirects after city cards move to live search.
-// These areas are not currently eligible for standalone indexable hub pages.
+// Keep legacy area redirects only when there is no active canonical area hub.
+// The SEO eligibility policy publishes an area hub as soon as it has one active listing.
+const activeAreaHubSlugs = new Set();
+for (const row of cityRows) {
+  const cityName = canonicalCityName(row.city);
+  const citySlug = slug(cityName);
+  const areaSlug = slug(normalizeArea(row.area, cityName));
+  if (citySlug && areaSlug) activeAreaHubSlugs.add(citySlug + '|' + areaSlug);
+}
 for (const [from, to] of [
   ['/bengaluru/basavanagudi/', '/bengaluru/'],
   ['/bengaluru/indiranagar/', '/bengaluru/'],
@@ -1306,7 +1313,10 @@ for (const [from, to] of [
   ['/chennai/mylapore/', '/chennai/'],
   ['/kota/new-jawahar-nagar-talwandi/', '/kota/'],
   ['/kota/talwandi/', '/kota/']
-]) areaRedirects.set(from, to);
+]) {
+  const [citySlug, areaSlug] = from.split('/').filter(Boolean);
+  if (!activeAreaHubSlugs.has(citySlug + '|' + areaSlug)) areaRedirects.set(from, to);
+}
 
 // Every 301 target must exist after eligibility filtering; otherwise merge to its city hub.
 for(const [from,rawTarget] of [...areaRedirects.entries()]){
