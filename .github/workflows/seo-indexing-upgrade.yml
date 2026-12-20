@@ -43,6 +43,7 @@ jobs:
         run: |
           from pathlib import Path
           import json
+          import re
 
           finder_pages = ['pg-finder.html','tiffin-finder.html','library-finder.html','cafe-finder.html','bookstore-finder.html']
 
@@ -51,12 +52,21 @@ jobs:
               if marker not in text: raise SystemExit(f'Marker not found: {marker}')
               return text.replace(marker, tag + marker, 1)
 
+          def ensure_script_once(text, filename):
+              pattern=re.compile(r'<script\\b[^>]*\\bsrc=["\\']/?js/'+re.escape(filename)+r'["\\'][^>]*>\\s*</script>',re.I)
+              matches=list(pattern.finditer(text))
+              if matches:
+                  tag=matches[0].group(0)
+                  text=pattern.sub('',text)
+                  return add_before(text,'</head>',tag+'\n')
+              return add_before(text,'</head>','  <script src="js/'+filename+'" defer></script>\n')
+
           p=Path('property-details.html')
-          p.write_text(add_before(p.read_text(encoding='utf-8'),'</head>','  <script src="js/property-seo-upgrade.js" defer></script>\n'),encoding='utf-8')
+          p.write_text(ensure_script_once(p.read_text(encoding='utf-8'),'property-seo-upgrade.js'),encoding='utf-8')
 
           for name in finder_pages:
               p=Path(name)
-              p.write_text(add_before(p.read_text(encoding='utf-8'),'</head>','  <script src="js/seo-location-entities.js" defer></script>\n'),encoding='utf-8')
+              p.write_text(ensure_script_once(p.read_text(encoding='utf-8'),'seo-location-entities.js'),encoding='utf-8')
 
           site_graph={
             '@context':'https://schema.org',
