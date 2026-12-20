@@ -121,13 +121,23 @@ const redirectPaths = new Set((await readFile('_redirects', 'utf8'))
   .split(/\r?\n/)
   .map(line => line.trim().split(/\s+/)[0])
   .filter(path => path && path.startsWith('/')));
+
+// Never publish a URL that the hosting redirect table sends elsewhere. Check
+// both slash variants because static hosts may normalize directory URLs.
+function isRedirectPath(loc) {
+  const pathname = new URL(loc, BASE).pathname;
+  const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : '/';
+  const candidates = [pathname, normalized, normalized === '/' ? '/' : normalized + '/'];
+  return candidates.some(path => redirectPaths.has(path));
+}
+
 const rootFiles = (await readdir('.')).filter(name => name.toLowerCase().endsWith('.html')).sort();
 
 for (const name of rootFiles) {
-  if (explicitExcluded.has(name) || /^google[a-z0-9_-]*\.html$/i.test(name) || redirectPaths.has('/' + name)) continue;
+  const loc = pageUrl(name);
+  if (explicitExcluded.has(name) || /^google[a-z0-9_-]*\.html$/i.test(name) || isRedirectPath(loc)) continue;
   const html = await readFile(name, 'utf8');
   if (hasNoindex(html)) continue;
-  const loc = pageUrl(name);
   const canonicalTag = (html.match(/<link\b[^>]*>/gi) || []).find(tag => {
     const rel = tag.match(/\brel\s*=\s*["']([^"']+)["']/i)?.[1];
     return rel?.split(/\s+/).some(value => value.toLowerCase() === 'canonical');
@@ -139,7 +149,8 @@ for (const name of rootFiles) {
 
 const finderPages = ['pg-finder.html', 'tiffin-finder.html', 'library-finder.html', 'cafe-finder.html', 'bookstore-finder.html'];
 for (const name of finderPages) {
-  if (!pages.has(pageUrl(name))) pages.set(pageUrl(name), gitLastModified(name));
+  const loc = pageUrl(name);
+  if (!pages.has(loc) && !isRedirectPath(loc)) pages.set(loc, gitLastModified(name));
 }
 
 async function canonicalPropertyUrl(type, row, preferredLoc) {
@@ -291,7 +302,7 @@ if (generatedManifest && Array.isArray(generatedManifest.generated)) {
     // Every generated canonical landing page is sitemap-eligible. The SEO
     // eligibility policy must keep published pages index,follow; redirects
     // remain excluded because they are aliases, not canonical content URLs.
-    if (redirectUrls.has(loc)) continue;
+    if (redirectUrls.has(loc) || isRedirectPath(loc)) continue;
     if (hasNoindex(html)) {
       throw new Error('Published generated SEO page is marked noindex: ' + loc);
     }
@@ -309,6 +320,7 @@ if (generatedManifest && Array.isArray(generatedManifest.generated)) {
 const CITY_GUIDE_SLUGS = ['sikar','jaipur','jhunjhunu','kota','delhi','gurugram','bengaluru','patna','chennai','pune','coimbatore','lucknow','ahmedabad','hyderabad'];
 for (const citySlug of CITY_GUIDE_SLUGS) {
   const loc = new URL(citySlug + '/', BASE).href;
+  if (isRedirectPath(loc)) continue;
   const path = citySlug + '/index.html';
   let html;
   try {
@@ -331,6 +343,7 @@ const areaGuideData = JSON.parse(await readFile('data/city-area-guides.json', 'u
 for (const city of areaGuideData.cities || []) {
   for (const area of city.candidateAreas || []) {
     const loc = new URL(city.slug + '/areas/' + area.slug + '/', BASE).href;
+    if (isRedirectPath(loc)) continue;
     const path = city.slug + '/areas/' + area.slug + '/index.html';
     let html;
     try {
@@ -356,6 +369,7 @@ try {
 for (const item of top5Manifest?.generated || []) {
   if (!item?.url || !item?.path) throw new Error('Invalid Top 5 manifest entry.');
   const loc = item.url;
+  if (isRedirectPath(loc)) continue;
   const pagePath = item.path;
   if (!loc.startsWith(BASE)) throw new Error('Top 5 URL is outside the canonical site: ' + loc);
   let html;
