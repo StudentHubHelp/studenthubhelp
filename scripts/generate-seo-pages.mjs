@@ -1,6 +1,6 @@
 import { mkdir, readdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { buildListingSelect, normalizeListingRecord } from './seo-listing-data.mjs';
-import { decidePageState, pageStateKey, parentPath } from './seo-page-eligibility.mjs';
+import { decidePageState, pageStateKey, parentPath, RULES } from './seo-page-eligibility.mjs';
 
 const BASE = (process.env.BASE_URL || 'https://studenthubhelp.in/').replace(/\/+$/, '') + '/';
 const SUPABASE_URL = process.env.SUPABASE_URL;
@@ -785,7 +785,7 @@ const cityRows=dedupeCityRows(all);
 const areaRedirects=new Map(),areaCounts=new Map(),cityCounts=new Map();
 function normalizedAreaKey(value){return key(value).replace(/[,.]+/g,' ').replace(/\s+/g,' ').trim();}
 for(const row of cityRows){const citySlug=slug(canonicalCityName(row.city));cityCounts.set(citySlug,(cityCounts.get(citySlug)||0)+1);if(row.area){const areaKey=citySlug+'|'+normalizedAreaKey(row.area);areaCounts.set(areaKey,(areaCounts.get(areaKey)||0)+1);}}
-for(const row of cityRows){if(!row.areaRaw)continue;const cityName=canonicalCityName(row.city),citySlug=slug(cityName),cityPath='/'+citySlug+'/',oldAreaSlug=slug(row.areaRaw),newAreaSlug=slug(row.area),count=areaCounts.get(citySlug+'|'+normalizedAreaKey(row.area))||0;if(!oldAreaSlug)continue;const from=cityPath+oldAreaSlug+'/',cityTarget=CITY_HTML_ROOTS.has(citySlug)||((cityCounts.get(citySlug)||0)>=10)?cityPath:'/student-cities.html';const to=row.area&&newAreaSlug&&count>=3?cityPath+newAreaSlug+'/':cityTarget;if(from!==to)areaRedirects.set(from,to);}
+for(const row of cityRows){if(!row.areaRaw)continue;const cityName=canonicalCityName(row.city),citySlug=slug(cityName),cityPath='/'+citySlug+'/',oldAreaSlug=slug(row.areaRaw),newAreaSlug=slug(row.area),count=areaCounts.get(citySlug+'|'+normalizedAreaKey(row.area))||0;if(!oldAreaSlug)continue;const from=cityPath+oldAreaSlug+'/',cityTarget=CITY_HTML_ROOTS.has(citySlug)||((cityCounts.get(citySlug)||0)>=10)?cityPath:'/student-cities.html';const to=row.area&&newAreaSlug&&count>=RULES.rules.areaHub.minListings?cityPath+newAreaSlug+'/':cityTarget;if(from!==to)areaRedirects.set(from,to);}
 // Consolidate the thin duplicate Nawalgarh Road library URL into the live directory page.
 areaRedirects.set('/sikar/nawalgarh-road/library/','/sikar/library/');
 const cities=new Map();
