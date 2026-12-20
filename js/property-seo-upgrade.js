@@ -119,6 +119,10 @@
       }
       return;
     }
+    if(slug&&!prettySlug){
+      setRobots('noindex, follow');
+      return;
+    }
     setRobots('index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
     if(slug){
       setCanonical(canonicalUrl());
