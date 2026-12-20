@@ -7,7 +7,15 @@ const areaGuideData=JSON.parse(await readFile('data/city-area-guides.json','utf8
 const state=JSON.parse(await readFile('data/seo-page-state.json','utf8'));
 const sitemap=await readFile('sitemap-pages.xml','utf8');
 const sitemapUrls=new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match=>match[1].trim()));
-const generated=(manifest.generated||[]).map(value=>new URL(value,BASE));
+const redirectPaths=new Set((await readFile('_redirects','utf8')).split(/\r?\n/)
+  .map(line=>line.trim().split(/\s+/)[0])
+  .filter(path=>path&&path.startsWith('/')));
+function isRedirectUrl(value){
+  const pathname=new URL(value,BASE).pathname;
+  const normalized=pathname.length>1?pathname.replace(/\/+$/,''):'/';
+  return [pathname,normalized,normalized==='/'?'/':normalized+'/'].some(path=>redirectPaths.has(path));
+}
+const generated=(manifest.generated||[]).map(value=>new URL(value,BASE)).filter(url=>!isRedirectUrl(url.href));
 const generatedPaths=new Set(generated.map(url=>url.pathname));
 const known=[];
 const errors=[];
@@ -116,6 +124,10 @@ for(const relativePath of manifest.expected||[]){
     const h1=textOf(getTag(html,/<h1\b[^>]*>([\s\S]*?)<\/h1>/i));
     if(!title || !h1 || !canonical) errors.push('Area landing page is missing title, H1 or canonical: '+path);
     const areaUrl=new URL(normalizedPath,BASE);
+    if(isRedirectUrl(areaUrl.href)){
+      if(sitemapUrls.has(areaUrl.href)) errors.push('Redirecting area URL is present in sitemap: '+areaUrl.href);
+      continue;
+    }
     const areaIsIndexable=generatedPaths.has(areaUrl.pathname);
     if(areaIsIndexable && robotsOf(html).includes('noindex')) errors.push('Indexable area page is incorrectly noindex: '+path);
     if(!areaIsIndexable && !robotsOf(html).includes('noindex')) errors.push('Non-indexable area page must explicitly be noindex: '+path);
@@ -130,6 +142,9 @@ for(const relativePath of manifest.expected||[]){
     if(sitemapUrls.has(url.href)) errors.push('Noindex page is present in sitemap: '+url.href);
   }
 }
+
+// Host-level redirect sources must not be treated as indexable internal-link targets.
+for(const path of redirectPaths) noindexPaths.add(path);
 
 // Legacy city .html aliases must not be used as internal links.
 for(const city of ['sikar','jaipur','jhunjhunu','kota','delhi','gurugram','bengaluru','patna','chennai','pune','coimbatore','lucknow','ahmedabad','hyderabad']){
@@ -148,7 +163,7 @@ for(const page of known){
       // they remain noindex. City/category pages must still never link to thin
       // city hubs or other non-area noindex destinations.
       const targetParts=target.pathname.split('/').filter(Boolean);
-      const isAreaGuide=targetParts.length===2 || (targetParts.length===3 && CATEGORIES.includes(targetParts[1]));
+      const isAreaGuide=!isRedirectUrl(target.href) && (targetParts.length===2 || (targetParts.length===3 && CATEGORIES.includes(targetParts[1])));
       if(!isAreaGuide) errors.push('Indexable page links to a noindex URL: '+page.url.href+' -> '+target.href);
     }
   }
