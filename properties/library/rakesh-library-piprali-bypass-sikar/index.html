@@ -38,7 +38,9 @@
       .then(function(redirectMap){
         var mapped=redirectMap&&redirectMap[aliasPath];
         var target;
-        if(mapped&&mapped.slug){
+        if(mapped&&typeof mapped.redirectTo==='string'&&mapped.redirectTo.charAt(0)==='/'){
+          target=mapped.redirectTo;
+        }else if(mapped&&mapped.slug){
           var mappedType=aliases[String(mapped.type||'').toLowerCase()]||type;
           target='/properties/'+mappedType+'/'+encodeURIComponent(String(mapped.slug).trim())+'/';
         }else{
