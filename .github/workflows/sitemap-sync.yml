@@ -149,6 +149,16 @@ jobs:
 
           NS='http://www.sitemaps.org/schemas/sitemap/0.9'
           BASE='https://studenthubhelp.in/'
+          redirect_sources=set()
+          for line in Path('_redirects').read_text(encoding='utf-8').splitlines():
+              parts=line.strip().split()
+              if len(parts)>=3 and parts[2] in {'301','302','303','307','308'}:
+                  redirect_sources.add(parts[0])
+          def is_redirected(url):
+              path=urlparse(url).path
+              normalized=path.rstrip('/') or '/'
+              candidates={path, normalized, normalized if normalized=='/' else normalized+'/'}
+              return bool(candidates & redirect_sources)
           root=ET.parse('sitemap.xml').getroot()
           assert root.tag == f'{{{NS}}}sitemapindex', 'sitemap.xml must be a sitemap index'
 
@@ -171,6 +181,7 @@ jobs:
                   url=entry.find(f'{{{NS}}}loc')
                   assert url is not None and url.text and url.text.startswith(BASE), f'Invalid URL in {name}'
                   value=url.text.strip()
+                  assert not is_redirected(value), f'Redirecting URL must not be in sitemap: {value}'
                   all_urls.append(value)
                   lastmod=entry.find(f'{{{NS}}}lastmod')
                   if lastmod is not None and lastmod.text:
@@ -208,8 +219,8 @@ jobs:
           generated=manifest.get('generated', [])
           redirect_urls={BASE.rstrip('/')+item['from'] for item in manifest.get('redirectPages', []) if item.get('from')}
           for generated_url in generated:
-              if generated_url in redirect_urls:
-                  assert generated_url not in all_urls, f'Noindex redirect URL must not be in sitemap: {generated_url}'
+              if generated_url in redirect_urls or is_redirected(generated_url):
+                  assert generated_url not in all_urls, f'Redirect URL must not be in sitemap: {generated_url}'
               else:
                   assert generated_url in all_urls, f'Indexable generated SEO URL missing from sitemap: {generated_url}'
           redirect_pages=manifest.get('redirectPages', [])
@@ -250,7 +261,10 @@ jobs:
                   assert guide_file.is_file(), f'Missing generated area guide: {guide_file}'
                   guide_html=guide_file.read_text(encoding='utf-8')
                   assert 'name="robots" content="index,follow"' in guide_html, f'Published area guide must be indexable: {guide_file}'
-                  assert guide_url in all_urls, f'Published area guide missing from sitemap: {guide_url}'
+                  if is_redirected(guide_url):
+                      assert guide_url not in all_urls, f'Redirecting area guide must not be in sitemap: {guide_url}'
+                  else:
+                      assert guide_url in all_urls, f'Published area guide missing from sitemap: {guide_url}'
           assert len(all_urls)==len(set(all_urls)), 'Duplicate URL across sitemap files'
           private={'auth.html','owner-dashboard.html','student-dashboard.html','partner-dashboard.html','admin/index.html'}
           for url in all_urls:
