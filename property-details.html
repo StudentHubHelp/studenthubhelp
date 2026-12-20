@@ -24,7 +24,21 @@
   type=aliases[type]||'hostel';
   var slug=(p.get('slug')||'').trim();
   if(!pretty&&slug){
-    location.replace('/properties/'+type+'/'+encodeURIComponent(slug)+'/');
+    var aliasPath='/properties/'+type+'/'+encodeURIComponent(slug)+'/';
+    var canonical=document.getElementById('canonicalLink');
+    if(canonical) canonical.href=location.origin+aliasPath;
+    var fallback=function(){location.replace(aliasPath);};
+    fetch('/property-url-redirects.json',{cache:'force-cache'})
+      .then(function(response){if(!response.ok) throw new Error('Property redirect map unavailable');return response.json();})
+      .then(function(redirectMap){
+        var mapped=redirectMap&&redirectMap[aliasPath];
+        var mappedType=mapped&&aliases[String(mapped.type||'').toLowerCase()]?aliases[String(mapped.type).toLowerCase()]:type;
+        var mappedSlug=mapped&&typeof mapped.slug==='string'&&mapped.slug.trim()?mapped.slug.trim():slug;
+        var target='/properties/'+mappedType+'/'+encodeURIComponent(mappedSlug)+'/';
+        if(canonical) canonical.href=location.origin+target;
+        location.replace(target);
+      })
+      .catch(fallback);
   }
 })();
 </script>
