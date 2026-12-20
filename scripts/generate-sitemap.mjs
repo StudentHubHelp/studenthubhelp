@@ -1,4 +1,4 @@
-// Sitemap sync trigger: canonical/indexing update
+// Sitemap sync trigger: canonical/indexing update; host redirect sources are excluded.
 import { execFileSync } from 'node:child_process';
 import { readFile, readdir, unlink, writeFile } from 'node:fs/promises';
 
