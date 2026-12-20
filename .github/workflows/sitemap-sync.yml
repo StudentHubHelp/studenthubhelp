@@ -89,7 +89,20 @@ jobs:
               assert f'<meta http-equiv="refresh" content="0;url={target}">' in html, f'Property redirect meta refresh missing: {source}'
               assert f'var target = {json.dumps(target)};' in html, f'Property redirect JS fallback missing: {source}'
               assert target_path.exists(), f'Property redirect target missing: {target_path}'
+          property_map=json.loads(Path('property-url-redirects.json').read_text(encoding='utf-8'))
+          generated_property_urls=set(report.get('generatedUrls', []))
+          allowed_finders={'/pg-finder.html','/tiffin-finder.html','/library-finder.html','/cafe-finder.html','/bookstore-finder.html'}
+          for source, target in property_map.items():
+              assert source.startswith('/properties/') and source.endswith('/'), f'Invalid legacy property source path: {source}'
+              assert isinstance(target, dict), f'Invalid legacy property target: {source}'
+              if target.get('redirectTo'):
+                  assert target['redirectTo'] in allowed_finders, f'Invalid legacy property finder fallback: {source} -> {target["redirectTo"]}'
+                  continue
+              assert target.get('type') and target.get('slug'), f'Legacy property target needs type and slug: {source}'
+              target_url=f"https://studenthubhelp.in/properties/{target['type']}/{quote(str(target['slug']), safe='')}/"
+              assert target_url in generated_property_urls, f'Legacy property map target is not an active canonical page: {source} -> {target_url}'
           print(f"Property redirect validation passed: {len(property_redirects)} static aliases")
+          print(f"Property URL map validation passed: {len(property_map)} entries")
           print(f"Static property page validation passed: {report['total']} pages; {report['byCategory']}")
           PY
 
@@ -144,7 +157,7 @@ jobs:
         run: |
           python - <<'PY'
           from pathlib import Path
-          from urllib.parse import urlparse, parse_qs, unquote
+          from urllib.parse import urlparse, parse_qs, unquote, quote
           import xml.etree.ElementTree as ET
           import re
 
