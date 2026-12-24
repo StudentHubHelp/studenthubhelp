@@ -140,6 +140,8 @@ button{font:inherit}
   <script src="https://studenthubhelp.in/performance.js" defer></script>
   <link rel="preconnect" href="https://idurlccrarznnnqixxsd.supabase.co" crossorigin>
 <link rel="stylesheet" href="/assets/css/site-header.css">
+<link rel="stylesheet" href="https://studenthubhelp.in/css/booking-pause.css">
+<script src="https://studenthubhelp.in/js/booking-control.js"></script>
 </head>
 <body>
 <div data-shh-header-root><noscript><nav aria-label="Main navigation"><a href="/">StudentHubHelp Home</a> · <a href="/global-search.html">Search</a> · <a href="/pg-finder.html">Hostels &amp; PG</a> · <a href="/tiffin-finder.html">Tiffin &amp; Mess</a> · <a href="/library-finder.html">Libraries</a> · <a href="/cafe-finder.html">Cafes</a> · <a href="/bookstore-finder.html">Bookstores</a> · <a href="/list-your-property.html">List your property</a> · <a href="/about.html">About</a> · <a href="/contact-us.html">Help</a></nav></noscript></div>
@@ -1358,7 +1360,18 @@ function render(r){
       </div>
       <div class="actions">
         ${contact?`<a class="btn primary" href="tel:${esc(contact)}"><i class="fa-solid fa-phone"></i> Call Now</a>`:'<span class="btn light">📞 Phone Coming Soon</span>'}
-        ${(['hostel','tiffin','library'].includes(type))?`<a class="btn primary" href="${type==='hostel'?'pg-finder.html':type==='tiffin'?'tiffin-finder.html':'library-finder.html'}?book=1&slug=${encodeURIComponent(r.slug||r.id||'')}"><i class="fa-solid fa-calendar-check"></i> Book Now</a>`:''}
+        ${(['hostel','tiffin','library'].includes(type))?`<a class="btn primary" id="bookNowAction" hidden href="${type==='hostel'?'pg-finder.html':type==='tiffin'?'tiffin-finder.html':'library-finder.html'}?book=1&slug=${encodeURIComponent(r.slug||r.id||'')}"><i class="fa-solid fa-calendar-check"></i> Book Now</a>`:''}
+        <div class="booking-paused-notice" id="bookingPausedNotice" role="status" aria-live="polite">
+          <div class="booking-paused-icon" aria-hidden="true"><i class="fa-solid fa-calendar-xmark"></i></div>
+          <div class="booking-paused-copy">
+            <strong>Bookings Are Currently Paused</strong>
+            <p>New booking requests are temporarily unavailable across StudentHubHelp. For assistance or enquiries, contact our support team.</p>
+            <div class="booking-paused-links">
+              <a href="mailto:contact@studenthubhelp.in">contact@studenthubhelp.in</a>
+              <a href="mailto:support@studenthubhelp.in">support@studenthubhelp.in</a>
+            </div>
+          </div>
+        </div>
         ${waHref?`<a class="btn green" target="_blank" rel="noopener" href="https://wa.me/${esc(waHref)}"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>`:''}
         ${maps?`<a class="btn light" target="_blank" rel="noopener" href="${esc(maps)}"><i class="fa-solid fa-location-dot"></i> Directions</a>`:''}
       </div>
@@ -1421,6 +1434,7 @@ function render(r){
   </div>
   <div class="footer">StudentHubHelp • Student-friendly property information with transparency</div>`;
 
+  if(window.SHBookingControl){window.SHBookingControl.refresh(db,{buttonIds:['bookNowAction'],noticeId:'bookingPausedNotice'});}
   document.getElementById('shareCard')?.addEventListener('click',share);
   document.querySelectorAll('.report-chip').forEach(btn=>btn.addEventListener('click',()=>{
     const msg=document.getElementById('reportMessage');
