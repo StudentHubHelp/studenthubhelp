@@ -604,6 +604,20 @@ function supportAnswer(q){
   }
   return null;
 }
+function bookingPausedReply(){
+  return '<b>Bookings Are Currently Paused</b><br>Filhaal StudentHubHelp par Hostel / PG, Tiffin / Mess, Cafe, Library aur Bookstore — sabhi categories ki new booking requests temporarily paused hain. Existing bookings aur unka status safe hai.<br><br>Help ya enquiry ke liye humein email karein:<br><a href="mailto:contact@studenthubhelp.in">contact@studenthubhelp.in</a><br><a href="mailto:support@studenthubhelp.in">support@studenthubhelp.in</a>.';
+}
+async function isBookingPaused(){
+  try{
+    const client=await getDb();
+    const {data,error}=await client.from('booking_availability').select('booking_enabled').maybeSingle();
+    if(error)throw error;
+    return !['true','1','on','yes'].includes(String(data?.booking_enabled??'false').trim().toLowerCase());
+  }catch(error){
+    console.warn('[SHH chatbot] booking availability unavailable; treating bookings as paused.',error);
+    return true;
+  }
+}
 async function myProfile(){
   const user=await getUser();if(!user)return {login:true};
   return {user,profile};
@@ -703,6 +717,10 @@ async function processMessage(q,container){
     try{localStorage.removeItem(CHAT_CONTEXT_KEY);}catch(e){}
     return supportAnswer(q);
   }
+  const newBookingIntent = /\\b(book|booking|reserve|reservation|order|membership|join)\\b/.test(n)
+    && !/\\b(my booking|my bookings|meri booking|booking status|booking issue|cancel|cancellation|refund|existing booking)\\b/.test(n);
+  if(newBookingIntent && await isBookingPaused()) return bookingPausedReply();
+
   const incomingCategory=categoryOf(q);
   if(/\b(?:contact owner|owner se baat|owner ka number|call owner|whatsapp owner)\b/.test(n)&&activeSearch?.category){
     const rows=activeSearch.results||[];
