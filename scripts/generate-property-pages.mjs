@@ -185,6 +185,7 @@ function buildPropertyFaq(type) {
 }
 
 // Always regenerate canonical property pages from the shared details app; do not retain legacy redirect shells.
+// The shared app supplies the current runtime SEO title logic to every generated property page.
 function buildHtml({ type, slug, name, city, area, address, description, detailsTemplate, heroImage, record = {} }) {
   const canonical = `${BASE_URL}/properties/${type}/${encodeURIComponent(slug)}/`;
   const categoryLabel = ({
