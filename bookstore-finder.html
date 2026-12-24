@@ -1274,6 +1274,8 @@
 <link rel="stylesheet" href="/assets/css/site-header.css">
 
 <script src="js/seo-location-entities.js" defer></script>
+<link rel="stylesheet" href="/css/booking-pause.css">
+<script src="/js/booking-control.js"></script>
 </head>
 
 <body class="student-finder-page">
@@ -1615,15 +1617,27 @@
           <button
             class="btn btn-gold"
             id="bookBtn"
-            type="button"
+            type="button" hidden
           >
             <i class="fa-solid fa-bookmark"></i>
             Book Now
           </button>
 
+        <div class="booking-paused-notice" id="bookingPausedNotice" role="status" aria-live="polite">
+            <div class="booking-paused-icon" aria-hidden="true"><i class="fa-solid fa-calendar-xmark"></i></div>
+            <div class="booking-paused-copy">
+              <strong>Bookings Are Currently Paused</strong>
+              <p>New booking requests are temporarily unavailable across StudentHubHelp. For assistance or enquiries, contact our support team.</p>
+              <div class="booking-paused-links">
+                <a href="mailto:contact@studenthubhelp.in">contact@studenthubhelp.in</a>
+                <a href="mailto:support@studenthubhelp.in">support@studenthubhelp.in</a>
+              </div>
+            </div>
+          </div>
+
         </div>
 
-        <div class="booking-note">
+        <div class="booking-note" hidden>
 
           <i class="fa-solid fa-circle-info"></i>
 
@@ -1839,6 +1853,14 @@
         SUPABASE_URL,
         SUPABASE_ANON_KEY
       );
+
+    const bookingControlOptions = {
+      buttonId: "bookBtn",
+      noticeId: "bookingPausedNotice",
+      noteSelector: ".booking-note",
+      modalId: "bookingModal",
+      closeModal: () => closeBookingForm()
+    };
 
     /* =====================================================
        DOM
@@ -2744,6 +2766,14 @@
 
     async function openBookingForm() {
 
+      const bookingAvailable = window.SHBookingControl
+        ? await window.SHBookingControl.refresh(db, bookingControlOptions)
+        : false;
+      if (!bookingAvailable) {
+        showToast("Bookings are temporarily unavailable. Please contact contact@studenthubhelp.in or support@studenthubhelp.in.", "info");
+        return;
+      }
+
       if (!currentRecord) {
 
         showToast(
@@ -3510,6 +3540,10 @@
     /* =====================================================
        START
     ===================================================== */
+
+    if (window.SHBookingControl) {
+      window.SHBookingControl.refresh(db, bookingControlOptions);
+    }
 
     loadRecords();
 
