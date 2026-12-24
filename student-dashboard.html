@@ -387,6 +387,8 @@ body.student-dashboard:has(#section-overview) .property .badge.bg-black{backgrou
 }
 
 </style>
+<link rel="stylesheet" href="/css/booking-pause.css">
+<script src="/js/booking-control.js" defer></script>
 </head>
 
 <body class="student-dashboard">
@@ -460,6 +462,17 @@ body.student-dashboard:has(#section-overview) .property .badge.bg-black{backgrou
           <button class="overview-category" onclick="filterAndShowCategory('libraries')"><span><i class="fa-solid fa-book-open"></i></span><b>Study Libraries</b></button>
           <button class="overview-category" onclick="filterAndShowCategory('cafes')"><span><i class="fa-solid fa-mug-hot"></i></span><b>Cafes & Books</b></button>
         </div>
+        <div id="studentOverviewBookingPaused" class="booking-paused-notice" role="status" aria-live="polite" hidden>
+  <div class="booking-paused-icon" aria-hidden="true"><i class="fa-solid fa-calendar-xmark"></i></div>
+  <div class="booking-paused-copy">
+    <strong>New booking requests are temporarily paused</strong>
+    <p>You can still explore listings and view your existing booking records. For help or enquiries, contact our team.</p>
+    <div class="booking-paused-links">
+      <a href="mailto:contact@studenthubhelp.in"><i class="fa-solid fa-envelope"></i>&nbsp; General enquiries</a>
+      <a href="mailto:support@studenthubhelp.in"><i class="fa-solid fa-headset"></i>&nbsp; Student support</a>
+    </div>
+  </div>
+</div>
         <div class="hero mb-7">
           <div class="max-w-3xl">
             <div class="text-xs uppercase tracking-[.18em] text-black/60 mb-3 font-bold">StudentHubHelp • Student Command Center</div>
@@ -606,6 +619,17 @@ body.student-dashboard:has(#section-overview) .property .badge.bg-black{backgrou
 
       <section id="section-bookings" class="hidden">
         <div class="mb-6"><h2 class="text-2xl font-black">My Bookings</h2><p class="muted-readable mt-1">Your confirmed bookings and joined services.</p></div>
+        <div id="studentBookingsPaused" class="booking-paused-notice" role="status" aria-live="polite" hidden>
+  <div class="booking-paused-icon" aria-hidden="true"><i class="fa-solid fa-calendar-xmark"></i></div>
+  <div class="booking-paused-copy">
+    <strong>Booking requests are currently paused</strong>
+    <p>This pause applies to all categories. Your previous booking history and status remain available below.</p>
+    <div class="booking-paused-links">
+      <a href="mailto:contact@studenthubhelp.in"><i class="fa-solid fa-envelope"></i>&nbsp; General enquiries</a>
+      <a href="mailto:support@studenthubhelp.in"><i class="fa-solid fa-headset"></i>&nbsp; Student support</a>
+    </div>
+  </div>
+</div>
         <div id="bookingsList" class="space-y-4"><div class="empty">Loading bookings...</div></div>
       </section>
 
@@ -714,6 +738,14 @@ const sectionTitles={overview:"Overview",explore:"Explore Properties",saved:"Sav
 const propertyTables=["hostels","tiffins","cafes","libraries","bookstores"];
 
 function $(id){return document.getElementById(id)}
+async function refreshStudentBookingPause(){
+  if(!window.SHBookingControl)return false;
+  const enabled=await window.SHBookingControl.readAvailability(supabaseClient);
+  ["studentOverviewBookingPaused","studentBookingsPaused"].forEach(id=>{
+    const el=$(id);if(el)el.hidden=enabled;
+  });
+  return enabled;
+}
 function escapeHtml(v){return v==null?"":String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;")}
 function initials(name){const p=String(name||"Student").trim().split(/\s+/);return p.length===1?p[0].slice(0,2).toUpperCase():(p[0][0]+p[p.length-1][0]).toUpperCase()}
 function formatDate(v){if(!v)return"—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":d.toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"})}
@@ -1048,7 +1080,8 @@ async function init(){
   $("dashboardBoot").textContent="Loading dashboard...";
   const ok=await loadAccount();if(!ok)return;
   updateCounters();
-  await Promise.all([loadBookings(),loadReviews(),loadExploreProperties()]);
+  await Promise.all([loadBookings(),loadReviews(),loadExploreProperties(),refreshStudentBookingPause()]);
+  window.setInterval(refreshStudentBookingPause,30000);
   renderRecommended();renderNotifications();subscribeRealtime();
   $("dashboardBoot").textContent="Dashboard ready";
 }
