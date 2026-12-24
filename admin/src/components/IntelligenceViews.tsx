@@ -88,6 +88,7 @@ export const IntelligenceViews: React.FC<IntelligenceViewsProps> = ({
     useState<SystemSetting[]>(settings);
 
   const [controlLoading, setControlLoading] = useState(false);
+  const [bookingToggleBusy, setBookingToggleBusy] = useState(false);
 
   useEffect(() => {
     setLiveAreas(areas);
@@ -884,6 +885,65 @@ export const IntelligenceViews: React.FC<IntelligenceViewsProps> = ({
           );
         })()}
 
+        {(() => {
+          const bookingSetting = liveSettings.find(
+            (s) => String(s.key || s.setting_key) === 'booking_enabled'
+          );
+          const bookingEnabled = ['true', '1', 'on', 'yes'].includes(
+            String(bookingSetting?.value ?? 'false').toLowerCase()
+          );
+
+          return (
+            <div className={`rounded-3xl bg-[#081026] border p-5 flex flex-wrap items-center justify-between gap-4 ${bookingEnabled ? 'border-amber-500/25' : 'border-rose-500/30'}`}>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="text-sm font-extrabold text-white">
+                    All Category Booking
+                  </div>
+                  <span className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold border ${bookingEnabled ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25' : 'bg-rose-500/10 text-rose-300 border-rose-500/25'}`}>
+                    {bookingEnabled ? 'BOOKING ON' : 'BOOKING OFF'}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-400 mt-1 max-w-2xl">
+                  {bookingEnabled
+                    ? 'New booking requests are currently enabled.'
+                    : 'New booking requests are paused across the entire website.'}
+                  {' '}Existing booking records and their statuses are not changed.
+                </p>
+                <p className="text-[11px] text-slate-500 mt-2">
+                  Hostel / PG · Tiffin / Mess · Cafe · Library · Bookstore
+                </p>
+              </div>
+
+              <button
+                type="button"
+                disabled={bookingToggleBusy || controlLoading}
+                onClick={async () => {
+                  const nextValue = bookingEnabled ? 'false' : 'true';
+                  const prompt = bookingEnabled
+                    ? 'Pause new bookings across all categories? Existing bookings will remain unchanged.'
+                    : 'Resume new bookings across all categories?';
+                  if (!window.confirm(prompt)) return;
+
+                  setBookingToggleBusy(true);
+                  try {
+                    await updateSetting('booking_enabled', nextValue);
+                  } catch {
+                    // updateSetting already displays the save error.
+                  } finally {
+                    setBookingToggleBusy(false);
+                  }
+                }}
+                className={`px-5 py-2.5 rounded-xl text-xs font-extrabold border transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${bookingEnabled
+                  ? 'bg-rose-500/10 text-rose-300 border-rose-500/30 hover:bg-rose-500/20'
+                  : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/20'}`}
+              >
+                {bookingToggleBusy ? 'Saving…' : bookingEnabled ? 'Pause All Bookings' : 'Resume All Bookings'}
+              </button>
+            </div>
+          );
+        })()}
+
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {controlLoading ? (
             <div className="p-8 text-slate-400 text-xs">
@@ -891,7 +951,7 @@ export const IntelligenceViews: React.FC<IntelligenceViewsProps> = ({
             </div>
           ) : (
             liveSettings
-              .filter((s) => String(s.key || s.setting_key) !== 'auto_listing_approval')
+              .filter((s) => !['auto_listing_approval', 'booking_enabled'].includes(String(s.key || s.setting_key)))
               .map((s) => (
               <div
                 key={s.key || s.setting_key}
