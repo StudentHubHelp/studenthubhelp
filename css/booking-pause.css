@@ -1,17 +1,35 @@
-/* Shared booking-paused notice used across all StudentHubHelp booking surfaces. */
+/* StudentHubHelp premium, colourful global booking-pause notice. */
 .booking-paused-notice {
-  display: flex;
+  --pause-green: #0f5138;
+  --pause-green-dark: #0b3d2b;
+  --pause-orange: #f5a623;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: start;
+  gap: 15px;
   flex: 1 0 100%;
   width: 100%;
-  align-items: flex-start;
-  gap: 14px;
-  margin-top: 14px;
-  padding: 16px;
-  border: 1px solid #d8e9dc;
-  border-radius: 16px;
-  background: linear-gradient(135deg, #f6fbf7 0%, #ffffff 100%);
+  margin-top: 16px;
+  padding: 0 17px 17px;
+  overflow: hidden;
+  border: 1px solid #d9e9df;
+  border-radius: 19px;
+  background: linear-gradient(145deg, #f4fbf6 0%, #ffffff 55%, #fffaf1 100%);
   color: #173d2c;
-  box-shadow: 0 8px 22px rgba(15, 60, 45, 0.055);
+  box-shadow: 0 12px 30px rgba(15, 60, 45, 0.085);
+}
+.booking-paused-notice::before {
+  content: "TEMPORARY NOTICE  •  ALL CATEGORIES";
+  grid-column: 1 / -1;
+  display: block;
+  margin: 0 -17px 1px;
+  padding: 11px 17px;
+  background: linear-gradient(105deg, #0f5138 0%, #176b48 72%, #21815a 100%);
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1.15px;
+  line-height: 1.4;
 }
 .booking-paused-notice[hidden],
 #bookBtn[hidden],
@@ -23,13 +41,16 @@
 .booking-paused-icon {
   display: grid;
   place-items: center;
-  flex: 0 0 42px;
-  width: 42px;
-  height: 42px;
-  border-radius: 13px;
-  background: #e8f4eb;
-  color: #0f3c2d;
-  font-size: 17px;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  margin-top: 3px;
+  border: 1px solid #f8dcae;
+  border-radius: 15px;
+  background: linear-gradient(145deg, #fff0d4, #ffe2ad);
+  color: #a95d08;
+  font-size: 19px;
+  box-shadow: 0 5px 13px rgba(194, 119, 22, 0.12);
 }
 .booking-paused-copy {
   min-width: 0;
@@ -37,50 +58,109 @@
 }
 .booking-paused-copy strong {
   display: block;
-  color: #0f3c2d;
-  font-size: 13px;
+  color: #104a33;
+  font-size: 15px;
   font-weight: 900;
   line-height: 1.4;
+  letter-spacing: -0.2px;
 }
 .booking-paused-copy p {
-  margin: 5px 0 9px;
-  color: #587064;
-  font-size: 11px;
-  line-height: 1.65;
+  margin: 6px 0 13px;
+  color: #5b7065;
+  font-size: 12px;
+  line-height: 1.7;
 }
 .booking-paused-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px 14px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 2px;
 }
 .booking-paused-links a {
-  color: #176b43;
-  font-size: 10px;
-  font-weight: 800;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 1px solid #f3d8ad;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #fff4df, #fffaf1);
+  color: #96530b;
+  font-size: 11px;
+  font-weight: 850;
+  line-height: 1.45;
+  text-decoration: none;
   overflow-wrap: anywhere;
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+}
+.booking-paused-links a:nth-child(2) {
+  border-color: #c9e1f0;
+  background: linear-gradient(135deg, #eaf5fc, #f5faff);
+  color: #21658a;
+}
+.booking-paused-links a:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 13px rgba(22, 72, 51, 0.09);
+}
+.booking-paused-copy::after {
+  content: "✓  Existing booking records remain safe.";
+  display: block;
+  margin-top: 12px;
+  padding: 9px 11px;
+  border: 1px solid #cfe8d7;
+  border-radius: 10px;
+  background: linear-gradient(100deg, #eaf7ee, #f5fbf6);
+  color: #287447;
+  font-size: 10px;
+  font-weight: 750;
+  line-height: 1.45;
 }
 @media (max-width: 520px) {
   .booking-paused-notice {
-    gap: 10px;
-    padding: 13px;
-    border-radius: 14px;
+    grid-template-columns: 39px minmax(0, 1fr);
+    gap: 11px;
+    margin-top: 13px;
+    padding: 0 12px 13px;
+    border-radius: 16px;
+  }
+  .booking-paused-notice::before {
+    margin-right: -12px;
+    margin-left: -12px;
+    padding: 10px 12px;
+    font-size: 8px;
   }
   .booking-paused-icon {
-    flex-basis: 36px;
-    width: 36px;
-    height: 36px;
-    border-radius: 11px;
-    font-size: 15px;
+    flex-basis: 39px;
+    width: 39px;
+    height: 39px;
+    border-radius: 12px;
+    font-size: 16px;
   }
   .booking-paused-copy strong {
-    font-size: 12px;
+    font-size: 13px;
   }
   .booking-paused-copy p {
-    font-size: 10px;
+    margin: 5px 0 10px;
+    font-size: 11px;
+    line-height: 1.6;
+  }
+  .booking-paused-links {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
   }
   .booking-paused-links a {
+    min-height: 38px;
+    padding: 8px 10px;
+    font-size: 10px;
+  }
+  .booking-paused-copy::after {
+    margin-top: 9px;
+    padding: 8px 9px;
     font-size: 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .booking-paused-links a {
+    transition: none;
   }
 }
