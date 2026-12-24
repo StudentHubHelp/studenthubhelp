@@ -717,8 +717,13 @@ async function processMessage(q,container){
     try{localStorage.removeItem(CHAT_CONTEXT_KEY);}catch(e){}
     return supportAnswer(q);
   }
-  const newBookingIntent = /\\b(book|booking|reserve|reservation|order|membership|join)\\b/.test(n)
-    && !/\\b(my booking|my bookings|meri booking|booking status|booking issue|cancel|cancellation|refund|existing booking)\\b/.test(n);
+  const explicitCategoryForBooking = categoryOf(q);
+  const bookingActionPhrase = /\\bbook(?:ing)?\\s+(?:a|an|the|my|this)?\\s*(?:hostel|pg|room|bed|seat|library|tiffin|mess|meal|table|cafe|bookstore|book)\\b/.test(n);
+  const newBookingIntent = /\\b(booking|reserve|reservation|order|membership|join)\\b/.test(n)
+    || bookingActionPhrase
+    || (!explicitCategoryForBooking && /\\bbook\\b/.test(n));
+  if(newBookingIntent && !/\\b(my booking|my bookings|meri booking|booking status|booking issue|order status|my order|existing order|cancel|cancellation|refund|existing booking)\\b/.test(n)
+    && await isBookingPaused()) return bookingPausedReply();
   if(newBookingIntent && await isBookingPaused()) return bookingPausedReply();
 
   const incomingCategory=categoryOf(q);
