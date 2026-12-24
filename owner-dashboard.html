@@ -1788,6 +1788,8 @@ body:not(.student-dashboard):has(#section-overview) button:focus-visible,body:no
 }
 
 </style>
+<link rel="stylesheet" href="/css/booking-pause.css">
+<script src="/js/booking-control.js" defer></script>
 
 </head>
 
@@ -1958,6 +1960,17 @@ body:not(.student-dashboard):has(#section-overview) button:focus-visible,body:no
 
   </div>
 
+  <div id="ownerOverviewBookingPaused" class="booking-paused-notice" role="status" aria-live="polite" hidden>
+  <div class="booking-paused-icon" aria-hidden="true"><i class="fa-solid fa-calendar-xmark"></i></div>
+  <div class="booking-paused-copy">
+    <strong>New booking requests are temporarily paused</strong>
+    <p>Students cannot submit new requests in any category right now. You can continue managing your existing booking records.</p>
+    <div class="booking-paused-links">
+      <a href="mailto:contact@studenthubhelp.in"><i class="fa-solid fa-envelope"></i>&nbsp; General enquiries</a>
+      <a href="mailto:support@studenthubhelp.in"><i class="fa-solid fa-headset"></i>&nbsp; Student support</a>
+    </div>
+  </div>
+</div>
   <div id="ownerQuickLinks" aria-label="Owner dashboard shortcuts">
     <button class="quick-filter" type="button" onclick="showSection('properties')"><i class="fa-solid fa-house"></i> Active Listings</button>
     <button class="quick-filter" type="button" onclick="showSection('properties')"><i class="fa-solid fa-bed"></i> Hostels & PGs</button>
@@ -2314,6 +2327,17 @@ body:not(.student-dashboard):has(#section-overview) button:focus-visible,body:no
 
 <section class="section" id="section-bookings">
 
+  <div id="ownerBookingsPaused" class="booking-paused-notice" role="status" aria-live="polite" hidden>
+  <div class="booking-paused-icon" aria-hidden="true"><i class="fa-solid fa-calendar-xmark"></i></div>
+  <div class="booking-paused-copy">
+    <strong>New booking requests are paused</strong>
+    <p>This is a temporary, site-wide pause. Existing booking history remains available; you can continue reviewing earlier pending requests.</p>
+    <div class="booking-paused-links">
+      <a href="mailto:contact@studenthubhelp.in"><i class="fa-solid fa-envelope"></i>&nbsp; General enquiries</a>
+      <a href="mailto:support@studenthubhelp.in"><i class="fa-solid fa-headset"></i>&nbsp; Student support</a>
+    </div>
+  </div>
+</div>
   <div class="card">
 
     <div class="card-head">
@@ -2881,6 +2905,15 @@ let verificationRequests = [];
 let galleryImages = [];
 
 let selectedProperty = null;
+
+async function refreshOwnerBookingPause(){
+  if(!window.SHBookingControl)return false;
+  const enabled=await window.SHBookingControl.readAvailability(db);
+  ["ownerOverviewBookingPaused","ownerBookingsPaused"].forEach(id=>{
+    const el=document.getElementById(id);if(el)el.hidden=enabled;
+  });
+  return enabled;
+}
 
 const propertyTables = [
   "hostels",
@@ -7062,6 +7095,8 @@ async function init(){
   ]);
 
   renderAvailability();
+  await refreshOwnerBookingPause();
+  window.setInterval(refreshOwnerBookingPause,30000);
 
   startRealtime();
 
