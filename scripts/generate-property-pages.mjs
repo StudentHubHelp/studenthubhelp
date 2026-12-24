@@ -202,34 +202,10 @@ function buildHtml({ type, slug, name, city, area, address, description, details
     bookstore: '/bookstore-finder.html'
   })[type] || '/property-index.html';
   const propertyName = String(name || 'Property Details').replace(/\s+/g, ' ').trim();
-  const titleLocation = [area, city].filter(Boolean).map(value => String(value).trim()).filter(Boolean).join(', ');
-  const makeTitle = (suffixParts) => {
-    const suffix = suffixParts.filter(Boolean).join(' | ');
-    const maxNameLength = 60 - suffix.length - 3;
-    if (maxNameLength < 8) return '';
-    let shortName = propertyName;
-    if (shortName.length > maxNameLength) {
-      const visibleLength = Math.max(1, maxNameLength - 1);
-      const candidate = shortName.slice(0, visibleLength).trimEnd();
-      const wordSafe = candidate.replace(/\s+\S*$/, '').trim();
-      shortName = `${wordSafe.length >= candidate.length * 0.65 ? wordSafe : candidate}…`;
-    }
-    return `${shortName} | ${suffix}`;
-  };
-  const titleSuffixCandidates = [
-    [titleLocation, categoryLabel, 'StudentHubHelp'],
-    [titleLocation, 'StudentHubHelp'],
-    [city, categoryLabel, 'StudentHubHelp'],
-    [city, 'StudentHubHelp'],
-    [categoryLabel, 'StudentHubHelp'],
-    ['StudentHubHelp']
-  ];
-  const fullNameTitle = titleSuffixCandidates.map(parts => {
-    const suffix = parts.filter(Boolean).join(' | ');
-    return propertyName.length + suffix.length + 3 <= 60 ? `${propertyName} | ${suffix}` : '';
-  }).find(Boolean);
-  const baseTitle = fullNameTitle || titleSuffixCandidates.map(makeTitle).find(Boolean) || 'StudentHubHelp';
-  const title = (function(value){const suffix=' | StudentHubHelp';let text=String(value||'').replace(/\s+/g,' ').trim();if(text.length<=60)return text;const core=text.replace(/\s*\|\s*StudentHubHelp$/i,'').trim();const room=60-suffix.length;const words=core.split(/\s+/);while(words.length&&words.join(' ').length>room)words.pop();return (words.join(' ')||core.slice(0,room).trim())+suffix})(/\b(best|top)\b/i.test(baseTitle)?baseTitle:('Best '+baseTitle));
+  const titleCity = String(city || '').replace(/\s+/g, ' ').trim();
+  const titleCategory = categoryLabel.replace(/\s+/g, ' ').trim();
+  const title = [propertyName, titleCategory + (titleCity ? ' in ' + titleCity : ''), 'StudentHubHelp']
+    .filter(Boolean).join(' | ');
 
   const locationText = [address, area, city].filter(Boolean).map(value => String(value).trim()).filter(Boolean).join(' · ');
   const sourceDescription = String(description || '').replace(/\s+/g, ' ').trim();
