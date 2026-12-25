@@ -22,6 +22,8 @@ create table if not exists public.email_subscriptions (
     or (status <> 'unsubscribed' and unsubscribed_at is null)
   )
 );
+alter table public.email_subscriptions add column if not exists token_expires_at timestamptz;
+
 create unique index if not exists email_subscriptions_email_uidx on public.email_subscriptions(email);
 create unique index if not exists email_subscriptions_token_hash_uidx on public.email_subscriptions(unsubscribe_token_hash) where unsubscribe_token_hash is not null;
 create index if not exists email_subscriptions_status_idx on public.email_subscriptions(status);
