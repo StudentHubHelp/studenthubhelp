@@ -99,16 +99,16 @@ GitHub source inspection and read-only Supabase metadata/SQL access were availab
 
 
 ### Lighthouse baseline from GitHub production — 2026-12-26
-These results are from the currently deployed site before this draft PR is merged; they are a baseline, not a score for the branch.
+These results are from the currently deployed site before this draft PR is merged; they are a baseline, not a score for the branch. Latest repeat run: GitHub Actions 51963249414 (artifact 17918221360). Lighthouse scores vary between runs, so treat them as a baseline range rather than a guaranteed fixed score.
 
 | Page | Device | Performance | Accessibility | SEO | LCP | CLS |
 |---|---:|---:|---:|---:|---:|---:|
-| Explore Listings | Mobile | 68 | 96 | 100 | 7.82 s | 0.051 |
-| Explore Listings | Desktop | 94 | 96 | 100 | 1.54 s | 0.035 |
-| Global Search | Mobile | 88 | 96 | 100 | 3.15 s | 0.000 |
-| Global Search | Desktop | 88 | 96 | 100 | 2.16 s | 0.059 |
-| Property Details | Mobile | 74 | 96 | 100 | 11.84 s | 0.000 |
-| Property Details | Desktop | 97 | 96 | 100 | 1.07 s | 0.052 |
+| Explore Listings | Mobile | 69 | 96 | 100 | 7.98 s | 0.051 |
+| Explore Listings | Desktop | 94 | 96 | 100 | 1.53 s | 0.035 |
+| Global Search | Mobile | 89 | 96 | 100 | 2.90 s | 0.084 |
+| Global Search | Desktop | 89 | 96 | 100 | 2.11 s | 0.052 |
+| Property Details | Mobile | 69 | 96 | 100 | 12.02 s | 0.084 |
+| Property Details | Desktop | 88 | 96 | 100 | 2.27 s | 0.052 |
 
 - Explore Listings and Global Search loaded the 1.77 MB original logo.png for a tiny logo/fallback. The branch now uses the already-generated logo-optimized.webp for the Explore header and Global Search missing-image fallback; favicon/social preview references remain on logo.png as requested.
 - Property Details LCP was the category fallback banner, not a real listing photo; the request was not discoverable in the initial HTML and had an 8.85 s load delay. The generator now preloads the category banner when a listing has no photo, and the property template marks the hero banner fetchpriority=high.
