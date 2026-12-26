@@ -49,9 +49,9 @@ GitHub source inspection and read-only Supabase metadata/SQL access were availab
 - Function caches each category in Upstash Redis for 120 seconds; Redis errors fall back to a fresh Supabase read.
 - Global Search and Explore Listings source updates are committed on this branch and call the function; both retain direct Supabase fallback paths.
 - Upstash database `studenthubhelp-cache` is active on the Free plan in `ap-south-1`. The Upstash connector PING/SET/GET/DEL smoke test returned PONG/OK/ok/1.
-- After the user re-saved the Upstash Primary REST Token in Supabase, a fresh authenticated Edge Function request returned HTTP 200 with 207 hostel rows and `cache.hostel = MISS` (cache populated from Supabase).
-- A second fresh request returned HTTP 200 with `cache.hostel = HIT`, 207 rows, and `ttlSeconds = 120`.
-- Direct Upstash verification confirmed `studenthubhelp:public-listings:v1:hostel` exists and the database `DBSIZE` is 1. Redis GET/SET authentication is now passing end-to-end; the Supabase fallback remains available for transient Redis errors.
+- After the user re-saved the Upstash Primary REST Token in Supabase, a fresh authenticated Hostel request returned HTTP 200 with 207 rows and `cache.hostel = MISS`, followed by `cache.hostel = HIT`.
+- A full `category=all` request returned HTTP 200 with counts matching the existing directory totals: 207 hostels, 96 tiffins, 163 libraries, 101 cafes, and 62 bookstores. The first all-category request returned MISS for the four uncached categories and HIT for Hostel; the immediate second request returned HIT for all five categories.
+- Direct Upstash verification confirmed all five keys (`studenthubhelp:public-listings:v1:{hostel,tiffin,library,cafe,bookstore}`) exist; `DBSIZE` is 5. Every category cache has a 120-second TTL. Redis GET/SET authentication is now passing end-to-end; the Supabase fallback remains available for transient Redis errors.
 - Existing Explore Listings display pagination remains 12 cards at a time. The Edge Function paginates upstream Supabase reads in 500-row ranges. A full server-side filtered page API is not yet implemented.
 - No confirmed N+1 pattern was found in the inspected property-detail/listing query paths; no database/RLS/index changes were made.
 
@@ -69,7 +69,7 @@ GitHub source inspection and read-only Supabase metadata/SQL access were availab
 
 ### Phase 5 — final verification
 - Supabase function deployment is ACTIVE and JWT verification is enabled.
-- Supabase endpoint GET tests returned HTTP 200 with 207 hostel rows; consecutive requests verified MISS then HIT; Upstash confirmed the cache key exists (DBSIZE 1).
+- Supabase endpoint GET tests returned HTTP 200; Hostel returned 207 rows and consecutive requests verified MISS then HIT. The all-category endpoint returned 207/96/163/101/62 rows and verified all five categories HIT on the second request; Upstash confirmed five cache keys (DBSIZE 5).
 - GitHub Actions `Performance optimization branch checks` completed successfully, and the existing `Nearby Search Tests` workflow also completed successfully for this PR head commit.
 - SQL read-only listing counts passed.
 - Extracted inline application scripts from Global Search (2) and Explore Listings (1) and compiled them with the JavaScript engine: no syntax errors.
