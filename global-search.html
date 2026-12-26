@@ -671,7 +671,7 @@ function renderResults(results){const mode=document.getElementById('shhSort')?.v
           const payload=await response.json();
           const rows=payload?.listings?.[key];
           if(!Array.isArray(rows))throw new Error("Invalid public listing cache response for "+key);
-          return rows.filter(r=>String(r.status??"").trim().toLowerCase()==="active").map(r=>({...r,__category:key,__categoryConfig:CATEGORIES[key]}));
+          return rows.filter(r=>String(r.status??'').trim().toLowerCase()==='active').map(r=>({...r,__category:key,__categoryConfig:CATEGORIES[key]}));
         }catch(error){
           cacheError=error;
           if(attempt<2)await new Promise(resolve=>setTimeout(resolve,150*(attempt+1)));
@@ -687,7 +687,7 @@ function renderResults(results){const mode=document.getElementById('shhSort')?.v
         if(page.length<SEARCH_PAGE_SIZE)break;
         from+=SEARCH_PAGE_SIZE;
       }
-      return rows.filter(r=>String(r.status??"").trim().toLowerCase()==="active").map(r=>({...r,__category:key,__categoryConfig:CATEGORIES[key]}));
+      return rows.filter(r=>String(r.status??'').trim().toLowerCase()==='active').map(r=>({...r,__category:key,__categoryConfig:CATEGORIES[key]}));
     }
     function loadCategory(key){
       const cached=categoryCache.get(key),now=Date.now();
