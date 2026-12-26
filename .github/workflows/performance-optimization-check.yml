@@ -1,0 +1,77 @@
+name: Performance optimization branch checks
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "global-search.html"
+      - "explore-listings.html"
+      - "assets/css/site-header.css"
+      - "supabase/functions/public-listings-cache/**"
+      - ".github/workflows/performance-optimization-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Extract and syntax-check inline application scripts
+        shell: bash
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.current = None
+                  self.parts = []
+                  self.items = []
+              def handle_starttag(self, tag, attrs):
+                  if tag == "script":
+                      attrs = dict(attrs)
+                      if "src" not in attrs and attrs.get("type", "").lower() != "application/ld+json":
+                          self.current = []
+              def handle_data(self, data):
+                  if self.current is not None:
+                      self.current.append(data)
+              def handle_endtag(self, tag):
+                  if tag == "script" and self.current is not None:
+                      self.items.append("".join(self.current))
+                      self.current = None
+
+          for name in ("global-search.html", "explore-listings.html"):
+              parser = Scripts()
+              parser.feed(Path(name).read_text(encoding="utf-8"))
+              for index, source in enumerate(parser.items):
+                  if source.strip():
+                      Path(f"/tmp/{Path(name).stem}-{index}.js").write_text(source, encoding="utf-8")
+          PY
+          for file in /tmp/global-search-*.js /tmp/explore-listings-*.js; do
+            [ -f "$file" ] && node --check "$file"
+          done
+      - name: Check Edge Function TypeScript source for syntax
+        run: |
+          npx --yes esbuild supabase/functions/public-listings-cache/index.ts --bundle --platform=browser --external:jsr:* --outfile=/tmp/public-listings-cache.js
+      - name: Check no Upstash credential values are committed
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          files = [Path("global-search.html"), Path("explore-listings.html"), Path("assets/css/site-header.css"), Path("supabase/functions/public-listings-cache/index.ts")]
+          text = "\n".join(p.read_text(encoding="utf-8") for p in files)
+          patterns = [r"https://[a-z0-9-]+\.upstash\.io", r"(?i)bearer\s+[A-Za-z0-9_-]{40,}"]
+          for pattern in patterns:
+              if re.search(pattern, text):
+                  raise SystemExit("Possible secret credential detected in tracked source.")
+          print("No Upstash endpoint or bearer token values found in tracked application files.")
+          PY
