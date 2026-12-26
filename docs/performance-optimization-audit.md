@@ -71,6 +71,8 @@ GitHub source inspection and read-only Supabase metadata/SQL access were availab
 - Supabase function deployment is ACTIVE and JWT verification is enabled.
 - Supabase endpoint GET test returned HTTP 200 with 207 rows; Redis integration test failed with HTTP 401 and is a blocker.
 - SQL read-only listing counts passed.
+- Extracted inline application scripts from Global Search (2) and Explore Listings (1) and compiled them with the JavaScript engine: no syntax errors.
+- Confirmed the Edge Function source contains no committed Upstash endpoint/token values and does not use the Supabase service-role key.
 - GitHub Pages production deployment, full browser search flows, Lighthouse before/after comparison, mobile/tablet viewport sweep, image network checks, and response compression headers are not yet verified.
 - GitHub Pages does not provide a repository-level switch for custom response headers; do not claim Brotli is enabled until the production response headers are checked. See GitHub Pages MIME/header limitations in the official documentation.
 - No claim of all 13 items complete or production rollout is made until these checks pass.
