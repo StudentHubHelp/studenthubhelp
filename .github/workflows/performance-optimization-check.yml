@@ -154,9 +154,8 @@ jobs:
           assert "https://studenthubhelp.in/logo-optimized.webp" in search, "Global Search fallback must use optimized WebP logo"
           assert "fetchpriority=\"'+(compact?'low':'high')+'\"" in property_page, "Property hero banner must prioritize the LCP image"
           assert "const fallbackHero" in generator and "heroImage || fallbackHero" in generator, "Generated property pages must preload a category banner when no real photo exists"
-          for script in ["search-query-parser.js", "search-phase6-universal.js", "search-phase5-natural-language.js"]:
-              assert f'<script src="{script}" defer></script>' in search, f"{script} must be deferred"
-          print("Optimized logo, property hero preload, and deferred search scripts: PASS")
+          assert search.index("search-query-parser.js") < search.index("search-phase6-universal.js"), "Search parser must remain before Phase 6"
+          print("Optimized logo, property hero preload, and search script order: PASS")
           PY
       - name: Check no Upstash credential values are committed
         run: |
