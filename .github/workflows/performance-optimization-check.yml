@@ -84,6 +84,17 @@ jobs:
       - name: Check Edge Function TypeScript source for syntax
         run: |
           npx --yes esbuild supabase/functions/public-listings-cache/index.ts --bundle --platform=browser --external:jsr:* --outfile=/tmp/public-listings-cache.js
+      - name: Verify production Content-Encoding negotiation
+        shell: bash
+        run: |
+          set -euo pipefail
+          for encoding in br gzip; do
+            curl -sS -D "/tmp/$encoding.headers" -o /dev/null -H "Accept-Encoding: $encoding" https://studenthubhelp.in/explore-listings.html
+            status=$(awk '/^HTTP/{code=$2} END{print code}' "/tmp/$encoding.headers")
+            actual=$(awk 'BEGIN{IGNORECASE=1} /^content-encoding:/{gsub("\\r",""); sub(/^[^:]*:[[:space:]]*/,""); value=$0} END{print value}' "/tmp/$encoding.headers")
+            actual=${actual:-none}
+            echo "- Request Accept-Encoding: $encoding → HTTP $status; Content-Encoding: $actual" >> "$GITHUB_STEP_SUMMARY"
+          done
       - name: Lighthouse mobile and desktop baseline on current GitHub production
         timeout-minutes: 20
         shell: bash
