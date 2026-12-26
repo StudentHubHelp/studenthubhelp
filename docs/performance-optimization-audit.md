@@ -52,14 +52,14 @@ GitHub source inspection and read-only Supabase metadata/SQL access were availab
 - After the user re-saved the Upstash Primary REST Token in Supabase, a fresh authenticated Hostel request returned HTTP 200 with 207 rows and `cache.hostel = MISS`, followed by `cache.hostel = HIT`.
 - A full `category=all` request returned HTTP 200 with counts matching the existing directory totals: 207 hostels, 96 tiffins, 163 libraries, 101 cafes, and 62 bookstores. The first all-category request returned MISS for the four uncached categories and HIT for Hostel; the immediate second request returned HIT for all five categories.
 - Direct Upstash verification confirmed all five keys (`studenthubhelp:public-listings:v1:{hostel,tiffin,library,cafe,bookstore}`) exist; `DBSIZE` is 5. Every category cache has a 120-second TTL. Redis GET/SET authentication is now passing end-to-end; the Supabase fallback remains available for transient Redis errors.
-- Existing Explore Listings display pagination remains 12 cards at a time. The Edge Function paginates upstream Supabase reads in 500-row ranges. A full server-side filtered page API is not yet implemented.
+- Explore Listings keeps its 12-card progressive display. The cached Edge Function now also exposes optional API pagination (`page` and `page_size`, maximum 500) per category, including total/totalPages/hasMore metadata. Default requests remain backward-compatible and return all rows. The Edge Function still fetches Supabase in 500-row ranges before caching.
 - No confirmed N+1 pattern was found in the inspected property-detail/listing query paths; no database/RLS/index changes were made.
 
 ### Phase 3 — frontend performance
 - Existing debounce behavior retained: homepage suggestions 180 ms and Explore Listings filters 120 ms; Global Search's stale-request guard/cache retained.
 - Existing lazy loading and async decoding retained on cards; the two target listing pages already had lazy-loaded card images.
 - Existing WebP optimizer remains homepage-specific; a site-wide conversion of arbitrary owner-supplied/external listing photos is not implemented.
-- Existing fixed media containers and aspect-ratio rules reduce shifts on the target listing cards; a full generated-property-page CLS sweep remains pending.
+- Added an accessible property-detail skeleton that mirrors the eventual hero, gallery, content columns, and sidebar while the listing record loads; this reuses the previously unused skeleton CSS and reserves the page structure. Dynamic property/gallery/similar images now include intrinsic width/height attributes; property gallery images retain eager-first/lazy-rest loading and async decoding. A site-wide generated-page CLS sweep remains pending.
 
 ### Phase 4 — UI/UX
 - Added card skeletons to Global Search and Explore Listings with `prefers-reduced-motion` support.
@@ -74,6 +74,16 @@ GitHub source inspection and read-only Supabase metadata/SQL access were availab
 - SQL read-only listing counts passed.
 - Extracted inline application scripts from Global Search (2) and Explore Listings (1) and compiled them with the JavaScript engine: no syntax errors.
 - Confirmed the Edge Function source contains no committed Upstash endpoint/token values and does not use the Supabase service-role key.
-- GitHub Pages production deployment, full browser search flows, Lighthouse before/after comparison, mobile/tablet viewport sweep, image network checks, and response compression headers are not yet verified.
+- The performance-check GitHub Actions run for head `ffd29c51559307d86ec9a1b9314147149881d79a` passed: inline scripts from Global Search, Explore Listings, and Property Details syntax-checked; Edge Function bundled successfully; secret-pattern scan passed. Nearby Search Tests also passed on the same head.
+- Optional API pagination test: authenticated request `category=hostel&page=1&page_size=25` returned HTTP 200, 25 rows, total 207, page 1 of 9, `hasMore=true`; page 9 returned HTTP 200, 7 rows, total 207, `hasMore=false`, cache HIT. One deliberately malformed auth test returned 401 and was not counted as a pagination result.
+- GitHub Pages production deployment, full browser search flows, Lighthouse before/after comparison, mobile/tablet viewport sweep, site-wide WebP conversion, image network checks, and response compression headers are not yet verified.
 - GitHub Pages does not provide a repository-level switch for custom response headers; do not claim Brotli is enabled until the production response headers are checked. See GitHub Pages MIME/header limitations in the official documentation.
 - No claim of all 13 items complete or production rollout is made until these checks pass.
+
+
+### Follow-up work completed on 2026-12-26
+- Property Details now starts with a page-shaped accessible skeleton instead of a small one-line loader, reducing the expected jump between initial and hydrated layouts.
+- Added width/height hints to property gallery and similar-listing photos; category placeholder banners lazy-load when used in compact similar cards.
+- Cached listings API supports optional page-based slicing while preserving existing default response compatibility. API page-boundary tests passed against the deployed Supabase function (page 1: 25/207; page 9: 7/207).
+- Re-ran GitHub Actions after including Property Details in the script checks: Performance optimization branch checks = success; Nearby Search Tests = success.
+- Remaining Phase 3–5 work includes actual WebP conversion/serving for supported image sources, browser-based interaction and viewport validation, Lighthouse runs on the final deployed build, and verified production Content-Encoding headers. Do not mark all phases complete until these checks are resolved.
