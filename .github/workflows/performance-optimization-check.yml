@@ -68,6 +68,13 @@ jobs:
         working-directory: admin
         run: |
           npm install
+          cat > index.html <<'EOF'
+          <!doctype html>
+          <html lang="en">
+            <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Admin build validation</title></head>
+            <body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body>
+          </html>
+          EOF
           npm run build
       - name: Check Edge Function TypeScript source for syntax
         run: |
