@@ -457,6 +457,16 @@ body>.navbar .nav-links a.nav-add{background:transparent!important;color:#e4eee7
 </style>
 
 <link rel="stylesheet" href="/assets/css/site-header.css">
+<style id="shh-performance-skeletons">
+.shh-skeleton-card{overflow:hidden;border:1px solid #e6ebe7;border-radius:18px;background:#fff;box-shadow:0 8px 24px rgba(15,60,45,.06)}
+.shh-skeleton-media{height:178px;background:linear-gradient(90deg,#edf1ee 25%,#f7f9f7 37%,#edf1ee 63%);background-size:400% 100%;animation:shhSkeletonPulse 1.35s ease-in-out infinite}
+.shh-skeleton-body{padding:15px;display:grid;gap:11px}
+.shh-skeleton-line{height:11px;border-radius:99px;background:linear-gradient(90deg,#edf1ee 25%,#f7f9f7 37%,#edf1ee 63%);background-size:400% 100%;animation:shhSkeletonPulse 1.35s ease-in-out infinite}
+.shh-skeleton-line.title{height:15px;width:72%}.shh-skeleton-line.short{width:44%}.shh-skeleton-line.medium{width:82%}
+@keyframes shhSkeletonPulse{0%{background-position:100% 50%}100%{background-position:0 50%}}
+@media(max-width:767px){.shh-skeleton-media{height:200px}}
+@media(prefers-reduced-motion:reduce){.shh-skeleton-media,.shh-skeleton-line{animation:none;background:#edf1ee}}
+</style>
 </head>
 <body>
   <a class="shh-skip-link" href="#resultsTitle">Skip to search results</a>
@@ -724,8 +734,11 @@ function suggestions(q,data){
 }
 async function showSuggestions(q){if(!q.trim()){hideSuggestions();return}const data=await loadAll();if(input.value.trim()!==q.trim())return;const b=getSuggestBox(),arr=suggestions(q,data);if(!arr.length){hideSuggestions();return}suggestItems=arr;suggestIndex=-1;b.innerHTML=arr.map((x,i)=>'<button class="shh-ultra-item" type="button" data-i="'+i+'"><span class="shh-ultra-icon">'+esc(x.icon)+'</span><span class="shh-ultra-main"><span class="shh-ultra-title">'+highlightSuggestion(x.title,q)+'</span><span class="shh-ultra-sub">'+esc(x.sub)+'</span></span><span class="shh-ultra-kind">'+esc(x.kind)+'</span></button>').join('');b.hidden=false;positionMobileSuggestions();input.setAttribute('aria-expanded','true');b.querySelectorAll('.shh-ultra-item').forEach((btn,i)=>{btn.id='shhSearchOption'+i;btn.setAttribute('role','option');btn.setAttribute('aria-selected','false');btn.addEventListener('click',()=>{const x=suggestItems[Number(btn.dataset.i)];input.value=x.q;const areaInput=document.getElementById('cityAreaInput');if(areaInput)areaInput.value=x.context?.explicitLocation||'';hideSuggestions();performSearch(x.context||x.q)})})}
     function showLoading(show){
-    if(loading) loading.style.display=show?'block':'none';
-    if(show && grid) grid.innerHTML='';
+    if(loading) loading.style.display='none';
+    if(grid){
+      grid.setAttribute('aria-busy',show?'true':'false');
+      if(show)grid.innerHTML=Array.from({length:8},()=>'<div class="shh-skeleton-card" aria-hidden="true"><div class="shh-skeleton-media"></div><div class="shh-skeleton-body"><div class="shh-skeleton-line title"></div><div class="shh-skeleton-line medium"></div><div class="shh-skeleton-line short"></div></div></div>').join('');
+    }
   }
 
   function showEmpty(show){
