@@ -58,13 +58,13 @@ GitHub source inspection and read-only Supabase metadata/SQL access were availab
 ### Phase 3 — frontend performance
 - Existing debounce behavior retained: homepage suggestions 180 ms and Explore Listings filters 120 ms; Global Search's stale-request guard/cache retained.
 - Existing lazy loading and async decoding retained on cards; the two target listing pages already had lazy-loaded card images.
-- Existing WebP optimizer remains homepage-specific; a site-wide conversion of arbitrary owner-supplied/external listing photos is not implemented.
+- New listing-photo uploads are converted/resized to WebP before storage from Add Listing, Owner Dashboard gallery, Admin Media & Gallery, and Advanced Property Modal (JPEG/PNG/WebP inputs; unsupported image formats are preserved). Existing stored photos and third-party/external URLs are not bulk-rewritten or converted; their original files remain intact.
 - Added an accessible property-detail skeleton that mirrors the eventual hero, gallery, content columns, and sidebar while the listing record loads; this reuses the previously unused skeleton CSS and reserves the page structure. Dynamic property/gallery/similar images now include intrinsic width/height attributes; property gallery images retain eager-first/lazy-rest loading and async decoding. A site-wide generated-page CLS sweep remains pending.
 
 ### Phase 4 — UI/UX
 - Added card skeletons to Global Search and Explore Listings with `prefers-reduced-motion` support.
 - Added shared cross-document View Transition CSS with reduced-motion fallback.
-- Search/filter interactions already update local UI immediately; no optimistic write behavior was added to read-only listing operations. Mutation-specific optimistic UI needs separate safe rollback coverage.
+- Search and filter results update immediately in local UI without waiting for network calls. No speculative optimistic write was added to listing reads; server-backed upload flows continue to confirm Storage/DB success before treating an image as published.
 - Existing responsive breakpoints and empty/error states retained; full device/browser review remains pending.
 
 ### Phase 5 — final verification
@@ -76,7 +76,8 @@ GitHub source inspection and read-only Supabase metadata/SQL access were availab
 - Confirmed the Edge Function source contains no committed Upstash endpoint/token values and does not use the Supabase service-role key.
 - The performance-check GitHub Actions run for head `ffd29c51559307d86ec9a1b9314147149881d79a` passed: inline scripts from Global Search, Explore Listings, and Property Details syntax-checked; Edge Function bundled successfully; secret-pattern scan passed. Nearby Search Tests also passed on the same head.
 - Optional API pagination test: authenticated request `category=hostel&page=1&page_size=25` returned HTTP 200, 25 rows, total 207, page 1 of 9, `hasMore=true`; page 9 returned HTTP 200, 7 rows, total 207, `hasMore=false`, cache HIT. One deliberately malformed auth test returned 401 and was not counted as a pagination result.
-- GitHub Pages production deployment, full browser search flows, Lighthouse before/after comparison, mobile/tablet viewport sweep, site-wide WebP conversion, image network checks, and response compression headers are not yet verified.
+- Browser-based live search/property flows, Lighthouse before/after comparison on the final branch build, mobile/tablet viewport sweep, and image network checks are still pending. New uploads now convert to WebP in the main Add Listing, Owner Dashboard, and Admin upload paths; old/external image URLs are not bulk-converted.
+- A read-only HTTP request to the live GitHub-hosted homepage advertising `Accept-Encoding: br` returned HTTP 200 with `Server: GitHub.com` and no `Content-Encoding` response header. Brotli is therefore not currently verified/enabled on the active host. Keep GitHub as the deployment target; do not move hosting just to force this setting. GitHub Pages documentation describes static publishing and MIME types but no repository-level Brotli switch. See https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site.
 - GitHub Pages does not provide a repository-level switch for custom response headers; do not claim Brotli is enabled until the production response headers are checked. See GitHub Pages MIME/header limitations in the official documentation.
 - No claim of all 13 items complete or production rollout is made until these checks pass.
 
@@ -87,3 +88,9 @@ GitHub source inspection and read-only Supabase metadata/SQL access were availab
 - Cached listings API supports optional page-based slicing while preserving existing default response compatibility. API page-boundary tests passed against the deployed Supabase function (page 1: 25/207; page 9: 7/207).
 - Re-ran GitHub Actions after including Property Details in the script checks: Performance optimization branch checks = success; Nearby Search Tests = success.
 - Remaining Phase 3–5 work includes actual WebP conversion/serving for supported image sources, browser-based interaction and viewport validation, Lighthouse runs on the final deployed build, and verified production Content-Encoding headers. Do not mark all phases complete until these checks are resolved.
+
+
+### WebP upload coverage and final checks — 2026-12-26
+- Existing Add Listing already resized/compressed listing photos to WebP. Added the same client-side WebP conversion (max 1800 px longest edge, quality 0.82) to Owner Dashboard gallery, Admin Media & Gallery, and Advanced Property Modal uploads. JPEG/PNG/WebP are converted; formats such as GIF/SVG are retained rather than flattened. Existing stored images are not rewritten.
+- Added these upload paths to the performance CI. GitHub Actions run 51961823715 passed all steps: HTML inline script syntax checks, admin Vite production build, Edge Function bundle check, and Upstash credential-pattern scan. Nearby Search Tests run 51961823625 also passed.
+- Production Brotli check: GET https://studenthubhelp.in/index.html with Accept-Encoding: br returned HTTP 200, Server: GitHub.com, and no Content-Encoding header. Brotli remains an explicit hosting limitation under the current GitHub-hosted deployment; no hosting migration or Cloudflare deployment was made.
