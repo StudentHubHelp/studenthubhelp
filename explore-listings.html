@@ -297,6 +297,16 @@
 </style>
 <style>.seo-faq{margin-top:14px;border:1px solid var(--shh-brand-line);border-radius:16px;background:#fff;padding:14px 18px}.seo-faq details{padding:12px 0;border-bottom:1px solid var(--shh-brand-line)}.seo-faq details:last-child{border-bottom:0}.seo-faq summary{font-weight:800;cursor:pointer;color:var(--shh-brand-primary-deep)}.seo-faq p{color:var(--shh-brand-muted);line-height:1.7}</style>
 
+<style id="shh-performance-skeletons">
+.shh-skeleton-card{overflow:hidden;border:1px solid #e6ebe7;border-radius:18px;background:#fff;box-shadow:0 8px 24px rgba(15,60,45,.06)}
+.shh-skeleton-media{height:190px;background:linear-gradient(90deg,#edf1ee 25%,#f7f9f7 37%,#edf1ee 63%);background-size:400% 100%;animation:shhSkeletonPulse 1.35s ease-in-out infinite}
+.shh-skeleton-body{padding:15px;display:grid;gap:11px}
+.shh-skeleton-line{height:11px;border-radius:99px;background:linear-gradient(90deg,#edf1ee 25%,#f7f9f7 37%,#edf1ee 63%);background-size:400% 100%;animation:shhSkeletonPulse 1.35s ease-in-out infinite}
+.shh-skeleton-line.title{height:15px;width:72%}.shh-skeleton-line.short{width:44%}.shh-skeleton-line.medium{width:82%}
+@keyframes shhSkeletonPulse{0%{background-position:100% 50%}100%{background-position:0 50%}}
+@media(max-width:767px){.shh-skeleton-media{height:200px}}
+@media(prefers-reduced-motion:reduce){.shh-skeleton-media,.shh-skeleton-line{animation:none;background:#edf1ee}}
+</style>
 </head>
 <body>
   <header class="site-header">
@@ -513,7 +523,8 @@
       async function loadListings() {
         if (state.loading) return;
         state.loading = true;
-        $('listingGrid').innerHTML = '<div class="loading-state"><i class="fa-solid fa-circle-notch fa-spin"></i><strong>Loading real listings…</strong><p>Fetching active public listings from Supabase.</p></div>';
+        $('listingGrid').setAttribute('aria-busy', 'true');
+        $('listingGrid').innerHTML = Array.from({length:8}, () => '<div class="shh-skeleton-card" aria-hidden="true"><div class="shh-skeleton-media"></div><div class="shh-skeleton-body"><div class="shh-skeleton-line title"></div><div class="shh-skeleton-line medium"></div><div class="shh-skeleton-line short"></div></div></div>').join('');
         $('loadMore').disabled = true;
         try {
           let results;
@@ -574,6 +585,7 @@
           $('loadWrap').hidden = true;
           $('retryLoad').addEventListener('click', loadListings);
         } finally {
+          $('listingGrid').setAttribute('aria-busy', 'false');
           state.loading = false;
           $('loadMore').disabled = false;
         }
