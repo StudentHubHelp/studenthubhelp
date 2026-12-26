@@ -3,6 +3,31 @@ import { PropertyItem, PropertyType } from '../types';
 import { PROPERTY_TABLE_COLUMNS, propertyConfig, supabase } from '../lib/supabase';
 import { AlertCircle, Building2, Save, Trash2, X } from 'lucide-react';
 
+async function optimizePropertyUpload(file: File): Promise<{ body: Blob; extension: string; contentType?: string }> {
+  const extension = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    return { body: file, extension, contentType: file.type || undefined };
+  }
+  const bitmap = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext('2d', { alpha: true });
+    if (!context) throw new Error('Image compression is unavailable in this browser.');
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const webp = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((result) => result ? resolve(result) : reject(new Error('WebP conversion failed.')), 'image/webp', 0.82);
+    });
+    return { body: webp, extension: 'webp', contentType: 'image/webp' };
+  } finally {
+    bitmap.close();
+  }
+}
+
 interface AdvancedPropertyModalProps {
   property: PropertyItem | null;
   initialType: PropertyType;
@@ -219,12 +244,12 @@ export const AdvancedPropertyModal: React.FC<AdvancedPropertyModalProps> = ({ pr
       const ownerId = String((property as any)?.owner_id || auth.user.id);
       const uploadedUrls: string[] = [];
       for (const file of validFiles) {
-        const ext = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
-        const safeName = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}.${ext}`;
+        const optimized = await optimizePropertyUpload(file);
+        const safeName = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}.${optimized.extension}`;
         const path = `${auth.user.id}/admin/${selectedType}/${propertyId}/${safeName}`;
-        const { error: storageError } = await supabase.storage.from('property-images').upload(path, file, {
+        const { error: storageError } = await supabase.storage.from('property-images').upload(path, optimized.body, {
           upsert: false,
-          contentType: file.type || undefined,
+          contentType: optimized.contentType,
         });
         if (storageError) throw storageError;
         uploadedPaths.push(path);
