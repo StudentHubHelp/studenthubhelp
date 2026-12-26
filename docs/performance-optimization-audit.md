@@ -49,9 +49,9 @@ GitHub source inspection and read-only Supabase metadata/SQL access were availab
 - Function caches each category in Upstash Redis for 120 seconds; Redis errors fall back to a fresh Supabase read.
 - Global Search and Explore Listings source updates are committed on this branch and call the function; both retain direct Supabase fallback paths.
 - Upstash database `studenthubhelp-cache` is active on the Free plan in `ap-south-1`. The Upstash connector PING/SET/GET/DEL smoke test returned PONG/OK/ok/1.
-- The deployed Edge Function returned HTTP 200 and 207 active hostel rows through its Supabase fallback, confirming the endpoint and RLS-safe read path.
-- Edge Function logs then exposed `Redis HTTP 401` on both GET and SET. The URL/token stored in Supabase do not currently authenticate against this Upstash database (likely mismatched/copied token). Redis caching is therefore **not yet passing end-to-end**. Supabase fallback prevents listing outages, but the user must re-copy the REST URL and primary REST token from this exact database and replace the two Supabase secrets. Supabase applies updated secrets without a function redeploy.
-- A second endpoint request still reported `MISS`; a direct Upstash GET confirmed the expected cache key was absent. Do not claim cache-hit behavior until the secret is corrected and a repeat request returns `HIT`.
+- After the user re-saved the Upstash Primary REST Token in Supabase, a fresh authenticated Edge Function request returned HTTP 200 with 207 hostel rows and `cache.hostel = MISS` (cache populated from Supabase).
+- A second fresh request returned HTTP 200 with `cache.hostel = HIT`, 207 rows, and `ttlSeconds = 120`.
+- Direct Upstash verification confirmed `studenthubhelp:public-listings:v1:hostel` exists and the database `DBSIZE` is 1. Redis GET/SET authentication is now passing end-to-end; the Supabase fallback remains available for transient Redis errors.
 - Existing Explore Listings display pagination remains 12 cards at a time. The Edge Function paginates upstream Supabase reads in 500-row ranges. A full server-side filtered page API is not yet implemented.
 - No confirmed N+1 pattern was found in the inspected property-detail/listing query paths; no database/RLS/index changes were made.
 
@@ -69,7 +69,8 @@ GitHub source inspection and read-only Supabase metadata/SQL access were availab
 
 ### Phase 5 — final verification
 - Supabase function deployment is ACTIVE and JWT verification is enabled.
-- Supabase endpoint GET test returned HTTP 200 with 207 rows; Redis integration test failed with HTTP 401 and is a blocker.
+- Supabase endpoint GET tests returned HTTP 200 with 207 hostel rows; consecutive requests verified MISS then HIT; Upstash confirmed the cache key exists (DBSIZE 1).
+- GitHub Actions `Performance optimization branch checks` completed successfully, and the existing `Nearby Search Tests` workflow also completed successfully for this PR head commit.
 - SQL read-only listing counts passed.
 - Extracted inline application scripts from Global Search (2) and Explore Listings (1) and compiled them with the JavaScript engine: no syntax errors.
 - Confirmed the Edge Function source contains no committed Upstash endpoint/token values and does not use the Supabase service-role key.
