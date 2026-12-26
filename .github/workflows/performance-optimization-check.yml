@@ -6,6 +6,10 @@ on:
       - "global-search.html"
       - "explore-listings.html"
       - "property-details.html"
+      - "owner-dashboard.html"
+      - "admin/src/components/PlatformControlViews.tsx"
+      - "admin/src/components/AdvancedPropertyModal.tsx"
+      - "admin/package.json"
       - "assets/css/site-header.css"
       - "supabase/functions/public-listings-cache/**"
       - ".github/workflows/performance-optimization-check.yml"
@@ -50,16 +54,21 @@ jobs:
                       self.items.append("".join(self.current))
                       self.current = None
 
-          for name in ("global-search.html", "explore-listings.html", "property-details.html"):
+          for name in ("global-search.html", "explore-listings.html", "property-details.html", "owner-dashboard.html"):
               parser = Scripts()
               parser.feed(Path(name).read_text(encoding="utf-8"))
               for index, source in enumerate(parser.items):
                   if source.strip():
                       Path(f"/tmp/{Path(name).stem}-{index}.js").write_text(source, encoding="utf-8")
           PY
-          for file in /tmp/global-search-*.js /tmp/explore-listings-*.js /tmp/property-details-*.js; do
+          for file in /tmp/global-search-*.js /tmp/explore-listings-*.js /tmp/property-details-*.js /tmp/owner-dashboard-*.js; do
             [ -f "$file" ] && node --check "$file"
           done
+      - name: Build admin dashboard upload flows
+        working-directory: admin
+        run: |
+          npm install
+          npm run build
       - name: Check Edge Function TypeScript source for syntax
         run: |
           npx --yes esbuild supabase/functions/public-listings-cache/index.ts --bundle --platform=browser --external:jsr:* --outfile=/tmp/public-listings-cache.js
@@ -68,7 +77,7 @@ jobs:
           python - <<'PY'
           from pathlib import Path
           import re
-          files = [Path("global-search.html"), Path("explore-listings.html"), Path("property-details.html"), Path("assets/css/site-header.css"), Path("supabase/functions/public-listings-cache/index.ts")]
+          files = [Path("global-search.html"), Path("explore-listings.html"), Path("property-details.html"), Path("owner-dashboard.html"), Path("admin/src/components/PlatformControlViews.tsx"), Path("admin/src/components/AdvancedPropertyModal.tsx"), Path("assets/css/site-header.css"), Path("supabase/functions/public-listings-cache/index.ts")]
           text = "\n".join(p.read_text(encoding="utf-8") for p in files)
           patterns = [r"https://[a-z0-9-]+\.upstash\.io", r"(?i)bearer\s+[A-Za-z0-9_-]{40,}"]
           for pattern in patterns:
