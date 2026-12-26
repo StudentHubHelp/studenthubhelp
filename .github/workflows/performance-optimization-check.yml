@@ -117,6 +117,12 @@ jobs:
               --screenEmulation.deviceScaleFactor=1.75 --throttling-method=simulate \
               --output=json --output-path="lighthouse-results/$slug-mobile.json"
             npx --yes lighthouse@12 "https://studenthubhelp.in/$page" \
+              --chrome-flags="--headless --no-sandbox" \
+              --form-factor=mobile --screenEmulation.mobile=true \
+              --screenEmulation.width=768 --screenEmulation.height=1024 \
+              --screenEmulation.deviceScaleFactor=1 --throttling-method=simulate \
+              --output=json --output-path="lighthouse-results/$slug-tablet.json"
+            npx --yes lighthouse@12 "https://studenthubhelp.in/$page" \
               --chrome-flags="--headless --no-sandbox" --preset=desktop \
               --output=json --output-path="lighthouse-results/$slug-desktop.json"
           done
@@ -130,7 +136,7 @@ jobs:
             const audits = report.audits || {};
             const score = id => report.categories?.[id]?.score == null ? 'n/a' : Math.round(report.categories[id].score * 100);
             const ms = id => audits[id]?.numericValue == null ? 'n/a' : Math.round(audits[id].numericValue);
-            rows.push({page:file.replace(/-(mobile|desktop)\.json$/,''),device:file.match(/-(mobile|desktop)\.json$/)?.[1],performance:score('performance'),accessibility:score('accessibility'),seo:score('seo'),fcp:ms('first-contentful-paint'),lcp:ms('largest-contentful-paint'),tbt:ms('total-blocking-time'),cls:audits['cumulative-layout-shift']?.numericValue?.toFixed(3) ?? 'n/a'});
+            rows.push({page:file.replace(/-(mobile|tablet|desktop)\.json$/,''),device:file.match(/-(mobile|tablet|desktop)\.json$/)?.[1],performance:score('performance'),accessibility:score('accessibility'),seo:score('seo'),fcp:ms('first-contentful-paint'),lcp:ms('largest-contentful-paint'),tbt:ms('total-blocking-time'),cls:audits['cumulative-layout-shift']?.numericValue?.toFixed(3) ?? 'n/a'});
           }
           const headers = ['page','device','performance','accessibility','seo','fcp','lcp','tbt','cls'];
           const table = ['| '+headers.join(' | ')+' |','| '+headers.map(()=>'---').join(' | ')+' |',...rows.map(r=>'| '+headers.map(h=>r[h]).join(' | ')+' |')].join('\n');
