@@ -6,7 +6,7 @@ Base branch: main
 Working branch: perf/13-point-optimization
 
 ## Scope
-Reviewed the live repository source and connected Supabase project metadata for the requested 13 performance and UX improvements. This is a source/configuration audit; no production files, schema, RLS policies, or hosting settings were changed during Phase 1.
+Reviewed the live repository source and connected Supabase project metadata for the requested 13 performance and UX improvements. Phase 1 is complete. The subsequent implementation work is recorded below; application changes remain isolated on the working branch until review and GitHub deployment.
 
 ## Findings
 
@@ -15,14 +15,14 @@ Reviewed the live repository source and connected Supabase project metadata for 
 3. **Lazy images — partly implemented.** Homepage featured cards, explore cards, resource cards and chatbot cards already use `loading="lazy"` and `decoding="async"`. The homepage hero correctly uses eager/high-priority loading. Coverage is not yet consistent across all generated/static property pages.
 4. **WebP — partly implemented.** The homepage and shared header already use optimized WebP assets in places, and the repository contains `scripts/optimize-homepage-images.py`. No general image conversion pipeline for listing uploads was found in the inspected source.
 5. **API pagination — partly implemented.** Explore Listings initially requests up to 1,000 rows from each of five tables and only paginates the rendered cards locally (12 at a time). The static snapshot generator uses 500-row server ranges. Smart Search currently requests up to 500 rows per category without pagination.
-6. **N+1 queries — a targeted issue exists on property details.** Each property page loads its main row, gallery rows, reviews, and similar listings as separate requests. The similar-listings query is category-scoped (one query, not one query per card); gallery and reviews are also single batched requests. More query tracing is needed before declaring all N+1 patterns removed.
+6. **N+1 queries — no confirmed N+1 pattern in the inspected paths.** Property details loads the main row, gallery, reviews, and similar listings in separate batched requests. Similar listings are fetched in a category-scoped query, not one query per rendered card. No speculative query consolidation or database changes were made.
 7. **Brotli — no hosting configuration found in inspected root paths.** The root `package.json`, `_headers`, `netlify.toml`, `wrangler.toml`, and `vercel.json` paths were not present. The deployed static hosting/CDN configuration must be identified before changing compression settings. GitHub repository hosting alone does not expose a Brotli toggle.
-8. **Skeleton loaders — partial.** Explore Listings and Global Search have loading states, but Explore Listings currently uses a spinner/message rather than card-shaped skeletons. Other pages need coverage review.
+8. **Skeleton loaders — improved on Global Search and Explore Listings.** Both pages now use card-shaped loading placeholders with reduced-motion support. Other page templates still need coverage review.
 9. **Optimistic UI — partial.** Some client-side interactions update immediately, but there is no consistent optimistic-update pattern across app mutations. This must be scoped to reversible UI state and rolled back on errors.
 10. **Layout shift prevention — partial.** Homepage hero and category imagery have explicit dimensions or aspect ratios in places; several dynamic listing card images need consistent reserved aspect ratios/dimensions.
 11. **Responsive layouts — existing responsive CSS is present.** Explore Listings includes mobile breakpoints. A complete viewport audit still requires browser/device testing.
 12. **Empty states — partial.** Explore Listings, homepage featured listings, and Global Search already have empty/error states; consistency and accessibility need review.
-13. **Page transitions — not consistently implemented.** CSS transitions exist for individual controls/cards, but there is no shared, accessible page-transition system. Any addition must respect `prefers-reduced-motion`.
+13. **Page transitions — shared enhancement added.** The shared site-header stylesheet now opts into cross-document View Transitions where supported, with a reduced-motion override. Pages that do not load the shared stylesheet will not inherit it.
 
 ## Supabase observations
 - Confirmed the connected project contains the five public directory tables: hostels, tiffins, libraries, cafes and bookstores.
@@ -39,3 +39,37 @@ GitHub source inspection and read-only Supabase metadata/SQL access were availab
 - Keep Redis credentials server-side only.
 - Avoid changes to Supabase schema/RLS/admin permissions unless a measured query issue requires a separately reviewed migration.
 - Verify generated property pages as well as their source templates/generators so later regeneration does not undo fixes.
+
+
+## Implementation progress after Phase 1 (working branch only)
+
+### Phase 2 — backend and caching
+- Created and deployed Supabase Edge Function `public-listings-cache` (JWT verification enabled).
+- Function reads only active rows from the five public listing tables using 500-row Range pages and RLS-safe anon access.
+- Function caches each category in Upstash Redis for 120 seconds; Redis errors fall back to a fresh Supabase read.
+- Global Search and Explore Listings source updates are committed on this branch and call the function; both retain direct Supabase fallback paths.
+- Upstash database `studenthubhelp-cache` is active on the Free plan in `ap-south-1`. Redis PING/SET/GET/DEL smoke test returned PONG/OK/ok/1.
+- Read-only Supabase counts matched the existing public directory totals: hostels 207, tiffins 96, libraries 163, cafes 101, bookstores 62.
+- The Redis-backed endpoint has not yet been exercised by a live browser request from the deployed website; cache-hit behavior remains pending post-merge verification.
+- Existing Explore Listings display pagination remains 12 cards at a time. The Edge Function paginates upstream Supabase reads in 500-row ranges. A full server-side filtered page API is not yet implemented.
+- No confirmed N+1 pattern was found in the inspected property-detail/listing query paths; no database/RLS/index changes were made.
+
+### Phase 3 — frontend performance
+- Existing debounce behavior retained: homepage suggestions 180 ms and Explore Listings filters 120 ms; Global Search's stale-request guard/cache retained.
+- Existing lazy loading and async decoding retained on cards; the two target listing pages already had lazy-loaded card images.
+- Existing WebP optimizer remains homepage-specific; a site-wide conversion of arbitrary owner-supplied/external listing photos is not implemented.
+- Existing fixed media containers and aspect-ratio rules reduce shifts on the target listing cards; a full generated-property-page CLS sweep remains pending.
+
+### Phase 4 — UI/UX
+- Added card skeletons to Global Search and Explore Listings with `prefers-reduced-motion` support.
+- Added shared cross-document View Transition CSS with reduced-motion fallback.
+- Search/filter interactions already update local UI immediately; no optimistic write behavior was added to read-only listing operations. Mutation-specific optimistic UI needs separate safe rollback coverage.
+- Existing responsive breakpoints and empty/error states retained; full device/browser review remains pending.
+
+### Phase 5 — final verification
+- Supabase function deployment is ACTIVE and JWT verification is enabled.
+- Redis basic command smoke test passed.
+- SQL read-only listing counts passed.
+- GitHub Pages production deployment, full browser search flows, Lighthouse before/after comparison, mobile/tablet viewport sweep, image network checks, and response compression headers are not yet verified.
+- GitHub Pages does not provide a repository-level switch for custom response headers; do not claim Brotli is enabled until the production response headers are checked. See GitHub Pages MIME/header limitations in the official documentation.
+- No claim of all 13 items complete or production rollout is made until these checks pass.
