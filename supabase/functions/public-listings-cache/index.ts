@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
-const SUPABASE_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+const SUPABASE_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const REDIS_URL = (Deno.env.get("UPSTASH_REDIS_REST_URL") ?? "").replace(/\/+$/, "");
 const REDIS_TOKEN = Deno.env.get("UPSTASH_REDIS_REST_TOKEN") ?? "";
 const TTL_SECONDS = 120;
@@ -41,7 +41,7 @@ async function fetchPublicRows(table: string) {
   for (let offset = 0; ; offset += PAGE_SIZE) {
     const url = new URL(`${SUPABASE_URL}/rest/v1/${table}`);
     url.searchParams.set("select", "*");
-    url.searchParams.set("status", ALLOWED_STATUSES);
+    url.searchParams.set("status", "eq.active");
     url.searchParams.set("order", "created_at.desc,id.asc");
     const response = await fetch(url, {
       headers: {
