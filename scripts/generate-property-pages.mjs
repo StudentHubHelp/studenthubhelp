@@ -258,9 +258,15 @@ function buildHtml({ type, slug, name, city, area, address, description, details
     mainEntity: entity,
     hasPart: faqSchema
   }).replace(/</g, '\\u003c');
-  const heroPreload = heroImage
-    ? '<link rel="preload" as="image" href="' + escapeHtml(heroImage) + '" fetchpriority="high">\n'
-    : '';
+  const fallbackHero = ({
+    hostel: '/hostel-banner.png',
+    tiffin: '/tiffin-banner.png',
+    library: '/library-banner.png',
+    cafe: '/cafe-banner.png',
+    bookstore: '/bookstore-banner.png'
+  })[type] || '/logo-optimized.webp';
+  const heroPreload = '<link rel="preload" as="image" href="' +
+    escapeHtml(heroImage || fallbackHero) + '" fetchpriority="high">\n';
 
   const fallbackHtml = `<section class="card" id="seo-property-fallback" aria-label="Property information">
   <div class="section-kicker">STUDENTHUBHELP LISTING</div>
