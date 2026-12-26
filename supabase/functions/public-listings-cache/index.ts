@@ -101,7 +101,18 @@ Deno.serve(async (req: Request) => {
       status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
-  const requested = new URL(req.url).searchParams.get("category") ?? "all";
+  const searchParams = new URL(req.url).searchParams;
+  const requested = searchParams.get("category") ?? "all";
+  const pageParam = searchParams.get("page");
+  const pageSizeParam = searchParams.get("page_size");
+  const paginated = pageParam !== null || pageSizeParam !== null;
+  const page = pageParam === null ? 1 : Number(pageParam);
+  const pageSize = pageSizeParam === null ? 100 : Number(pageSizeParam);
+  if (paginated && (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 500)) {
+    return new Response(JSON.stringify({ error: "Invalid pagination. Use page >= 1 and page_size between 1 and 500." }), {
+      status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
   try {
     const keys = requested === "all" ? Object.keys(CATEGORIES) : [requested];
     if (keys.some((key) => !CATEGORIES[key])) {
@@ -112,15 +123,26 @@ Deno.serve(async (req: Request) => {
     const entries = await Promise.all(keys.map(async (key) => [key, await getCategoryRows(key)] as const));
     const listings: Record<string, unknown[]> = {};
     const cache: Record<string, string> = {};
+    const pagination: Record<string, { page: number; pageSize: number; total: number; totalPages: number; hasMore: boolean }> = {};
     for (const [key, value] of entries) {
-      listings[key] = value.rows;
+      const total = value.rows.length;
+      const start = (page - 1) * pageSize;
+      listings[key] = paginated ? value.rows.slice(start, start + pageSize) : value.rows;
       cache[key] = value.cache;
+      pagination[key] = {
+        page: paginated ? page : 1,
+        pageSize: paginated ? pageSize : total,
+        total,
+        totalPages: paginated ? Math.ceil(total / pageSize) : 1,
+        hasMore: paginated ? start + pageSize < total : false,
+      };
     }
     return new Response(JSON.stringify({
       schemaVersion: 1,
       generatedAt: new Date().toISOString(),
       listings,
       cache,
+      pagination,
       ttlSeconds: TTL_SECONDS,
     }), {
       headers: {
