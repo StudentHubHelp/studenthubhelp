@@ -516,20 +516,18 @@
         $('listingGrid').innerHTML = '<div class="loading-state"><i class="fa-solid fa-circle-notch fa-spin"></i><strong>Loading real listings…</strong><p>Fetching active public listings from Supabase.</p></div>';
         $('loadMore').disabled = true;
         try {
-          const configs = [
-            {table:'hostels',category:'hostel'},
-            {table:'tiffins',category:'tiffin'},
-            {table:'libraries',category:'library'},
-            {table:'cafes',category:'cafe'},
-            {table:'bookstores',category:'bookstore'}
-          ];
-          const commonColumns = 'id,name,category,city,area,address,price,monthly_fee,image,images,verified,slug,created_at,status,featured,rating';
-          const results = await Promise.all(configs.map(async config => {
-            const columns = config.table === 'hostels' ? commonColumns + ',monthly_rent' : commonColumns;
-            const {data,error} = await supabase.from(config.table).select(columns).eq('status','active').order('featured',{ascending:false}).order('created_at',{ascending:false}).limit(1000);
-            if (error) throw new Error(config.table + ': ' + error.message);
-            return (data || []).map(row => ({...row, category:config.category, sourceTable:config.table}));
-          }));
+          const cacheResponse = await fetch(SUPABASE_URL + '/functions/v1/public-listings-cache?category=all', {
+            method: 'GET',
+            headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY }
+          });
+          if (!cacheResponse.ok) throw new Error('Public listing cache HTTP ' + cacheResponse.status);
+          const cachePayload = await cacheResponse.json();
+          const tableByCategory = {hostel:'hostels',tiffin:'tiffins',library:'libraries',cafe:'cafes',bookstore:'bookstores'};
+          const results = Object.entries(cachePayload.listings || {}).map(([category, rows]) =>
+            (Array.isArray(rows) ? rows : [])
+              .filter(row => String(row.status || '').toLowerCase() === 'active')
+              .map(row => ({...row, category, sourceTable: tableByCategory[category] || ''}))
+          );
           state.all = results.flat();
           if (!state.all.length) {
             $('listingGrid').innerHTML = '<div class="empty-state"><i class="fa-solid fa-house-circle-check"></i><strong>No public listings are available right now</strong><p>Please check back soon.</p></div>';
