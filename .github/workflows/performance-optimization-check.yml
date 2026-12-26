@@ -91,7 +91,7 @@ jobs:
           for encoding in br gzip; do
             curl -sS -D "/tmp/$encoding.headers" -o /dev/null -H "Accept-Encoding: $encoding" https://studenthubhelp.in/explore-listings.html
             status=$(awk '/^HTTP/{code=$2} END{print code}' "/tmp/$encoding.headers")
-            actual=$(awk 'BEGIN{IGNORECASE=1} /^content-encoding:/{gsub("\\r",""); sub(/^[^:]*:[[:space:]]*/,""); value=$0} END{print value}' "/tmp/$encoding.headers")
+            actual=$(awk 'tolower($0) ~ /^content-encoding:/{gsub("\\r",""); sub(/^[^:]*:[[:space:]]*/,""); value=$0} END{print value}' "/tmp/$encoding.headers")
             actual=${actual:-none}
             line="- Request Accept-Encoding: $encoding → HTTP $status; Content-Encoding: $actual"
             echo "$line"
