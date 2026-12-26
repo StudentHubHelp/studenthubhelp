@@ -96,3 +96,23 @@ GitHub source inspection and read-only Supabase metadata/SQL access were availab
 - Production Brotli check: GET https://studenthubhelp.in/index.html with Accept-Encoding: br returned HTTP 200, Server: GitHub.com, and no Content-Encoding header. Brotli remains an explicit hosting limitation under the current GitHub-hosted deployment; no hosting migration or Cloudflare deployment was made.
 
 - Added a CI Lighthouse baseline step for mobile and desktop on Global Search, Explore Listings, and one generated Property Details URL. This measures the currently deployed GitHub production site (not the unmerged PR); the first run is in progress and reports will be retained as a workflow artifact.
+
+
+### Lighthouse baseline from GitHub production — 2026-12-26
+These results are from the currently deployed site before this draft PR is merged; they are a baseline, not a score for the branch.
+
+| Page | Device | Performance | Accessibility | SEO | LCP | CLS |
+|---|---:|---:|---:|---:|---:|---:|
+| Explore Listings | Mobile | 68 | 96 | 100 | 7.82 s | 0.051 |
+| Explore Listings | Desktop | 94 | 96 | 100 | 1.54 s | 0.035 |
+| Global Search | Mobile | 88 | 96 | 100 | 3.15 s | 0.000 |
+| Global Search | Desktop | 88 | 96 | 100 | 2.16 s | 0.059 |
+| Property Details | Mobile | 74 | 96 | 100 | 11.84 s | 0.000 |
+| Property Details | Desktop | 97 | 96 | 100 | 1.07 s | 0.052 |
+
+- Explore Listings and Global Search loaded the 1.77 MB original logo.png for a tiny logo/fallback. The branch now uses the already-generated logo-optimized.webp for the Explore header and Global Search missing-image fallback; favicon/social preview references remain on logo.png as requested.
+- Property Details LCP was the category fallback banner, not a real listing photo; the request was not discoverable in the initial HTML and had an 8.85 s load delay. The generator now preloads the category banner when a listing has no photo, and the property template marks the hero banner fetchpriority=high.
+- Explore Listings mobile LCP is the hero H1 with a 7.21 s render delay; this needs a post-deploy comparison and may need further hero/render-path investigation.
+- The live reports found large pre-existing Supabase PNG listing photos (roughly 200–270 KB each). New uploads now become WebP, but existing photos are not bulk migrated.
+- Supabase organization plan is Free. Supabase Storage Image Transformations are available on Pro and above, so no transform endpoint was enabled or called; avoid unexpected image-transformation billing. Reference: https://supabase.com/docs/guides/storage/serving/image-transformations.
+- Lighthouse's text-compression audit passed, but the exact production Content-Encoding algorithm is being checked separately with raw curl response headers before declaring Brotli.
