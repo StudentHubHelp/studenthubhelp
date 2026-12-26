@@ -650,15 +650,29 @@ function renderResults(results){const mode=document.getElementById('shhSort')?.v
     // Step 1: resilient, per-category Supabase loader. Public RLS and this allowlist both require active listings.
     const SEARCH_CACHE_TTL=2*60*1000,SEARCH_PAGE_SIZE=1000,categoryCache=new Map();
     async function fetchCategoryRows(key){
-      const response=await fetch(PUBLIC_LISTINGS_CACHE_URL+"?category="+encodeURIComponent(key),{
-        method:"GET",
-        headers:{apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+SUPABASE_ANON_KEY}
-      });
-      if(!response.ok)throw new Error("Public listing cache HTTP "+response.status);
-      const payload=await response.json();
-      const rows=payload?.listings?.[key];
-      if(!Array.isArray(rows))throw new Error("Invalid public listing cache response for "+key);
-      return rows.filter(r=>String(r.status??"").trim().toLowerCase()==="active").map(r=>({...r,__category:key,__categoryConfig:CATEGORIES[key]}));
+      try{
+        const response=await fetch(PUBLIC_LISTINGS_CACHE_URL+"?category="+encodeURIComponent(key),{
+          method:"GET",
+          headers:{apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+SUPABASE_ANON_KEY}
+        });
+        if(!response.ok)throw new Error("Public listing cache HTTP "+response.status);
+        const payload=await response.json();
+        const rows=payload?.listings?.[key];
+        if(!Array.isArray(rows))throw new Error("Invalid public listing cache response for "+key);
+        return rows.filter(r=>String(r.status??"").trim().toLowerCase()==="active").map(r=>({...r,__category:key,__categoryConfig:CATEGORIES[key]}));
+      }catch(cacheError){
+        console.warn("Redis cache unavailable; using direct public Supabase read for "+key,cacheError);
+        const rows=[];let from=0;
+        while(true){
+          const {data,error}=await db.from(CATEGORIES[key].table).select("*").order("id",{ascending:true}).range(from,from+SEARCH_PAGE_SIZE-1);
+          if(error)throw error;
+          const page=Array.isArray(data)?data:[];
+          rows.push(...page);
+          if(page.length<SEARCH_PAGE_SIZE)break;
+          from+=SEARCH_PAGE_SIZE;
+        }
+        return rows.filter(r=>String(r.status??"").trim().toLowerCase()==="active").map(r=>({...r,__category:key,__categoryConfig:CATEGORIES[key]}));
+      }
     }
     function loadCategory(key){
       const cached=categoryCache.get(key),now=Date.now();
