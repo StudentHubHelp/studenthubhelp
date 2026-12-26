@@ -64,7 +64,7 @@ GitHub source inspection and read-only Supabase metadata/SQL access were availab
 ### Phase 4 — UI/UX
 - Added card skeletons to Global Search and Explore Listings with `prefers-reduced-motion` support.
 - Added shared cross-document View Transition CSS with reduced-motion fallback.
-- Search and filter results update immediately in local UI without waiting for network calls. No speculative optimistic write was added to listing reads; server-backed upload flows continue to confirm Storage/DB success before treating an image as published.
+- Search and filter results update immediately in local UI without waiting for network calls. Owner Dashboard gallery uploads now show an immediate local image preview with an Uploading state; the preview is removed on any Storage/DB failure and is replaced by the saved gallery record after successful synchronization. The UI does not report success before Storage and DB confirmation.
 - Existing responsive breakpoints and empty/error states retained; full device/browser review remains pending.
 
 ### Phase 5 — final verification
@@ -94,3 +94,5 @@ GitHub source inspection and read-only Supabase metadata/SQL access were availab
 - Existing Add Listing already resized/compressed listing photos to WebP. Added the same client-side WebP conversion (max 1800 px longest edge, quality 0.82) to Owner Dashboard gallery, Admin Media & Gallery, and Advanced Property Modal uploads. JPEG/PNG/WebP are converted; formats such as GIF/SVG are retained rather than flattened. Existing stored images are not rewritten.
 - Added these upload paths to the performance CI. GitHub Actions run 51961823715 passed all steps: HTML inline script syntax checks, admin Vite production build, Edge Function bundle check, and Upstash credential-pattern scan. Nearby Search Tests run 51961823625 also passed.
 - Production Brotli check: GET https://studenthubhelp.in/index.html with Accept-Encoding: br returned HTTP 200, Server: GitHub.com, and no Content-Encoding header. Brotli remains an explicit hosting limitation under the current GitHub-hosted deployment; no hosting migration or Cloudflare deployment was made.
+
+- Added a CI Lighthouse baseline step for mobile and desktop on Global Search, Explore Listings, and one generated Property Details URL. This measures the currently deployed GitHub production site (not the unmerged PR); the first run is in progress and reports will be retained as a workflow artifact.
