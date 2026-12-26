@@ -274,3 +274,14 @@ body.shh-nav-lock { overflow: hidden; }
     box-shadow: none !important;
   }
 }
+
+
+/* Progressive cross-document page transitions; unsupported browsers ignore this block. */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: shh-page-out .14s ease both; }
+::view-transition-new(root) { animation: shh-page-in .20s ease both; }
+@keyframes shh-page-out { to { opacity: .94; } }
+@keyframes shh-page-in { from { opacity: .94; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
+}

@@ -297,12 +297,22 @@
 </style>
 <style>.seo-faq{margin-top:14px;border:1px solid var(--shh-brand-line);border-radius:16px;background:#fff;padding:14px 18px}.seo-faq details{padding:12px 0;border-bottom:1px solid var(--shh-brand-line)}.seo-faq details:last-child{border-bottom:0}.seo-faq summary{font-weight:800;cursor:pointer;color:var(--shh-brand-primary-deep)}.seo-faq p{color:var(--shh-brand-muted);line-height:1.7}</style>
 
+<style id="shh-performance-skeletons">
+.shh-skeleton-card{overflow:hidden;border:1px solid #e6ebe7;border-radius:18px;background:#fff;box-shadow:0 8px 24px rgba(15,60,45,.06)}
+.shh-skeleton-media{height:190px;background:linear-gradient(90deg,#edf1ee 25%,#f7f9f7 37%,#edf1ee 63%);background-size:400% 100%;animation:shhSkeletonPulse 1.35s ease-in-out infinite}
+.shh-skeleton-body{padding:15px;display:grid;gap:11px}
+.shh-skeleton-line{height:11px;border-radius:99px;background:linear-gradient(90deg,#edf1ee 25%,#f7f9f7 37%,#edf1ee 63%);background-size:400% 100%;animation:shhSkeletonPulse 1.35s ease-in-out infinite}
+.shh-skeleton-line.title{height:15px;width:72%}.shh-skeleton-line.short{width:44%}.shh-skeleton-line.medium{width:82%}
+@keyframes shhSkeletonPulse{0%{background-position:100% 50%}100%{background-position:0 50%}}
+@media(max-width:767px){.shh-skeleton-media{height:200px}}
+@media(prefers-reduced-motion:reduce){.shh-skeleton-media,.shh-skeleton-line{animation:none;background:#edf1ee}}
+</style>
 </head>
 <body>
   <header class="site-header">
     <nav class="nav-shell" aria-label="Main navigation">
       <a class="brand" href="index.html" aria-label="StudentHubHelp home">
-        <img src="/logo.png" alt="StudentHubHelp logo" width="48" height="48">
+        <img src="/logo-optimized.webp" alt="StudentHubHelp logo" width="48" height="48" fetchpriority="high" decoding="async">
         <span class="brand-copy"><span class="brand-name">StudentHubHelp</span><span class="brand-tag">Hostel · Tiffin · Library · Cafe · Bookstore</span></span>
       </a>
       <div class="nav-links">
@@ -513,23 +523,42 @@
       async function loadListings() {
         if (state.loading) return;
         state.loading = true;
-        $('listingGrid').innerHTML = '<div class="loading-state"><i class="fa-solid fa-circle-notch fa-spin"></i><strong>Loading real listings…</strong><p>Fetching active public listings from Supabase.</p></div>';
+        $('listingGrid').setAttribute('aria-busy', 'true');
+        $('listingGrid').innerHTML = Array.from({length:8}, () => '<div class="shh-skeleton-card" aria-hidden="true"><div class="shh-skeleton-media"></div><div class="shh-skeleton-body"><div class="shh-skeleton-line title"></div><div class="shh-skeleton-line medium"></div><div class="shh-skeleton-line short"></div></div></div>').join('');
         $('loadMore').disabled = true;
         try {
-          const configs = [
-            {table:'hostels',category:'hostel'},
-            {table:'tiffins',category:'tiffin'},
-            {table:'libraries',category:'library'},
-            {table:'cafes',category:'cafe'},
-            {table:'bookstores',category:'bookstore'}
-          ];
-          const commonColumns = 'id,name,category,city,area,address,price,monthly_fee,image,images,verified,slug,created_at,status,featured,rating';
-          const results = await Promise.all(configs.map(async config => {
-            const columns = config.table === 'hostels' ? commonColumns + ',monthly_rent' : commonColumns;
-            const {data,error} = await supabase.from(config.table).select(columns).eq('status','active').order('featured',{ascending:false}).order('created_at',{ascending:false}).limit(1000);
-            if (error) throw new Error(config.table + ': ' + error.message);
-            return (data || []).map(row => ({...row, category:config.category, sourceTable:config.table}));
-          }));
+          let results;
+          try {
+            const cacheResponse = await fetch(SUPABASE_URL + '/functions/v1/public-listings-cache?category=all', {
+              method: 'GET',
+              headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY }
+            });
+            if (!cacheResponse.ok) throw new Error('Public listing cache HTTP ' + cacheResponse.status);
+            const cachePayload = await cacheResponse.json();
+            const tableByCategory = {hostel:'hostels',tiffin:'tiffins',library:'libraries',cafe:'cafes',bookstore:'bookstores'};
+            results = Object.entries(cachePayload.listings || {}).map(([category, rows]) =>
+              (Array.isArray(rows) ? rows : [])
+                .filter(row => String(row.status || '').toLowerCase() === 'active')
+                .map(row => ({...row, category, sourceTable: tableByCategory[category] || ''}))
+            );
+            if (!Object.keys(cachePayload.listings || {}).length) throw new Error('Empty cache response');
+          } catch (cacheError) {
+            console.warn('[Explore Listings] Redis cache unavailable; using direct Supabase reads.', cacheError);
+            const configs = [
+              {table:'hostels',category:'hostel'},
+              {table:'tiffins',category:'tiffin'},
+              {table:'libraries',category:'library'},
+              {table:'cafes',category:'cafe'},
+              {table:'bookstores',category:'bookstore'}
+            ];
+            const commonColumns = 'id,name,category,city,area,address,price,monthly_fee,image,images,verified,slug,created_at,status,featured,rating';
+            results = await Promise.all(configs.map(async config => {
+              const columns = config.table === 'hostels' ? commonColumns + ',monthly_rent' : commonColumns;
+              const {data,error} = await supabase.from(config.table).select(columns).eq('status','active').order('featured',{ascending:false}).order('created_at',{ascending:false}).limit(1000);
+              if (error) throw new Error(config.table + ': ' + error.message);
+              return (data || []).map(row => ({...row, category:config.category, sourceTable:config.table}));
+            }));
+          }
           state.all = results.flat();
           if (!state.all.length) {
             $('listingGrid').innerHTML = '<div class="empty-state"><i class="fa-solid fa-house-circle-check"></i><strong>No public listings are available right now</strong><p>Please check back soon.</p></div>';
@@ -556,6 +585,7 @@
           $('loadWrap').hidden = true;
           $('retryLoad').addEventListener('click', loadListings);
         } finally {
+          $('listingGrid').setAttribute('aria-busy', 'false');
           state.loading = false;
           $('loadMore').disabled = false;
         }

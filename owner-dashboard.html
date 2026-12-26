@@ -4388,7 +4388,7 @@ async function loadGallery(key){
         galleryImages.length
         ? galleryImages.map(img => `
           <div class="gallery-item">
-            <img src="${esc(img.image_url)}"
+            <img src="${esc(img.image_url)}" width="640" height="420"
               onerror="this.style.display='none'"
               alt="Property photo" loading="lazy" decoding="async">
             <div class="gallery-actions">
@@ -4420,6 +4420,47 @@ window.loadGallery =
    UPLOAD
 ========================================================= */
 
+async function optimizeOwnerGalleryImage(file){
+  const bitmap=await createImageBitmap(file);
+  try{
+    const scale=Math.min(1,1800/Math.max(bitmap.width,bitmap.height));
+    const canvas=document.createElement("canvas");
+    canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+    canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+    const context=canvas.getContext("2d",{alpha:true});
+    if(!context)throw new Error("Image compression is unavailable in this browser.");
+    context.imageSmoothingEnabled=true;
+    context.imageSmoothingQuality="high";
+    context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+    return await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("WebP conversion failed.")),"image/webp",0.82));
+  }finally{bitmap.close()}
+}
+
+function addOwnerGalleryUploadPreview(file){
+  const grid=document.querySelector("#galleryContent .gallery");
+  if(!grid)return ()=>{};
+  const empty=grid.querySelector(".empty");
+  if(empty)empty.remove();
+  const previewUrl=URL.createObjectURL(file);
+  const card=document.createElement("div");
+  card.className="gallery-item";
+  card.setAttribute("aria-label","Photo uploading");
+  const img=document.createElement("img");
+  img.src=previewUrl;
+  img.alt=file.name;
+  img.loading="eager";
+  img.decoding="async";
+  const actions=document.createElement("div");
+  actions.className="gallery-actions";
+  const status=document.createElement("span");
+  status.className="badge";
+  status.textContent="Uploading…";
+  actions.appendChild(status);
+  card.append(img,actions);
+  grid.prepend(card);
+  return ()=>{card.remove();URL.revokeObjectURL(previewUrl)};
+}
+
 async function uploadGalleryFiles(){
 
   if(!selectedProperty || !currentUser){
@@ -4446,15 +4487,20 @@ async function uploadGalleryFiles(){
       continue;
     }
 
-    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g,"-");
+    const clearPreview=addOwnerGalleryUploadPreview(file);
+    let optimizedBlob;
+    try{optimizedBlob=await optimizeOwnerGalleryImage(file)}
+    catch(error){clearPreview();showToast(`${file.name}: ${error.message||"Could not optimize image."}`,"error");continue}
+    const baseName=file.name.replace(/\.[^.]+$/,"").replace(/[^a-zA-Z0-9._-]/g,"-");
     const path = `${currentUser.id}/${selectedProperty.table}/${selectedProperty.id}/` +
-      `${Date.now()}-${Math.random().toString(36).slice(2,8)}-${safeName}`;
+      `${Date.now()}-${Math.random().toString(36).slice(2,8)}-${baseName}.webp`;
 
     const {error:uploadError} = await db.storage
       .from("property-images")
-      .upload(path,file,{cacheControl:"3600",upsert:false});
+      .upload(path,optimizedBlob,{cacheControl:"31536000",contentType:"image/webp",upsert:false});
 
     if(uploadError){
+      clearPreview();
       console.error(uploadError);
       showToast("Upload failed: " + uploadError.message,"error");
       continue;
@@ -4484,6 +4530,7 @@ async function uploadGalleryFiles(){
       .single();
 
     if(insertError || !record){
+      clearPreview();
       console.error(insertError);
       await db.storage.from("property-images").remove([path]);
       showToast("Photo record failed: " + (insertError?.message || "No gallery record returned."),"error");
@@ -4504,6 +4551,7 @@ async function uploadGalleryFiles(){
       .maybeSingle();
 
     if(propertyError || !updatedProperty){
+      clearPreview();
       console.error("Property image sync failed:",propertyError);
       await db.from("owner_property_images").delete().eq("id",record.id).eq("owner_id",currentUser.id);
       await db.storage.from("property-images").remove([path]);
@@ -4512,6 +4560,7 @@ async function uploadGalleryFiles(){
     }
 
     uploaded++;
+    clearPreview();
     galleryImages.push({
       id:record.id,
       property_id:String(selectedProperty.id),

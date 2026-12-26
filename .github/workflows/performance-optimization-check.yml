@@ -1,0 +1,178 @@
+name: Performance optimization branch checks
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "global-search.html"
+      - "explore-listings.html"
+      - "property-details.html"
+      - "scripts/generate-property-pages.mjs"
+      - "owner-dashboard.html"
+      - "admin/src/components/PlatformControlViews.tsx"
+      - "admin/src/components/AdvancedPropertyModal.tsx"
+      - "admin/package.json"
+      - "assets/css/site-header.css"
+      - "supabase/functions/public-listings-cache/**"
+      - ".github/workflows/performance-optimization-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: performance-optimization-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Extract and syntax-check inline application scripts
+        shell: bash
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.current = None
+                  self.parts = []
+                  self.items = []
+              def handle_starttag(self, tag, attrs):
+                  if tag == "script":
+                      attrs = dict(attrs)
+                      if "src" not in attrs and attrs.get("type", "").lower() != "application/ld+json":
+                          self.current = []
+              def handle_data(self, data):
+                  if self.current is not None:
+                      self.current.append(data)
+              def handle_endtag(self, tag):
+                  if tag == "script" and self.current is not None:
+                      self.items.append("".join(self.current))
+                      self.current = None
+
+          for name in ("global-search.html", "explore-listings.html", "property-details.html", "owner-dashboard.html"):
+              parser = Scripts()
+              parser.feed(Path(name).read_text(encoding="utf-8"))
+              for index, source in enumerate(parser.items):
+                  if source.strip():
+                      Path(f"/tmp/{Path(name).stem}-{index}.js").write_text(source, encoding="utf-8")
+          PY
+          for file in /tmp/global-search-*.js /tmp/explore-listings-*.js /tmp/property-details-*.js /tmp/owner-dashboard-*.js; do
+            [ -f "$file" ] && node --check "$file"
+          done
+      - name: Build admin dashboard upload flows
+        working-directory: admin
+        run: |
+          npm install
+          cat > index.html <<'EOF'
+          <!doctype html>
+          <html lang="en">
+            <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Admin build validation</title></head>
+            <body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body>
+          </html>
+          EOF
+          npm run build
+      - name: Check Edge Function TypeScript source for syntax
+        run: |
+          npx --yes esbuild supabase/functions/public-listings-cache/index.ts --bundle --platform=browser --external:jsr:* --outfile=/tmp/public-listings-cache.js
+      - name: Verify production Content-Encoding negotiation
+        shell: bash
+        run: |
+          set -euo pipefail
+          for encoding in br gzip; do
+            curl -sS -D "/tmp/$encoding.headers" -o /dev/null -H "Accept-Encoding: $encoding" https://studenthubhelp.in/explore-listings.html
+            status=$(awk '/^HTTP/{code=$2} END{print code}' "/tmp/$encoding.headers")
+            actual=$(awk 'tolower($0) ~ /^content-encoding:/{gsub("\\r",""); sub(/^[^:]*:[[:space:]]*/,""); value=$0} END{print value}' "/tmp/$encoding.headers")
+            actual=${actual:-none}
+            line="- Request Accept-Encoding: $encoding → HTTP $status; Content-Encoding: $actual"
+            echo "$line"
+            echo "$line" >> "$GITHUB_STEP_SUMMARY"
+          done
+      - name: Lighthouse mobile and desktop baseline on current GitHub production
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p lighthouse-results
+          pages=(
+            "global-search.html"
+            "explore-listings.html"
+            "properties/hostel/bright-future-boys-hostel-near-allen-dhobiyon-ka-mohalla-sikar/"
+          )
+          for page in "${pages[@]}"; do
+            slug=$(printf '%s' "$page" | tr '/.' '--')
+            npx --yes lighthouse@12 "https://studenthubhelp.in/$page" \
+              --chrome-flags="--headless --no-sandbox" \
+              --form-factor=mobile --screenEmulation.mobile=true \
+              --screenEmulation.width=412 --screenEmulation.height=823 \
+              --screenEmulation.deviceScaleFactor=1.75 --throttling-method=simulate \
+              --output=json --output-path="lighthouse-results/$slug-mobile.json"
+            npx --yes lighthouse@12 "https://studenthubhelp.in/$page" \
+              --chrome-flags="--headless --no-sandbox" \
+              --form-factor=mobile --screenEmulation.mobile=true \
+              --screenEmulation.width=768 --screenEmulation.height=1024 \
+              --screenEmulation.deviceScaleFactor=1 --throttling-method=simulate \
+              --output=json --output-path="lighthouse-results/$slug-tablet.json"
+            npx --yes lighthouse@12 "https://studenthubhelp.in/$page" \
+              --chrome-flags="--headless --no-sandbox" --preset=desktop \
+              --output=json --output-path="lighthouse-results/$slug-desktop.json"
+          done
+          node <<'NODE'
+          const fs = require('fs');
+          const path = require('path');
+          const dir = 'lighthouse-results';
+          const rows = [];
+          for (const file of fs.readdirSync(dir).filter(x => x.endsWith('.json')).sort()) {
+            const report = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
+            const audits = report.audits || {};
+            const score = id => report.categories?.[id]?.score == null ? 'n/a' : Math.round(report.categories[id].score * 100);
+            const ms = id => audits[id]?.numericValue == null ? 'n/a' : Math.round(audits[id].numericValue);
+            rows.push({page:file.replace(/-(mobile|tablet|desktop)\.json$/,''),device:file.match(/-(mobile|tablet|desktop)\.json$/)?.[1],performance:score('performance'),accessibility:score('accessibility'),seo:score('seo'),fcp:ms('first-contentful-paint'),lcp:ms('largest-contentful-paint'),tbt:ms('total-blocking-time'),cls:audits['cumulative-layout-shift']?.numericValue?.toFixed(3) ?? 'n/a'});
+          }
+          const headers = ['page','device','performance','accessibility','seo','fcp','lcp','tbt','cls'];
+          const table = ['| '+headers.join(' | ')+' |','| '+headers.map(()=>'---').join(' | ')+' |',...rows.map(r=>'| '+headers.map(h=>r[h]).join(' | ')+' |')].join('\n');
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '# Lighthouse production baseline\n\nThese reports measure the currently deployed GitHub production site, not the unmerged PR branch. Times are milliseconds; CLS is unitless.\n\n'+table+'\n');
+          NODE
+      - name: Upload Lighthouse baseline reports
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: performance-lighthouse-baseline
+          path: lighthouse-results/*.json
+          retention-days: 14
+      - name: Verify image discovery and WebP references
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          explore = Path("explore-listings.html").read_text(encoding="utf-8")
+          search = Path("global-search.html").read_text(encoding="utf-8")
+          property_page = Path("property-details.html").read_text(encoding="utf-8")
+          generator = Path("scripts/generate-property-pages.mjs").read_text(encoding="utf-8")
+          assert '<img src="/logo-optimized.webp"' in explore, "Explore header must use optimized WebP logo"
+          assert "https://studenthubhelp.in/logo-optimized.webp" in search, "Global Search fallback must use optimized WebP logo"
+          assert "fetchpriority=\"'+(compact?'low':'high')+'\"" in property_page, "Property hero banner must prioritize the LCP image"
+          assert "const fallbackHero" in generator and "heroImage || fallbackHero" in generator, "Generated property pages must preload a category banner when no real photo exists"
+          assert search.index("search-query-parser.js") < search.index("search-phase6-universal.js"), "Search parser must remain before Phase 6"
+          print("Optimized logo, property hero preload, and search script order: PASS")
+          PY
+      - name: Check no Upstash credential values are committed
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          files = [Path("global-search.html"), Path("explore-listings.html"), Path("property-details.html"), Path("owner-dashboard.html"), Path("admin/src/components/PlatformControlViews.tsx"), Path("admin/src/components/AdvancedPropertyModal.tsx"), Path("assets/css/site-header.css"), Path("supabase/functions/public-listings-cache/index.ts")]
+          text = "\n".join(p.read_text(encoding="utf-8") for p in files)
+          patterns = [r"https://[a-z0-9-]+\.upstash\.io", r"(?i)bearer\s+[A-Za-z0-9_-]{40,}"]
+          for pattern in patterns:
+              if re.search(pattern, text):
+                  raise SystemExit("Possible secret credential detected in tracked source.")
+          print("No Upstash endpoint or bearer token values found in tracked application files.")
+          PY

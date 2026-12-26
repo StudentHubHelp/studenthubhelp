@@ -457,6 +457,16 @@ body>.navbar .nav-links a.nav-add{background:transparent!important;color:#e4eee7
 </style>
 
 <link rel="stylesheet" href="/assets/css/site-header.css">
+<style id="shh-performance-skeletons">
+.shh-skeleton-card{overflow:hidden;border:1px solid #e6ebe7;border-radius:18px;background:#fff;box-shadow:0 8px 24px rgba(15,60,45,.06)}
+.shh-skeleton-media{height:178px;background:linear-gradient(90deg,#edf1ee 25%,#f7f9f7 37%,#edf1ee 63%);background-size:400% 100%;animation:shhSkeletonPulse 1.35s ease-in-out infinite}
+.shh-skeleton-body{padding:15px;display:grid;gap:11px}
+.shh-skeleton-line{height:11px;border-radius:99px;background:linear-gradient(90deg,#edf1ee 25%,#f7f9f7 37%,#edf1ee 63%);background-size:400% 100%;animation:shhSkeletonPulse 1.35s ease-in-out infinite}
+.shh-skeleton-line.title{height:15px;width:72%}.shh-skeleton-line.short{width:44%}.shh-skeleton-line.medium{width:82%}
+@keyframes shhSkeletonPulse{0%{background-position:100% 50%}100%{background-position:0 50%}}
+@media(max-width:767px){.shh-skeleton-media{height:200px}}
+@media(prefers-reduced-motion:reduce){.shh-skeleton-media,.shh-skeleton-line{animation:none;background:#edf1ee}}
+</style>
 </head>
 <body>
   <a class="shh-skip-link" href="#resultsTitle">Skip to search results</a>
@@ -518,6 +528,7 @@ body>.navbar .nav-links a.nav-add{background:transparent!important;color:#e4eee7
     const SUPABASE_URL="https://idurlccrarznnnqixxsd.supabase.co";
     const SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlkdXJsY2NyYXJ6bm5ucWl4eHNkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc5ODY3NTgsImV4cCI6MjEwMzU2Mjc1OH0.pq_rza98twL-SETqm_6TGNzsPCkVJxwjocFUeLB1yMA";
     const db=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+    const PUBLIC_LISTINGS_CACHE_URL=SUPABASE_URL+"/functions/v1/public-listings-cache";
     const CATEGORIES={hostel:{key:'hostel',label:'Hostel / PG',icon:'🏠',table:'hostels',finder:'pg-finder.html',type:'hostel',emptyMessage:'No hostel or PG listings matched your search.'},tiffin:{key:'tiffin',label:'Tiffin / Mess',icon:'🍱',table:'tiffins',finder:'tiffin-finder.html',type:'tiffin',emptyMessage:'No tiffin or mess listings matched your search.'},library:{key:'library',label:'Library',icon:'📚',table:'libraries',finder:'library-finder.html',type:'library',emptyMessage:'No library listings matched your search.'},cafe:{key:'cafe',label:'Cafe',icon:'☕',table:'cafes',finder:'cafe-finder.html',type:'cafe',emptyMessage:'No cafe listings matched your search.'},bookstore:{key:'bookstore',label:'Book Store',icon:'📖',table:'bookstores',finder:'bookstore-finder.html',type:'bookstore',emptyMessage:'No bookstore listings matched your search.'}};
     const input=document.getElementById('globalSearchInput'),form=document.getElementById('globalSearchForm'),grid=document.getElementById('resultsGrid'),filter=document.getElementById('categoryFilter'),loading=document.getElementById('loadingState'),empty=document.getElementById('emptyState'),emptyTitle=document.getElementById('emptyTitle'),emptyText=document.getElementById('emptyText'),title=document.getElementById('resultsTitle'),subtitle=document.getElementById('resultsSubtitle'),count=document.getElementById('resultCount'),detailModal=document.getElementById('detailModal'),modalHead=document.getElementById('modalHead'),modalClose=document.getElementById('modalClose'),modalCategory=document.getElementById('modalCategory'),modalTitle=document.getElementById('modalTitle'),modalArea=document.getElementById('modalArea'),modalRating=document.getElementById('modalRating'),modalAddress=document.getElementById('modalAddress'),modalTiming=document.getElementById('modalTiming'),modalPhone=document.getElementById('modalPhone'),modalFacilities=document.getElementById('modalFacilities'),modalFinderBtn=document.getElementById('modalFinderBtn'),modalCallBtn=document.getElementById('modalCallBtn'),modalMapBtn=document.getElementById('modalMapBtn'),menuBtn=document.getElementById('menuBtn'),navLinks=document.getElementById('navLinks');
     document.getElementById('year').textContent=new Date().getFullYear();
@@ -582,7 +593,7 @@ function facilitiesFromRecord(r){
     if(v.startsWith('//')) return location.protocol+v;
     return 'https://studenthubhelp.in/'+v.replace(/^\.\//,'').replace(/^\//,'').split('/').map(encodeURIComponent).join('/');
   }
-  return 'https://studenthubhelp.in/'+({hostel:'hostel-banner.png',tiffin:'tiffin-banner.png',library:'library-banner.png',cafe:'cafe-banner.png',bookstore:'bookstore-banner.png'})[r.__category]||'https://studenthubhelp.in/logo.png';
+  return 'https://studenthubhelp.in/'+({hostel:'hostel-banner.png',tiffin:'tiffin-banner.png',library:'library-banner.png',cafe:'cafe-banner.png',bookstore:'bookstore-banner.png'})[r.__category]||'https://studenthubhelp.in/logo-optimized.webp';
 }
     function propertyDetailsHref(r,cat){
   const type=String(cat?.key||r?.__category||'hostel').toLowerCase();
@@ -649,25 +660,34 @@ function renderResults(results){const mode=document.getElementById('shhSort')?.v
     // Step 1: resilient, per-category Supabase loader. Public RLS and this allowlist both require active listings.
     const SEARCH_CACHE_TTL=2*60*1000,SEARCH_PAGE_SIZE=1000,categoryCache=new Map();
     async function fetchCategoryRows(key){
-      let lastError=null;
+      let cacheError;
       for(let attempt=0;attempt<3;attempt++){
         try{
-          const rows=[];let from=0;
-          while(true){
-            const {data,error}=await db.from(CATEGORIES[key].table).select('*').order('id',{ascending:true}).range(from,from+SEARCH_PAGE_SIZE-1);
-            if(error)throw error;
-            const page=Array.isArray(data)?data:[];
-            rows.push(...page);
-            if(page.length<SEARCH_PAGE_SIZE)break;
-            from+=SEARCH_PAGE_SIZE;
-          }
+          const response=await fetch(PUBLIC_LISTINGS_CACHE_URL+"?category="+encodeURIComponent(key),{
+            method:"GET",
+            headers:{apikey:SUPABASE_ANON_KEY,Authorization:"Bearer "+SUPABASE_ANON_KEY}
+          });
+          if(!response.ok)throw new Error("Public listing cache HTTP "+response.status);
+          const payload=await response.json();
+          const rows=payload?.listings?.[key];
+          if(!Array.isArray(rows))throw new Error("Invalid public listing cache response for "+key);
           return rows.filter(r=>String(r.status??'').trim().toLowerCase()==='active').map(r=>({...r,__category:key,__categoryConfig:CATEGORIES[key]}));
         }catch(error){
-          lastError=error;
-          if(attempt<2)await new Promise(resolve=>setTimeout(resolve,250*(attempt+1)));
+          cacheError=error;
+          if(attempt<2)await new Promise(resolve=>setTimeout(resolve,150*(attempt+1)));
         }
       }
-      throw lastError||new Error('Unable to load '+CATEGORIES[key].label);
+      console.warn("Redis cache unavailable; using direct public Supabase read for "+key,cacheError);
+      const rows=[];let from=0;
+      while(true){
+        const {data,error}=await db.from(CATEGORIES[key].table).select("*").order('id',{ascending:true}).range(from,from+SEARCH_PAGE_SIZE-1);
+        if(error)throw error;
+        const page=Array.isArray(data)?data:[];
+        rows.push(...page);
+        if(page.length<SEARCH_PAGE_SIZE)break;
+        from+=SEARCH_PAGE_SIZE;
+      }
+      return rows.filter(r=>String(r.status??'').trim().toLowerCase()==='active').map(r=>({...r,__category:key,__categoryConfig:CATEGORIES[key]}));
     }
     function loadCategory(key){
       const cached=categoryCache.get(key),now=Date.now();
@@ -719,8 +739,11 @@ function suggestions(q,data){
 }
 async function showSuggestions(q){if(!q.trim()){hideSuggestions();return}const data=await loadAll();if(input.value.trim()!==q.trim())return;const b=getSuggestBox(),arr=suggestions(q,data);if(!arr.length){hideSuggestions();return}suggestItems=arr;suggestIndex=-1;b.innerHTML=arr.map((x,i)=>'<button class="shh-ultra-item" type="button" data-i="'+i+'"><span class="shh-ultra-icon">'+esc(x.icon)+'</span><span class="shh-ultra-main"><span class="shh-ultra-title">'+highlightSuggestion(x.title,q)+'</span><span class="shh-ultra-sub">'+esc(x.sub)+'</span></span><span class="shh-ultra-kind">'+esc(x.kind)+'</span></button>').join('');b.hidden=false;positionMobileSuggestions();input.setAttribute('aria-expanded','true');b.querySelectorAll('.shh-ultra-item').forEach((btn,i)=>{btn.id='shhSearchOption'+i;btn.setAttribute('role','option');btn.setAttribute('aria-selected','false');btn.addEventListener('click',()=>{const x=suggestItems[Number(btn.dataset.i)];input.value=x.q;const areaInput=document.getElementById('cityAreaInput');if(areaInput)areaInput.value=x.context?.explicitLocation||'';hideSuggestions();performSearch(x.context||x.q)})})}
     function showLoading(show){
-    if(loading) loading.style.display=show?'block':'none';
-    if(show && grid) grid.innerHTML='';
+    if(loading) loading.style.display='none';
+    if(grid){
+      grid.setAttribute('aria-busy',show?'true':'false');
+      if(show)grid.innerHTML=Array.from({length:8},()=>'<div class="shh-skeleton-card" aria-hidden="true"><div class="shh-skeleton-media"></div><div class="shh-skeleton-body"><div class="shh-skeleton-line title"></div><div class="shh-skeleton-line medium"></div><div class="shh-skeleton-line short"></div></div></div>').join('');
+    }
   }
 
   function showEmpty(show){
