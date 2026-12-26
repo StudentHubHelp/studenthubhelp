@@ -48,9 +48,10 @@ GitHub source inspection and read-only Supabase metadata/SQL access were availab
 - Function reads only active rows from the five public listing tables using 500-row Range pages and RLS-safe anon access.
 - Function caches each category in Upstash Redis for 120 seconds; Redis errors fall back to a fresh Supabase read.
 - Global Search and Explore Listings source updates are committed on this branch and call the function; both retain direct Supabase fallback paths.
-- Upstash database `studenthubhelp-cache` is active on the Free plan in `ap-south-1`. Redis PING/SET/GET/DEL smoke test returned PONG/OK/ok/1.
-- Read-only Supabase counts matched the existing public directory totals: hostels 207, tiffins 96, libraries 163, cafes 101, bookstores 62.
-- The Redis-backed endpoint has not yet been exercised by a live browser request from the deployed website; cache-hit behavior remains pending post-merge verification.
+- Upstash database `studenthubhelp-cache` is active on the Free plan in `ap-south-1`. The Upstash connector PING/SET/GET/DEL smoke test returned PONG/OK/ok/1.
+- The deployed Edge Function returned HTTP 200 and 207 active hostel rows through its Supabase fallback, confirming the endpoint and RLS-safe read path.
+- Edge Function logs then exposed `Redis HTTP 401` on both GET and SET. The URL/token stored in Supabase do not currently authenticate against this Upstash database (likely mismatched/copied token). Redis caching is therefore **not yet passing end-to-end**. Supabase fallback prevents listing outages, but the user must re-copy the REST URL and primary REST token from this exact database and replace the two Supabase secrets. Supabase applies updated secrets without a function redeploy.
+- A second endpoint request still reported `MISS`; a direct Upstash GET confirmed the expected cache key was absent. Do not claim cache-hit behavior until the secret is corrected and a repeat request returns `HIT`.
 - Existing Explore Listings display pagination remains 12 cards at a time. The Edge Function paginates upstream Supabase reads in 500-row ranges. A full server-side filtered page API is not yet implemented.
 - No confirmed N+1 pattern was found in the inspected property-detail/listing query paths; no database/RLS/index changes were made.
 
@@ -68,7 +69,7 @@ GitHub source inspection and read-only Supabase metadata/SQL access were availab
 
 ### Phase 5 — final verification
 - Supabase function deployment is ACTIVE and JWT verification is enabled.
-- Redis basic command smoke test passed.
+- Supabase endpoint GET test returned HTTP 200 with 207 rows; Redis integration test failed with HTTP 401 and is a blocker.
 - SQL read-only listing counts passed.
 - GitHub Pages production deployment, full browser search flows, Lighthouse before/after comparison, mobile/tablet viewport sweep, image network checks, and response compression headers are not yet verified.
 - GitHub Pages does not provide a repository-level switch for custom response headers; do not claim Brotli is enabled until the production response headers are checked. See GitHub Pages MIME/header limitations in the official documentation.
