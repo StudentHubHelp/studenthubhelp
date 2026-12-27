@@ -147,12 +147,18 @@ jobs:
             echo "$line"
             echo "$line" >> "$GITHUB_STEP_SUMMARY"
           done
-      - name: Lighthouse mobile and desktop baseline on current GitHub production
+      - name: Lighthouse mobile/tablet/desktop on PR branch
         timeout-minutes: 20
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p lighthouse-results
+          (python3 -m http.server 4174 --bind 127.0.0.1 >/tmp/studenthubhelp-lighthouse-http.log 2>&1 & echo $! >/tmp/studenthubhelp-lighthouse-http.pid)
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4174/ >/dev/null; then break; fi
+            sleep 0.5
+          done
+          curl -fsS http://127.0.0.1:4174/ >/dev/null
           pages=(
             "global-search.html"
             "explore-listings.html"
@@ -160,19 +166,19 @@ jobs:
           )
           for page in "${pages[@]}"; do
             slug=$(printf '%s' "$page" | tr '/.' '--')
-            npx --yes lighthouse@12 "https://studenthubhelp.in/$page" \
+            npx --yes lighthouse@12 "http://127.0.0.1:4174/$page" \
               --chrome-flags="--headless --no-sandbox" \
               --form-factor=mobile --screenEmulation.mobile=true \
               --screenEmulation.width=412 --screenEmulation.height=823 \
               --screenEmulation.deviceScaleFactor=1.75 --throttling-method=simulate \
               --output=json --output-path="lighthouse-results/$slug-mobile.json"
-            npx --yes lighthouse@12 "https://studenthubhelp.in/$page" \
+            npx --yes lighthouse@12 "http://127.0.0.1:4174/$page" \
               --chrome-flags="--headless --no-sandbox" \
               --form-factor=mobile --screenEmulation.mobile=true \
               --screenEmulation.width=768 --screenEmulation.height=1024 \
               --screenEmulation.deviceScaleFactor=1 --throttling-method=simulate \
               --output=json --output-path="lighthouse-results/$slug-tablet.json"
-            npx --yes lighthouse@12 "https://studenthubhelp.in/$page" \
+            npx --yes lighthouse@12 "http://127.0.0.1:4174/$page" \
               --chrome-flags="--headless --no-sandbox" --preset=desktop \
               --output=json --output-path="lighthouse-results/$slug-desktop.json"
           done
@@ -195,7 +201,7 @@ jobs:
       - name: Upload Lighthouse baseline reports
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: performance-lighthouse-baseline
+          name: performance-lighthouse-pr
           path: lighthouse-results/*.json
           retention-days: 14
       - name: Verify image discovery and WebP references
