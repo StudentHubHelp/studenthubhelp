@@ -537,6 +537,7 @@ let compareKeys=new Set();
 let studentReviewResponses=[];
 let preferences={};
 let realtimeChannel=null,realtimeRefreshTimer=null,notificationRefreshTimer=null,supportHistoryRefreshTimer=null,logoutInProgress=false;
+let studentSessionMonitor=null,studentSessionCheckRunning=false;
 
 const sectionTitles={overview:"Overview",explore:"Explore Properties",saved:"Saved Properties",compare:"Compare Properties",profile:"My Profile",bookings:"My Bookings",reviews:"My Reviews",notifications:"Notifications",support:"Help & Support"};
 const propertyTables=["hostels","tiffins","cafes","libraries","bookstores"];
@@ -869,11 +870,39 @@ function renderCompare(){
   c.innerHTML=cards.length?cards.join(""):'<div class="empty col-span-full"><div class="text-3xl">⇄</div><div class="font-black mt-3 text-readable">Nothing to compare</div><div class="text-sm mt-1">Add up to three listings from Explore.</div></div>';
 }
 
+async function validateStudentDashboardSession(failClosed=true){
+  if(studentSessionCheckRunning)return true;
+  studentSessionCheckRunning=true;
+  try{
+    const {data:active,error}=await supabaseClient.rpc("validate_dashboard_session");
+    if(error){
+      console.error("Student session validation:",error);
+      if(!failClosed)return true;
+    }else if(active===true){
+      return true;
+    }
+    await supabaseClient.auth.signOut({scope:"local"}).catch(()=>{});
+    window.location.replace("auth.html");
+    return false;
+  }finally{
+    studentSessionCheckRunning=false;
+  }
+}
+function startStudentSessionMonitor(){
+  if(studentSessionMonitor)clearInterval(studentSessionMonitor);
+  studentSessionMonitor=setInterval(()=>validateStudentDashboardSession(false),10000);
+  window.addEventListener("focus",()=>validateStudentDashboardSession(false));
+  document.addEventListener("visibilitychange",()=>{
+    if(!document.hidden)validateStudentDashboardSession(false);
+  });
+}
+
 async function loadAccount(){
   const {data:{session},error:sessionError}=await supabaseClient.auth.getSession();
   if(sessionError)console.error(sessionError);
   if(!session?.user){window.location.replace("auth.html");return false}
   currentUser=session.user;
+  if(!await validateStudentDashboardSession(true))return false;
   hydrateStudentLocalState();
   const {data:profile,error}=await supabaseClient.from("profiles").select("id,full_name,phone,email,address,role").eq("id",currentUser.id).maybeSingle();
   if(error){console.error("Profile error:",error);showToast("Unable to load your profile.");return false}
@@ -1156,7 +1185,7 @@ window.loadSupportHistory=loadSupportHistory;
 
 async function logout(){
   if(logoutInProgress)return;logoutInProgress=true;$("logoutBtn").disabled=true;
-  try{const {error}=await supabaseClient.auth.signOut();if(error)throw error;location.replace("auth.html")}
+  try{const {error}=await supabaseClient.auth.signOut({scope:"local"});if(error)throw error;location.replace("auth.html")}
   catch(e){logoutInProgress=false;$("logoutBtn").disabled=false;showToast(e.message||"Unable to logout.")}
 }
 $("logoutBtn").addEventListener("click",logout);
@@ -1197,6 +1226,7 @@ async function init(){
   if(await logoutOnRefresh())return;
   $("dashboardBoot").textContent="Loading dashboard...";
   const ok=await loadAccount();if(!ok)return;
+  startStudentSessionMonitor();
   updateCounters();
   await Promise.all([loadBookings(),loadReviews(),loadExploreProperties(),refreshStudentBookingPause()]);
   window.setInterval(refreshStudentBookingPause,30000);
