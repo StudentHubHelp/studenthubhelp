@@ -128,3 +128,35 @@ test("booking pause fails closed in the shared client control and remains enforc
   assert.match(student, /refreshStudentBookingPause/);
   assert.match(owner, /refreshOwnerBookingPause/);
 });
+
+
+test("dashboard pages use isolated brand tokens without global mobile overrides", () => {
+  for (const page of [student, owner]) {
+    assert.ok(page.includes('href="assets/css/site-theme.css"'));
+    assert.ok(!page.includes('href="mobile.css"'));
+  }
+});
+
+test("student mobile navigation retains overlay, keyboard dismissal and device-safe controls", async () => {
+  const studentUi = await readFile(new URL("../student-dashboard-ui.css", import.meta.url), "utf8");
+  assert.ok(student.includes('id="sidebarOverlay"'));
+  assert.ok(student.includes('aria-controls="sidebar"'));
+  assert.ok(student.includes('aria-expanded="false"'));
+  assert.ok(student.includes('e.key==="Escape"'));
+  assert.ok(studentUi.includes("env(safe-area-inset-bottom)"));
+  assert.ok(studentUi.includes("font-size:16px!important"));
+  assert.ok(studentUi.includes("min-height:44px!important"));
+});
+
+test("owner mobile navigation supports overlay, Escape, scroll lock and accessible menu state", async () => {
+  const ownerUi = await readFile(new URL("../owner-dashboard-ui.css", import.meta.url), "utf8");
+  assert.ok(owner.includes('id="ownerSidebarOverlay"'));
+  assert.ok(owner.includes('aria-controls="sidebar"'));
+  assert.ok(owner.includes('aria-expanded="false"'));
+  assert.ok(owner.includes('event.key === "Escape"'));
+  assert.ok(owner.includes('ownerMobileMenuButton.setAttribute("aria-expanded"'));
+  assert.ok(owner.includes('document.body.classList.toggle("owner-sidebar-open"'));
+  assert.ok(ownerUi.includes(".owner-sidebar-overlay"));
+  assert.ok(ownerUi.includes("body.owner-sidebar-open"));
+  assert.ok(ownerUi.includes("prefers-reduced-motion"));
+});
