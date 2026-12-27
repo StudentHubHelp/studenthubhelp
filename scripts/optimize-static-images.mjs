@@ -12,6 +12,7 @@ const sources = [
 const root = "assets/optimized";
 await mkdir(path.join(root, "originals"), { recursive: true });
 for (const quality of [50, 60]) await mkdir(path.join(root, `q${quality}`), { recursive: true });
+for (const quality of [45, 55]) await mkdir(path.join(root, `avif${quality}`), { recursive: true });
 
 let sourceBytes = 0;
 for (const source of sources) {
@@ -27,6 +28,16 @@ for (const source of sources) {
       .toFile(output);
     const after = await stat(output);
     console.log(JSON.stringify({ source, quality, sourceBytes: before.size, optimizedBytes: after.size, savedBytes: before.size - after.size }));
+  }
+  for (const quality of [45, 55]) {
+    const output = path.join(root, `avif${quality}`, source.replace(".png", ".avif"));
+    await sharp(source)
+      .rotate()
+      .resize({ width: 800, height: 800, fit: "inside", withoutEnlargement: true })
+      .avif({ quality, effort: 6, chromaSubsampling: "4:2:0" })
+      .toFile(output);
+    const after = await stat(output);
+    console.log(JSON.stringify({ source, format: "avif", quality, sourceBytes: before.size, optimizedBytes: after.size, savedBytes: before.size - after.size }));
   }
 }
 console.log(JSON.stringify({ totalSourceBytes: sourceBytes }));
