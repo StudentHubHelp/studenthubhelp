@@ -5233,7 +5233,7 @@ function renderReviews(){
     const status=String(r.status||"pending").toLowerCase();
     const publishedText=clean(r.published_review_text)||(status==="published"?clean(r.review_text):"");
     const pendingText=clean(r.pending_review_text)||((status!=="published")?clean(r.review_text):"");
-    const pendingLabel=status==="rejected"?"Submitted review · Not approved":"${esc(pendingLabel)}";
+    const pendingLabel=status==="rejected"?"Submitted review · Not approved":"Student update · Awaiting Admin approval";
     const rating=Number(r.rating)||0;
     const stars="★".repeat(Math.max(0,Math.min(5,Math.round(rating))))+"☆".repeat(Math.max(0,5-Math.round(rating)));
     const response=ownerReviewResponses.find(x=>String(x.review_id)===String(r.id));
@@ -5241,7 +5241,7 @@ function renderReviews(){
     return `<article class="review" style="margin-bottom:14px;padding:18px;border:1px solid var(--shh-brand-line);border-radius:16px;background:#fff;">
       <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;"><div><strong style="font-size:14px;">${esc(r.user_name||"Student")}</strong><div style="margin-top:4px;color:var(--shh-brand-muted);font-size:10px;">${esc(propertyName)} · Review #${esc(r.id)}</div></div><div>${formatStatus(status)}</div></div>
       ${publishedText?`<div style="margin-top:13px;padding:13px;border-radius:12px;background:#f8fafc;"><div style="font-size:9px;font-weight:800;color:var(--shh-brand-muted);text-transform:uppercase;">Published student review</div><div style="margin-top:6px;color:#f59e0b;font-size:14px;">${stars}</div><p style="margin-top:7px;font-size:12px;line-height:1.7;color:#334155;white-space:pre-wrap;overflow-wrap:anywhere;">${esc(publishedText)}</p></div>`:""}
-      ${pendingText?`<div style="margin-top:12px;padding:13px;border-radius:12px;background:#fff7ed;border:1px solid #fed7aa;"><div style="font-size:9px;font-weight:800;color:#9a3412;text-transform:uppercase;">Student update · Awaiting Admin approval</div><p style="margin-top:7px;font-size:12px;line-height:1.7;color:#334155;white-space:pre-wrap;">${esc(pendingText)}</p></div>`:""}
+      ${pendingText?`<div style="margin-top:12px;padding:13px;border-radius:12px;background:#fff7ed;border:1px solid #fed7aa;"><div style="font-size:9px;font-weight:800;color:#9a3412;text-transform:uppercase;">${esc(pendingLabel)}</div><p style="margin-top:7px;font-size:12px;line-height:1.7;color:#334155;white-space:pre-wrap;">${esc(pendingText)}</p></div>`:""}
       <div style="margin-top:10px;color:#94a3b8;font-size:9px;">Submitted: ${esc(r.created_at?formatDate(r.created_at):"—")}</div>
       ${responseForm}
     </article>`;
