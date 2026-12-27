@@ -7,6 +7,11 @@ on:
       - "explore-listings.html"
       - "property-details.html"
       - "owner-dashboard.html"
+      - "student-dashboard.html"
+      - "dashboard-design-system.css"
+      - "dashboard-pro.css"
+      - "student-dashboard-ui.css"
+      - "owner-dashboard-ui.css"
       - "performance.js"
       - "chatbot/chatbot.js"
       - "service-worker.js"
@@ -33,6 +38,11 @@ on:
       - "explore-listings.html"
       - "property-details.html"
       - "owner-dashboard.html"
+      - "student-dashboard.html"
+      - "dashboard-design-system.css"
+      - "dashboard-pro.css"
+      - "student-dashboard-ui.css"
+      - "owner-dashboard-ui.css"
       - "performance.js"
       - "chatbot/chatbot.js"
       - "service-worker.js"
@@ -161,12 +171,36 @@ jobs:
                 await page.close();
               }
             }
+            const dashboardRoutes = [
+              {path:'/student-dashboard.html', bodyClass:'student-dashboard', pageCss:'student-dashboard-ui.css'},
+              {path:'/owner-dashboard.html', bodyClass:'owner-dashboard', pageCss:'owner-dashboard-ui.css'}
+            ];
+            for (const route of dashboardRoutes) {
+              for (const viewport of viewports) {
+                const page = await browser.newPage({ viewport });
+                await page.setJavaScriptEnabled(false);
+                const response = await page.goto('http://127.0.0.1:4173'+route.path, { waitUntil:'domcontentloaded', timeout:30000 });
+                if (!response || response.status() >= 400) failures.push(route.path+' ['+viewport.width+']: HTTP '+(response?.status() ?? 'no response'));
+                const layout = await page.evaluate(() => ({
+                  width: innerWidth,
+                  scrollWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
+                  bodyClasses: document.body.className,
+                  stylesheets: Array.from(document.querySelectorAll('link[rel="stylesheet"]')).map(link => link.getAttribute('href'))
+                }));
+                if (!layout.bodyClasses.split(/\\s+/).includes(route.bodyClass)) failures.push(route.path+' ['+viewport.width+']: missing page scope '+route.bodyClass);
+                for (const asset of ['dashboard-design-system.css','dashboard-pro.css','assets/css/site-theme.css',route.pageCss]) {
+                  if (!layout.stylesheets.some(href => href && href.endsWith(asset))) failures.push(route.path+' ['+viewport.width+']: missing stylesheet '+asset);
+                }
+                if (layout.scrollWidth > layout.width + 2) failures.push(route.path+' ['+viewport.width+']: dashboard horizontal overflow '+JSON.stringify(layout));
+                await page.close();
+              }
+            }
             await browser.close();
             if (failures.length) {
               console.error(failures.join('\n'));
               process.exit(1);
             }
-            console.log('Browser smoke tests passed: search interaction, listing states, property load, and 375/768/1440px overflow checks.');
+            console.log('Browser smoke tests passed: search/listing/property interactions and both Student/Owner dashboards at 375/768/1440px without horizontal overflow.');
           })().catch(error => { console.error(error); process.exit(1); });
           NODE
       - name: Build admin dashboard upload flows
