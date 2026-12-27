@@ -15,6 +15,8 @@ test("public service worker caches only allowlisted same-origin assets", async (
   assert.match(source, /url\.pathname\.startsWith\("\/functions\/"\)/);
   assert.match(source, /CACHE_FIRST_ASSETS\.includes\(url\.pathname\)/);
   assert.match(source, /NETWORK_FIRST_ASSETS\.includes\(url\.pathname\)/);
+  assert.match(source, /key\.startsWith\("studenthubhelp-static-"\) && key !== CACHE_NAME/);
+  assert.doesNotMatch(source, /keys\.filter\(\(key\) => key !== CACHE_NAME\)/);
   assert.match(source, /cache\.put\(url\.pathname, response\.clone\(\)\)/);
 });
 
