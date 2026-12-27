@@ -230,10 +230,12 @@ jobs:
           assert 'src="/logo-optimized.webp"' in chatbot, "Chatbot launcher and panel must use the optimized WebP logo"
           assert 'src="/logo.png"' not in chatbot, "Chatbot must not download the oversized original PNG logo"
           assert '<img src="/logo-optimized.webp"' in explore, "Explore header must use optimized WebP logo"
-          assert "https://studenthubhelp.in/logo-optimized.webp" in search, "Global Search fallback must use optimized WebP logo"
+          assert 'shh-card-image-placeholder' in search, "Global Search must show a branded placeholder when listing photos are missing"
+assert 'Photo not provided' in search, "Global Search must label the no-photo placeholder"
+assert 'this.nextElementSibling.hidden=false' in search, "Broken listing images must reveal the placeholder"
           assert "fetchpriority=\"'+(compact?'low':'high')+'\"" in property_page, "Property hero banner must prioritize the LCP image"
           assert search.index("search-query-parser.js") < search.index("search-phase6-universal.js"), "Search parser must remain before Phase 6"
-          print("Optimized logo, property hero preload, and search script order: PASS")
+          print("Optimized logo, accessible image fallbacks, property hero priority, and search script order: PASS")
           PY
       - name: Check no Upstash credential values are committed
         run: |
