@@ -1,0 +1,69 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
+
+test("Owner Dashboard uses public property URL and the complete claim form, never an internal property ID", async () => {
+  const owner = await read("../../owner-dashboard.html");
+  for (const id of ["claimPropertyName", "claimPropertyUrl", "claimName", "claimEmail", "claimPhone", "claimAddress", "claimProofType", "claimProofFile", "claimMessage"]) {
+    assert.match(owner, new RegExp('id="' + id + '"'));
+  }
+  assert.doesNotMatch(owner, /claimPropertyId|claimPropertyType/);
+  assert.match(owner, /submit_owner_claim_request/);
+  assert.match(owner, /claim-ownership-proofs/);
+  assert.doesNotMatch(owner, /from\(["']claim_requests["']\)\s*\.insert/);
+});
+
+test("Property details claim modal uses the same secure submission RPC and proof requirements", async () => {
+  const property = await read("../../_layouts/property.html");
+  assert.match(property, /claimPropertyUrl/);
+  assert.match(property, /claimOwnerEmail/);
+  assert.match(property, /claimOwnerAddress/);
+  assert.match(property, /claimProofFile/);
+  assert.match(property, /submit_owner_claim_request/);
+  assert.doesNotMatch(property, /from\(['"]claim_requests['"]\)\s*\.insert/);
+});
+
+test("Admin claim decisions use one RPC for both approval and rejection", async () => {
+  const admin = await read("../../admin/src/components/PlatformControlViews.tsx");
+  assert.match(admin, /admin_review_claim_request/);
+  assert.match(admin, /p_action:\s*action/);
+  assert.match(admin, /createSignedUrl\(path, 300\)/);
+  assert.doesNotMatch(admin, /admin_approve_claim_request/);
+  assert.doesNotMatch(admin, /from\(['"]claim_requests['"]\)\.update/);
+});
+
+test("claim request types include claimant contact and private evidence metadata", async () => {
+  const types = await read("../../admin/src/types.ts");
+  for (const field of ["property_url", "owner_email", "owner_address", "proof_path", "proof_type"]) {
+    assert.match(types, new RegExp(field));
+  }
+});
+
+test("migration maps only supported singular property types and validates the StudentHubHelp URL", async () => {
+  const migration = await read("../../supabase/migrations/20261227193000_claim_property_workflow.sql");
+  assert.match(migration, /hostel.*tiffin.*library.*cafe.*bookstore/is);
+  assert.match(migration, /studenthubhelp\\\\\.in/i);
+  assert.match(migration, /No matching property was found/i);
+  assert.match(migration, /owner_id is null/i);
+});
+
+test("ownership evidence is private, bounded, MIME-restricted, and owner/admin scoped", async () => {
+  const migration = await read("../../supabase/migrations/20261227193000_claim_property_workflow.sql");
+  assert.match(migration, /'claim-ownership-proofs',[\s\S]*?false[\s\S]*?10485760/i);
+  assert.match(migration, /application\/pdf.*image\/jpeg.*image\/png/i);
+  assert.match(migration, /claim_proof_owner_upload/i);
+  assert.match(migration, /private\.is_active_owner\(\)/i);
+  assert.match(migration, /or public\.is_admin\(\)/i);
+  assert.match(migration, /Ownership proof is missing; approval is blocked/i);
+});
+
+test("legacy claim-review RPC entry points are revoked in favour of the unified review RPC", async () => {
+  const migration = await read("../../supabase/migrations/20261227193000_claim_property_workflow.sql");
+  assert.match(migration, /admin_review_claim_request/i);
+  assert.match(migration, /revoke all on function public\.admin_approve_claim_request/i);
+  assert.match(migration, /revoke all on function public\.approve_claim_request/i);
+  assert.match(migration, /revoke all on function public\.reject_claim_request/i);
+  assert.match(migration, /revoke all on function public\.process_owner_claim/i);
+});
