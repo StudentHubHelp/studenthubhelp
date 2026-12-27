@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const student = await readFile(new URL("../../student-dashboard.html", import.meta.url), "utf8");
 const owner = await readFile(new URL("../../owner-dashboard.html", import.meta.url), "utf8");
 const migration = await readFile(
-  new URL("../../supabase/migrations/20261227180000_reviews_support_request_history.sql", import.meta.url),
+  new URL("../../supabase/migrations/20261227145436_reviews_support_request_history.sql", import.meta.url),
   "utf8",
 );
 
