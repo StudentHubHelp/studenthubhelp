@@ -270,8 +270,13 @@ REVOKE ALL ON FUNCTION private.restore_owner_gallery_main_after_change() FROM PU
 REVOKE ALL ON FUNCTION private.sync_owner_gallery_property(text, text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION private.sync_owner_gallery_listing_images() FROM PUBLIC, anon, authenticated;
 
--- Direct public image URLs remain readable; Storage object listing is no longer public.
+-- Public image URLs remain readable. Keep Storage object enumeration available to
+-- authenticated Admins while removing broad anonymous/public object-list access.
 DROP POLICY IF EXISTS "master_admin_storage_select" ON storage.objects;
+CREATE POLICY "master_admin_storage_select"
+ON storage.objects FOR SELECT TO authenticated
+USING (bucket_id = 'property-images' AND is_admin());
+
 DROP POLICY IF EXISTS "property images public read" ON storage.objects;
 DROP POLICY IF EXISTS "public read property images" ON storage.objects;
 
