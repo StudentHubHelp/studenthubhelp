@@ -88,3 +88,43 @@ test("owner dashboard workflows, safeguards and all sections remain wired", () =
     assert.ok(owner.includes(token), "Missing owner workflow safeguard: " + token);
   }
 });
+
+
+test("student dashboard integrations are connected to the authenticated Supabase user", () => {
+  assert.match(student, /from\("student_bookings"\)[\s\S]{0,300}\.eq\("student_id",currentUser\.id\)/);
+  assert.match(student, /from\("reviews"\)[\s\S]{0,300}\.eq\("student_id",currentUser\.id\)/);
+  assert.match(student, /from\("property_reports"\)\.insert\([\s\S]{0,300}reporter_id:currentUser\.id/);
+  assert.match(student, /from\("profiles"\)[\s\S]{0,250}\.eq\("id",currentUser\.id\)/);
+  assert.match(student, /table:"student_bookings",filter:"student_id=eq\."/);
+  assert.match(student, /table:"reviews",filter:"student_id=eq\."/);
+  assert.match(student, /kind:"dashboard_support"/);
+});
+
+test("student review duplicate lookup matches the database composite uniqueness key", () => {
+  assert.match(student, /\.eq\("student_id",currentUser\.id\)\.eq\("property_id",propertyId\)\.eq\("property_type",propertyType\)\.maybeSingle\(\)/);
+  assert.match(student, /property_type:propertyType,user_id:currentUser\.id,student_id:currentUser\.id/);
+});
+
+test("owner dashboard integrations retain authenticated ownership and row-scoped updates", () => {
+  assert.match(owner, /\.from\(table\)[\s\S]{0,200}\.eq\("owner_id",currentUser\.id\)/);
+  assert.match(owner, /\.from\("student_bookings"\)[\s\S]{0,400}\.in\([\s\S]{0,180}properties\.map\(p => p\.id\)/);
+  assert.match(owner, /\.eq\("property_id",booking\.property_id\)[\s\S]{0,100}\.eq\("property_table",booking\.property_table\)[\s\S]{0,100}\.eq\("status","pending"\)/);
+  assert.match(owner, /const role = String\(profile\?\.role[\s\S]{0,500}role !== "owner" \|\| status !== "active"/);
+  assert.match(owner, /\.from\("verification_requests"\)[\s\S]{0,700}\.eq\(\s*"owner_id",\s*currentUser\.id\s*\)/);
+});
+
+test("owner gallery uploads use the secure Edge Function and rollback orphaned assets", () => {
+  assert.match(owner, /functions\.invoke\(\s*"secure-property-image-upload"/);
+  assert.match(owner, /\.from\("owner_property_images"\)\s*\.insert\(/);
+  assert.match(owner, /\.storage\.from\("property-images"\)\.remove\(\[path\]\)/);
+  assert.match(owner, /property sync failed[\s\S]{0,500}upload was rolled back/);
+});
+
+test("booking pause fails closed in the shared client control and remains enforced by backend contract", async () => {
+  const bookingControl = await readFile(new URL("../js/booking-control.js", import.meta.url), "utf8");
+  assert.match(bookingControl, /if \(!db \|\| typeof db\.from !== 'function'\) return false/);
+  assert.match(bookingControl, /from\('booking_availability'\)/);
+  assert.match(bookingControl, /catch \(error\)[\s\S]{0,220}return false/);
+  assert.match(student, /refreshStudentBookingPause/);
+  assert.match(owner, /refreshOwnerBookingPause/);
+});

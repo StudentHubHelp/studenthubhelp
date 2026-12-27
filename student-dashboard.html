@@ -752,7 +752,7 @@ async function submitReview(){
   if(reviewText.length<5){showToast("Review must be at least 5 characters.");return}
   const btn=document.querySelector('#reviewModal button[onclick="submitReview()"]');if(btn){btn.disabled=true;btn.textContent="Submitting..."}
   try{
-    const {data:existing,error:existingError}=await supabaseClient.from("reviews").select("id").eq("student_id",currentUser.id).eq("property_id",propertyId).maybeSingle();
+    const {data:existing,error:existingError}=await supabaseClient.from("reviews").select("id").eq("student_id",currentUser.id).eq("property_id",propertyId).eq("property_type",propertyType).maybeSingle();
     if(existingError)throw existingError;if(existing){showToast("You have already submitted a review for this property.");return}
     const {error}=await supabaseClient.from("reviews").insert({property_id:propertyId,property_type:propertyType,user_id:currentUser.id,student_id:currentUser.id,user_name:currentProfile?.full_name||currentUser.email||"Student",rating,review_text:reviewText,status:"pending"});
     if(error)throw error;closeReviewModal();showToast("Review submitted successfully. It is pending admin approval.");await loadReviews()
