@@ -88,7 +88,7 @@ test("all known browser upload routes use the secure Edge Function, not direct S
 });
 
 test("migration disables direct authenticated inserts and limits bucket uploads to WebP", async () => {
-  const migration = await readRepoFile("../../supabase/migrations/20261227100000_secure_property_image_upload.sql");
+  const migration = await readRepoFile("../../supabase/migrations/20261227063853_secure_property_image_upload.sql");
   assert.match(migration, /drop policy if exists owner_upload_property_images_active_owner/i);
   assert.match(migration, /drop policy if exists master_admin_storage_insert/i);
   assert.match(migration, /file_size_limit = 10485760/);
