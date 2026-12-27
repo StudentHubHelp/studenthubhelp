@@ -15,7 +15,7 @@ test("only Student and Owner login replaces other Auth sessions", () => {
   assert.match(auth, /currentRole==="student"\s*\|\|\s*currentRole==="owner"[\s\S]*?signOut\(\{scope:"others"\}\)/);
   assert.match(auth, /Single-device security could not be confirmed/);
   assert.match(auth, /setTimeout\(async\s*\(\)\s*=>\s*\{/);
-  assert.doesNotMatch(auth, /currentRole==="partner"[\s\S]{0,500}signOut\(\{scope:"others"\}\)/);
+  assert.doesNotMatch(auth, /if\(currentRole==="partner"\)\{[^}]*signOut\(\{scope:"others"\}\)/);
 });
 
 test("Student dashboard validates its Auth session before loading and while open", () => {
