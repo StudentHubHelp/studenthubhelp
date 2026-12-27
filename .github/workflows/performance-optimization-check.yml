@@ -7,15 +7,18 @@ on:
       - "explore-listings.html"
       - "property-details.html"
       - "owner-dashboard.html"
+      - "add-listing.html"
       - "admin/src/components/PlatformControlViews.tsx"
       - "admin/src/components/AdvancedPropertyModal.tsx"
       - "admin/package.json"
       - "assets/css/site-header.css"
       - "supabase/functions/public-listings-cache/**"
+      - "supabase/functions/secure-property-image-upload/**"
       - "supabase/functions/job-worker/**"
       - "supabase/functions/brevo-unsubscribe-webhook/**"
       - "supabase/migrations/**"
       - "tests/scalability/**"
+      - "tests/security/**"
       - "docs/scaling-reliability-plan.md"
       - ".github/workflows/performance-optimization-check.yml"
   workflow_dispatch:
@@ -39,7 +42,7 @@ jobs:
           node-version: 22
       - name: Run scaling and reliability unit tests
         run: |
-          node --test tests/scalability/*.test.mjs
+          node --test tests/scalability/*.test.mjs tests/security/*.test.mjs
           node --check tests/scalability/load-test.mjs
       - name: Extract and syntax-check inline application scripts
         shell: bash
@@ -145,6 +148,7 @@ jobs:
           npx --yes esbuild supabase/functions/public-listings-cache/index.ts --bundle --platform=browser --external:jsr:* --outfile=/tmp/public-listings-cache.js
           npx --yes esbuild supabase/functions/job-worker/index.ts --bundle --platform=browser --external:jsr:* --external:npm:* --outfile=/tmp/job-worker.js
           npx --yes esbuild supabase/functions/brevo-unsubscribe-webhook/index.ts --bundle --platform=browser --external:jsr:* --external:npm:* --outfile=/tmp/brevo-unsubscribe-webhook.js
+          npx --yes esbuild supabase/functions/secure-property-image-upload/index.ts --bundle --platform=browser --external:jsr:* --external:npm:* --outfile=/tmp/secure-property-image-upload.js
       - name: Verify production Content-Encoding negotiation
         shell: bash
         run: |
