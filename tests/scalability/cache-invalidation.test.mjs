@@ -7,7 +7,7 @@ const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 test("public listing cache keys include the database-maintained category version", async () => {
   const source = await read("../../supabase/functions/public-listings-cache/index.ts");
   assert.match(source, /get_public_listing_cache_versions/);
-  assert.match(source, /CACHE_KEY_PREFIX\}:${category}:v${version}/);
+  assert.ok(source.includes("const key = `${CACHE_KEY_PREFIX}:${category}:v${version}`;"));
   assert.match(source, /getCategoryRows\(key, cacheVersions\?\.\[key\] \?\? null\)/);
   assert.match(source, /cache: "BYPASS"/);
   assert.match(source, /max-age=0, s-maxage=0, must-revalidate/);
