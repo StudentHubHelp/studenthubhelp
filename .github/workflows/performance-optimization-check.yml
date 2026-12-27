@@ -178,8 +178,10 @@ jobs:
             for (const route of dashboardRoutes) {
               for (const viewport of viewports) {
                 const page = await browser.newPage({ viewport });
-                await page.setJavaScriptEnabled(false);
+                page.on('pageerror', error => failures.push(route.path+' ['+viewport.width+']: '+error.message));
+                await page.route('**/auth.html*', route => route.abort());
                 const response = await page.goto('http://127.0.0.1:4173'+route.path, { waitUntil:'domcontentloaded', timeout:30000 });
+                await page.waitForTimeout(400);
                 if (!response || response.status() >= 400) failures.push(route.path+' ['+viewport.width+']: HTTP '+(response?.status() ?? 'no response'));
                 const layout = await page.evaluate(() => ({
                   width: innerWidth,
