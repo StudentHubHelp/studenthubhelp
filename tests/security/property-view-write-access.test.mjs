@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const migration = await readFile(
-  new URL("../../supabase/migrations/20261227074500_harden_property_view_write_access.sql", import.meta.url),
+  new URL("../../supabase/migrations/20261227142447_harden_property_view_write_access.sql", import.meta.url),
   "utf8",
 );
 const owner = await readFile(new URL("../../owner-dashboard.html", import.meta.url), "utf8");
