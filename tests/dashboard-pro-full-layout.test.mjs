@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const student = await readFile(new URL("../student-dashboard.html", import.meta.url), "utf8");
 const owner = await readFile(new URL("../owner-dashboard.html", import.meta.url), "utf8");
-const phase6Migration = await readFile(new URL("../supabase/migrations/20261227195000_phase6_gallery_availability_listing.sql", import.meta.url), "utf8");
+const phase6Migration = await readFile(new URL("../supabase/migrations/20261227154110_phase6_gallery_availability_listing.sql", import.meta.url), "utf8");
 const css = await readFile(new URL("../dashboard-pro.css", import.meta.url), "utf8");
 const system = await readFile(new URL("../dashboard-design-system.css", import.meta.url), "utf8");
 
