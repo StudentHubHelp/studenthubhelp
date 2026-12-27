@@ -25,6 +25,35 @@ on:
       - "scripts/smoke-test-edge-functions.mjs"
       - "docs/scaling-reliability-plan.md"
       - ".github/workflows/performance-optimization-check.yml"
+  push:
+    branches: [main]
+    paths:
+      - "global-search.html"
+      - "explore-listings.html"
+      - "property-details.html"
+      - "owner-dashboard.html"
+      - "performance.js"
+      - "chatbot/chatbot.js"
+      - "service-worker.js"
+      - "add-listing.html"
+      - "admin/src/components/PlatformControlViews.tsx"
+      - "admin/src/components/AdvancedPropertyModal.tsx"
+      - "admin/package.json"
+      - "assets/css/site-header.css"
+      - "supabase/functions/public-listings-cache/**"
+      - "supabase/functions/secure-property-image-upload/**"
+      - "supabase/functions/job-worker/**"
+      - "supabase/functions/brevo-unsubscribe-webhook/**"
+      - "supabase/migrations/**"
+      - "tests/scalability/**"
+      - "tests/security/**"
+      - "scripts/smoke-test-edge-functions.mjs"
+      - "scripts/generate-property-pages.mjs"
+      - "scripts/property-seo-title.mjs"
+      - "scripts/generate-top5-pages.mjs"
+      - "properties/**"
+      - "docs/scaling-reliability-plan.md"
+      - ".github/workflows/performance-optimization-check.yml"
   workflow_dispatch:
 
 permissions:
@@ -168,7 +197,26 @@ jobs:
             echo "$line"
             echo "$line" >> "$GITHUB_STEP_SUMMARY"
           done
+      - name: Wait for GitHub Pages production deployment
+        if: github.ref == 'refs/heads/main'
+        timeout-minutes: 12
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected_property_title='Bright Future Boys Hostel | Hostel in Sikar | StudentHubHelp'
+          for attempt in $(seq 1 60); do
+            search_html=$(curl -fsS https://studenthubhelp.in/global-search.html || true)
+            property_html=$(curl -fsS https://studenthubhelp.in/properties/hostel/bright-future-boys-hostel-near-allen-dhobiyon-ka-mohalla-sikar/ || true)
+            if printf '%s' "$search_html" | grep -q 'shh-card-image-placeholder' && printf '%s' "$property_html" | grep -Fq "<title>$expected_property_title</title>"; then
+              echo "GitHub Pages has published the Phase 6 search placeholders and property title."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "GitHub Pages did not publish the expected Phase 6 content within 10 minutes."
+          exit 1
       - name: Lighthouse mobile/tablet/desktop baseline on GitHub production
+        if: github.ref == 'refs/heads/main'
         timeout-minutes: 20
         shell: bash
         run: |
@@ -214,6 +262,7 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '# Lighthouse production baseline\n\nThese reports measure the currently deployed GitHub production site, not the unmerged PR branch. Times are milliseconds; CLS is unitless.\n\n'+table+'\n');
           NODE
       - name: Upload Lighthouse baseline reports
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: performance-lighthouse-baseline
@@ -230,10 +279,14 @@ jobs:
           assert 'src="/logo-optimized.webp"' in chatbot, "Chatbot launcher and panel must use the optimized WebP logo"
           assert 'src="/logo.png"' not in chatbot, "Chatbot must not download the oversized original PNG logo"
           assert '<img src="/logo-optimized.webp"' in explore, "Explore header must use optimized WebP logo"
-          assert "https://studenthubhelp.in/logo-optimized.webp" in search, "Global Search fallback must use optimized WebP logo"
-          assert "fetchpriority=\"'+(compact?'low':'high')+'\"" in property_page, "Property hero banner must prioritize the LCP image"
+          assert 'shh-card-image-placeholder' in search, "Global Search must show a branded placeholder when listing photos are missing"
+          assert 'Photo not provided' in search, "Global Search must label the no-photo placeholder"
+          assert 'this.nextElementSibling.hidden=false' in search, "Broken listing images must reveal the placeholder"
+          assert "fetchpriority=\"'+(index===0?'high':'low')+'\"" in property_page, "Real property hero photos must retain high priority"
+          category_fallback = property_page.split("function categoryBanner", 1)[1].split("\n", 1)[0]
+          assert "PHOTO NOT PROVIDED" in category_fallback and "<img" not in category_fallback and "cfg.banner" not in category_fallback, "Missing-photo property galleries must use a CSS placeholder"
           assert search.index("search-query-parser.js") < search.index("search-phase6-universal.js"), "Search parser must remain before Phase 6"
-          print("Optimized logo, property hero preload, and search script order: PASS")
+          print("Optimized logo, accessible image fallbacks, property hero priority, and search script order: PASS")
           PY
       - name: Check no Upstash credential values are committed
         run: |

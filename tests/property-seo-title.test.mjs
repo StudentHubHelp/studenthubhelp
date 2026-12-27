@@ -1,0 +1,30 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { buildPropertySeoTitle } from "../scripts/property-seo-title.mjs";
+
+test("property title keeps the requested name/category/city/brand formula at 60 characters", () => {
+  const title = buildPropertySeoTitle("Bright Future Boys Hostel", "Hostel", "Sikar");
+  assert.equal(title, "Bright Future Boys Hostel | Hostel in Sikar | StudentHubHelp");
+  assert.equal(title.length, 60);
+});
+
+test("long property names are shortened only in the SEO title", () => {
+  const title = buildPropertySeoTitle("A Very Long Student Accommodation Property Name That Exceeds The Google Title Length", "Tiffin", "Sikar");
+  assert.ok(title.length <= 60);
+  assert.match(title, /\| Tiffin in Sikar \| StudentHubHelp$/);
+  assert.match(title, /…/);
+});
+
+test("long city labels are safely shortened while preserving category and brand", () => {
+  const title = buildPropertySeoTitle("A Hostel", "Bookstore", "A Very Long City Name That Exceeds The SEO Title Limit");
+  assert.ok(title.length <= 60);
+  assert.match(title, /\| Bookstore in .+… \| StudentHubHelp$/);
+});
+
+test("property detail defaults no longer contain Best and runtime uses the same formula", async () => {
+  const source = await readFile(new URL("../property-details.html", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /Best Property Details/);
+  assert.match(source, /function buildPropertySeoTitle\(/);
+  assert.match(source, /buildPropertySeoTitle\(name,\(\{hostel:'Hostel',tiffin:'Tiffin',library:'Library',cafe:'Cafe',bookstore:'Bookstore'\}\)\[type\]/);
+});
