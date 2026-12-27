@@ -26,6 +26,10 @@ The function requires a valid Supabase user JWT, checks the user's active profil
 
 The existing `property-images` bucket remains public because listing images are public assets. Existing objects and URLs are not rewritten. Authenticated direct INSERT policies are removed so clients cannot bypass byte-level validation; the Edge Function performs uploads with the service role only after its own authorization checks. Existing read, update, and delete policies are not changed by this migration.
 
+## Applied migration tracking
+
+The production Storage policy/bucket migration is recorded in Supabase as version `20261227063853`; the repository migration filename uses the same version to prevent CLI history drift.
+
 ## Rollout order
 
 1. Merge the frontend and Edge Function changes through GitHub after CI passes.
