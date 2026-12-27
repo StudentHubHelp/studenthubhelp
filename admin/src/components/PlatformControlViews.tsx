@@ -182,12 +182,16 @@ const approve = async (id: string | number) => {
     };
     const openProof = async (path?: string) => {
       if (!path) { alert('No ownership proof was attached to this request.'); return; }
+      const proofWindow = window.open('about:blank', '_blank');
+      if (!proofWindow) { alert('Allow pop-ups to view the private ownership proof.'); return; }
+      proofWindow.opener = null;
       try {
         const { data, error } = await supabase.storage.from('claim-ownership-proofs').createSignedUrl(path, 300);
         if (error) throw error;
         if (!data?.signedUrl) throw new Error('A secure proof link could not be created.');
-        window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
+        proofWindow.location.href = data.signedUrl;
       } catch (e: any) {
+        proofWindow.close();
         alert(e?.message || 'Unable to open ownership proof.');
       }
     };
@@ -215,7 +219,7 @@ const approve = async (id: string | number) => {
                   <td className="p-4 text-slate-300">{r.owner_phone || r.phone || '—'}</td>
                   <td className="p-4 text-slate-300 min-w-48">{r.owner_address || '—'}</td>
                   <td className="p-4 text-slate-300 min-w-48">{r.message || '—'}</td>
-                  <td className="p-4"><div className="text-slate-300 mb-2">{r.proof_type?.replaceAll('_', ' ') || 'Legacy request'}</div><button type="button" onClick={() => openProof(r.proof_path || r.proof_url)} className="px-3 py-1.5 rounded-lg bg-cyan-500/10 text-cyan-200 border border-cyan-400/30 font-bold">View Proof</button></td>
+                  <td className="p-4"><div className="text-slate-300 mb-2">{r.proof_type?.replaceAll('_', ' ') || 'Legacy request'}</div><button type="button" onClick={() => openProof(r.proof_path)} className="px-3 py-1.5 rounded-lg bg-cyan-500/10 text-cyan-200 border border-cyan-400/30 font-bold">View Proof</button></td>
                   <td className="p-4 text-slate-400 whitespace-nowrap">{fmtDate(r.created_at)}</td>
                   <td className="p-4"><Badge status={r.status}/></td>
                   <td className="p-4"><div className="flex flex-col gap-2 min-w-28">
