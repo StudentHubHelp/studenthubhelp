@@ -1180,7 +1180,21 @@ function subscribeRealtime(){
 }
 supabaseClient.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT"||!session?.user)location.replace("auth.html")});
 
+async function logoutOnRefresh(){
+  const navigation=performance.getEntriesByType("navigation")[0];
+  if(navigation?.type!=="reload")return false;
+  try{
+    const {error}=await supabaseClient.auth.signOut({scope:"local"});
+    if(error)console.error("Student refresh logout:",error);
+  }catch(error){
+    console.error("Student refresh logout:",error);
+  }
+  window.location.replace("auth.html");
+  return true;
+}
+
 async function init(){
+  if(await logoutOnRefresh())return;
   $("dashboardBoot").textContent="Loading dashboard...";
   const ok=await loadAccount();if(!ok)return;
   updateCounters();
