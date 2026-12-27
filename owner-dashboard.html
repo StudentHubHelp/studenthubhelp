@@ -3219,6 +3219,15 @@ async function checkAuth(){
   if(claimPhoneInput && !claimPhoneInput.value) claimPhoneInput.value=profile.phone || "";
   const claimAddressInput=document.getElementById("claimAddress");
   if(claimAddressInput && !claimAddressInput.value) claimAddressInput.value=profile.address || "";
+  try{
+    const claimContext=JSON.parse(localStorage.getItem("studenthub_claim_prefill")||"null");
+    if(claimContext && typeof claimContext==="object"){
+      const propertyNameInput=document.getElementById("claimPropertyName");
+      const propertyUrlInput=document.getElementById("claimPropertyUrl");
+      if(propertyNameInput && !propertyNameInput.value) propertyNameInput.value=String(claimContext.propertyName||"").slice(0,180);
+      if(propertyUrlInput && !propertyUrlInput.value) propertyUrlInput.value=String(claimContext.propertyUrl||"");
+    }
+  }catch(error){console.warn("Claim form prefill unavailable:",error);}
   return true;
 }
 
@@ -5798,6 +5807,7 @@ document.getElementById("claimForm")?.addEventListener("submit", async e => {
     if(error) throw error;
     showToast("Claim request submitted. Admin will verify your ownership proof.");
     form.reset();
+    localStorage.removeItem("studenthub_claim_prefill");
     showSection("requests");
     await loadRequests();
   }catch(error){
@@ -6138,6 +6148,10 @@ async function init(){
   window.setInterval(refreshOwnerBookingPause,30000);
 
   startRealtime();
+
+  const claimPrefill=localStorage.getItem("studenthub_claim_prefill");
+  const requestedSection=new URLSearchParams(location.search).get("section");
+  if(claimPrefill || requestedSection==="claim") showSection("claim");
 
 }
 
