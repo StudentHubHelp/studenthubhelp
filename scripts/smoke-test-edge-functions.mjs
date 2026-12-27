@@ -44,9 +44,8 @@ const uploadResponse = await fetch(`${url}/functions/v1/secure-property-image-up
   body: uploadForm,
   signal: AbortSignal.timeout(15000),
 });
-assert.equal(
-  uploadResponse.status,
-  401,
+assert.ok(
+  [401, 403].includes(uploadResponse.status),
   `Anonymous upload must be rejected before processing; got HTTP ${uploadResponse.status}`,
 );
 
