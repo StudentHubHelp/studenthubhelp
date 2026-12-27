@@ -19,3 +19,27 @@ test("load harness rejects unsafe targets and excessive concurrency", async () =
   await assert.rejects(() => runLoadTest({ url: "http://example.com", requests: 1 }));
   await assert.rejects(() => runLoadTest({ url: "https://studenthubhelp.in", concurrency: 51, requests: 1 }));
 });
+
+
+test("load harness forwards caller-supplied public Supabase headers on GET requests", async () => {
+  const calls = [];
+  const result = await runLoadTest({
+    url: "https://example.test/public",
+    concurrency: 2,
+    requests: 3,
+    headers: { apikey: "public-key", Authorization: "Bearer public-key", Origin: "https://studenthubhelp.in" },
+    fetchImpl: async (target, options) => {
+      calls.push({ url: target.toString(), ...options });
+      return new Response("ok", { status: 200 });
+    },
+  });
+  assert.equal(result.failures, 0);
+  assert.equal(calls.length, 3);
+  for (const call of calls) {
+    assert.equal(call.method, "GET");
+    assert.equal(call.headers.apikey, "public-key");
+    assert.equal(call.headers.Authorization, "Bearer public-key");
+    assert.equal(call.headers.Origin, "https://studenthubhelp.in");
+    assert.equal(call.headers["cache-control"], "no-cache");
+  }
+});
