@@ -95,7 +95,7 @@ jobs:
                 const response = await page.goto('http://127.0.0.1:4173'+route, { waitUntil:'domcontentloaded', timeout:30000 });
                 if (!response || response.status() >= 400) failures.push(route+' ['+viewport.width+']: HTTP '+(response?.status() ?? 'no response'));
                 await page.waitForTimeout(1800);
-                const size = await page.evaluate(() => ({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,bodyWidth:document.body.scrollWidth}));
+                const size = await page.evaluate(() => ({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,bodyWidth:document.body.scrollWidth,offenders:Array.from(document.querySelectorAll('body *')).map(el=>({tag:el.tagName,id:el.id,className:typeof el.className==='string'?el.className:'',right:Math.round(el.getBoundingClientRect().right),left:Math.round(el.getBoundingClientRect().left),width:Math.round(el.getBoundingClientRect().width)})).filter(el=>el.right>innerWidth+2||el.left< -2).sort((a,b)=>b.right-a.right).slice(0,8)}));
                 if (size.scrollWidth > size.width + 2 || size.bodyWidth > size.width + 2) failures.push(route+' ['+viewport.width+']: horizontal overflow '+JSON.stringify(size));
                 if (route === '/global-search.html' && viewport.width === 375) {
                   await page.locator('#globalSearchInput').fill('Sikar');
