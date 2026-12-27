@@ -3211,6 +3211,14 @@ async function checkAuth(){
   }
 
   currentProfile = profile;
+  const claimEmailInput=document.getElementById("claimEmail");
+  if(claimEmailInput) claimEmailInput.value=profile.email || currentUser.email || "";
+  const claimNameInput=document.getElementById("claimName");
+  if(claimNameInput && !claimNameInput.value) claimNameInput.value=profile.full_name || "";
+  const claimPhoneInput=document.getElementById("claimPhone");
+  if(claimPhoneInput && !claimPhoneInput.value) claimPhoneInput.value=profile.phone || "";
+  const claimAddressInput=document.getElementById("claimAddress");
+  if(claimAddressInput && !claimAddressInput.value) claimAddressInput.value=profile.address || "";
   return true;
 }
 
@@ -5748,7 +5756,7 @@ async function loadRequests(){
   container.innerHTML=`
     ${listings.length?`<h3 style="font-size:13px;margin-bottom:10px;">Listing Requests</h3>${listings.map(r=>`<div class="activity-item"><div class="activity-icon"><i class="fa-solid fa-building"></i></div><div style="flex:1"><strong>${esc(r.name||"Listing")}</strong><small>${esc(r.category||"")} · ${esc(formatDate(r.created_at))}</small>${r.admin_note?`<small style="display:block;margin-top:5px;">Admin note: ${esc(r.admin_note)}</small>`:""}</div>${formatStatus(r.status)}</div>`).join("")}`:""}
     ${listingHistoryHtml}
-    ${claims.length?`<h3 style="font-size:13px;margin:20px 0 10px;">Claim Requests</h3>${claims.map(r=>`<div class="activity-item"><div class="activity-icon"><i class="fa-solid fa-link"></i></div><div style="flex:1"><strong>Property #${esc(r.property_id)}</strong><small>${esc(r.property_type||"")} · ${esc(formatDate(r.created_at))}</small>${r.admin_note?`<small style="display:block;margin-top:5px;">Admin note: ${esc(r.admin_note)}</small>`:""}</div>${formatStatus(r.status)}</div>`).join("")}`:""}
+    ${claims.length?`<h3 style="font-size:13px;margin:20px 0 10px;">Claim Requests</h3>${claims.map(r=>`<div class="activity-item"><div class="activity-icon"><i class="fa-solid fa-link"></i></div><div style="flex:1"><strong>${esc(r.property_name||"Property claim")}</strong><small>${esc(r.property_type||"")} · ${esc(formatDate(r.created_at))}</small>${r.property_url?`<small><a href="${esc(r.property_url)}" target="_blank" rel="noopener noreferrer">View property listing</a></small>`:""}${r.admin_note?`<small style="display:block;margin-top:5px;">Admin note: ${esc(r.admin_note)}</small>`:""}</div>${formatStatus(r.status)}</div>`).join("")}`:""}
     ${verifications.length?`<h3 style="font-size:13px;margin:20px 0 10px;">Verification Requests</h3>${verifications.map(r=>`<div class="activity-item"><div class="activity-icon"><i class="fa-solid fa-shield-halved"></i></div><div style="flex:1"><strong>Property #${esc(r.property_id)}</strong><small>${esc(formatDate(r.created_at))}</small>${r.admin_note?`<small style="display:block;margin-top:5px;">Admin note: ${esc(r.admin_note)}</small>`:""}</div>${formatStatus(r.status)}</div>`).join("")}`:""}
   `;
 }
