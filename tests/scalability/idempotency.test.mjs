@@ -6,7 +6,7 @@ const root = new URL("../../", import.meta.url);
 const read = path => readFile(new URL(path, root), "utf8");
 
 test("Brevo queue derives a stable SHA-256 key and enforces uniqueness before enqueue", async () => {
-  const sql = await read("supabase/migrations/20261227053500_durable_brevo_unsubscribe_queue.sql");
+  const sql = await read("supabase/migrations/20261227055117_durable_brevo_unsubscribe_queue.sql");
   assert.match(sql, /studenthubhelp_job_idempotency/);
   assert.match(sql, /event_key text primary key/);
   assert.match(sql, /extensions\.digest/);
