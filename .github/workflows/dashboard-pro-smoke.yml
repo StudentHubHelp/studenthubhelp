@@ -7,6 +7,7 @@ on:
       - "student-dashboard.html"
       - "owner-dashboard.html"
       - "tests/dashboard-pro-smoke.test.mjs"
+      - "tests/dashboard-pro-full-layout.test.mjs"
       - ".github/workflows/dashboard-pro-smoke.yml"
   push:
     branches: [main]
@@ -33,6 +34,7 @@ jobs:
       - name: Run dashboard smoke tests
         run: node --test tests/dashboard-pro-smoke.test.mjs
       - name: Verify Dashboard Pro assets on GitHub Pages production
+        if: github.event_name == 'push'
         shell: bash
         run: |
           set -euo pipefail
@@ -48,7 +50,7 @@ jobs:
             css_ok=false
             grep -q 'href="dashboard-pro.css"' "$tmpdir/student.html" 2>/dev/null && student_ok=true
             grep -q 'href="dashboard-pro.css"' "$tmpdir/owner.html" 2>/dev/null && owner_ok=true
-            grep -q -- '--shh-dp-green:#0F3C2D' "$tmpdir/dashboard-pro.css" 2>/dev/null && css_ok=true
+            grep -q -- '--dp-forest:#0F3C2D' "$tmpdir/dashboard-pro.css" 2>/dev/null && css_ok=true
             echo "Attempt $attempt/20: student=$student_status ($student_ok), owner=$owner_status ($owner_ok), css=$css_status ($css_ok)"
             if [[ "$student_status" == "200" && "$owner_status" == "200" && "$css_status" == "200" && "$student_ok" == "true" && "$owner_ok" == "true" && "$css_ok" == "true" ]]; then
               echo "GitHub Pages production verified: both dashboards reference the live Dashboard Pro stylesheet."
