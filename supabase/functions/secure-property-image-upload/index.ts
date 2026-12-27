@@ -76,16 +76,6 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  let requestBody: Uint8Array;
-  try {
-    requestBody = await readBoundedBody(req.body, MAX_MULTIPART_BODY_BYTES);
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : "";
-    return json(reason === "request_body_too_large" ? 413 : 400, {
-      error: reason === "request_body_too_large" ? "image_too_large" : "invalid_request_body",
-    }, origin);
-  }
-
   const userClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     global: { headers: { Authorization: authorization } },
     auth: { persistSession: false, autoRefreshToken: false },
@@ -97,6 +87,16 @@ Deno.serve(async (req: Request) => {
   const { data: userData, error: userError } = await userClient.auth.getUser();
   const user = userData?.user;
   if (userError || !user) return json(401, { error: "invalid_session" }, origin);
+
+  let requestBody: Uint8Array;
+  try {
+    requestBody = await readBoundedBody(req.body, MAX_MULTIPART_BODY_BYTES);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : "";
+    return json(reason === "request_body_too_large" ? 413 : 400, {
+      error: reason === "request_body_too_large" ? "image_too_large" : "invalid_request_body",
+    }, origin);
+  }
 
   let form: FormData;
   try {
