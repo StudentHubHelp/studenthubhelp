@@ -47,37 +47,34 @@ begin
     set version = current_version.version + 1,
         updated_at = now();
 
-  if tg_op = 'DELETE' then
-    return old;
-  end if;
-  return new;
+  return null;
 end;
 $$;
 
 drop trigger if exists trg_bump_public_listing_cache_version on public.hostels;
 create trigger trg_bump_public_listing_cache_version
 after insert or update or delete on public.hostels
-for each row execute function private.bump_public_listing_cache_version();
+for each statement execute function private.bump_public_listing_cache_version();
 
 drop trigger if exists trg_bump_public_listing_cache_version on public.tiffins;
 create trigger trg_bump_public_listing_cache_version
 after insert or update or delete on public.tiffins
-for each row execute function private.bump_public_listing_cache_version();
+for each statement execute function private.bump_public_listing_cache_version();
 
 drop trigger if exists trg_bump_public_listing_cache_version on public.libraries;
 create trigger trg_bump_public_listing_cache_version
 after insert or update or delete on public.libraries
-for each row execute function private.bump_public_listing_cache_version();
+for each statement execute function private.bump_public_listing_cache_version();
 
 drop trigger if exists trg_bump_public_listing_cache_version on public.cafes;
 create trigger trg_bump_public_listing_cache_version
 after insert or update or delete on public.cafes
-for each row execute function private.bump_public_listing_cache_version();
+for each statement execute function private.bump_public_listing_cache_version();
 
 drop trigger if exists trg_bump_public_listing_cache_version on public.bookstores;
 create trigger trg_bump_public_listing_cache_version
 after insert or update or delete on public.bookstores
-for each row execute function private.bump_public_listing_cache_version();
+for each statement execute function private.bump_public_listing_cache_version();
 
 create or replace function public.get_public_listing_cache_versions()
 returns jsonb
