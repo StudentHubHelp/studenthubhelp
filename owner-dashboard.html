@@ -2639,51 +2639,18 @@ body:not(.student-dashboard):has(#section-overview) button:focus-visible,body:no
     </div>
 
     <form id="claimForm">
-
       <div class="form-grid">
-
-        <div class="field">
-          <label>Property ID *</label>
-          <input id="claimPropertyId" required>
-        </div>
-
-        <div class="field">
-          <label>Property Type *</label>
-
-          <select id="claimPropertyType" required>
-
-            <option value="">Select</option>
-            <option value="hostels">Hostel</option>
-            <option value="tiffins">Tiffin</option>
-            <option value="cafes">Cafe</option>
-            <option value="libraries">Library</option>
-            <option value="bookstores">Bookstore</option>
-
-          </select>
-
-        </div>
-
-        <div class="field">
-          <label>Your Name *</label>
-          <input id="claimName" required>
-        </div>
-
-        <div class="field">
-          <label>Phone *</label>
-          <input id="claimPhone" required>
-        </div>
-
-        <div class="field full">
-          <label>Message</label>
-          <textarea id="claimMessage"></textarea>
-        </div>
-
+        <div class="field"><label>Property Name *</label><input id="claimPropertyName" maxlength="180" required placeholder="Enter the listed property name"></div>
+        <div class="field"><label>Property URL *</label><input id="claimPropertyUrl" type="url" required placeholder="https://studenthubhelp.in/properties/..."></div>
+        <div class="field"><label>Owner Name *</label><input id="claimName" maxlength="100" required></div>
+        <div class="field"><label>Email Address *</label><input id="claimEmail" type="email" maxlength="320" required></div>
+        <div class="field"><label>Phone Number *</label><input id="claimPhone" type="tel" maxlength="20" required></div>
+        <div class="field full"><label>Full Address *</label><textarea id="claimAddress" maxlength="500" required placeholder="Enter your full contact address"></textarea></div>
+        <div class="field"><label>Ownership Proof Type *</label><select id="claimProofType" required><option value="">Select document type</option><option value="ownership_document">Property Ownership Document</option><option value="rent_lease_agreement">Rent / Lease Agreement</option><option value="management_authorization_letter">Property Management Authorization Letter</option></select></div>
+        <div class="field"><label>Upload Ownership Proof *</label><input id="claimProofFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required><small style="display:block;margin-top:5px;color:var(--muted)">PDF, JPG or PNG · Maximum 10 MB · Private to you and authorized admins</small></div>
+        <div class="field full"><label>Message (Optional)</label><textarea id="claimMessage" maxlength="1000"></textarea></div>
       </div>
-
-      <button class="btn primary">
-        Submit Claim Request
-      </button>
-
+      <button class="btn primary" id="claimSubmitBtn" type="submit">Submit Claim Request</button>
     </form>
 
   </div>
@@ -5790,85 +5757,50 @@ async function loadRequests(){
    CLAIM
 ========================================================= */
 
-document
-  .getElementById("claimForm")
-  .addEventListener(
-    "submit",
-    async e => {
-
-      e.preventDefault();
-
-      const {
-        error
-      } = await db
-        .from("claim_requests")
-        .insert({
-
-          property_id:
-            clean(
-              document.getElementById(
-                "claimPropertyId"
-              ).value
-            ),
-
-          property_type:
-            clean(
-              document.getElementById(
-                "claimPropertyType"
-              ).value
-            ),
-
-          owner_id:
-            currentUser.id,
-
-          owner_name:
-            clean(
-              document.getElementById(
-                "claimName"
-              ).value
-            ),
-
-          owner_phone:
-            clean(
-              document.getElementById(
-                "claimPhone"
-              ).value
-            ),
-
-          message:
-            clean(
-              document.getElementById(
-                "claimMessage"
-              ).value
-            ),
-
-          status:"pending"
-
-        });
-
-      if(error){
-
-        showToast(
-          error.message,
-          "error"
-        );
-
-        return;
-
-      }
-
-      showToast(
-        "Claim request submitted."
-      );
-
-      e.target.reset();
-
-      showSection("requests");
-
-      await loadRequests();
-
-    }
-  );
+document.getElementById("claimForm")?.addEventListener("submit", async e => {
+  e.preventDefault();
+  const form=e.currentTarget;
+  const submit=document.getElementById("claimSubmitBtn");
+  const file=document.getElementById("claimProofFile")?.files?.[0];
+  const propertyUrl=clean(document.getElementById("claimPropertyUrl").value);
+  let proofPath=null;
+  if(!currentUser){showToast("Please sign in again before submitting.","error");return;}
+  try{
+    const parsedUrl=new URL(propertyUrl);
+    if(parsedUrl.protocol!=="https:" || !["studenthubhelp.in","www.studenthubhelp.in"].includes(parsedUrl.hostname.toLowerCase())) throw new Error("Enter a valid StudentHubHelp property URL.");
+    if(!file) throw new Error("Please upload an ownership proof document.");
+    if(!["application/pdf","image/jpeg","image/png"].includes(file.type) || file.size>10*1024*1024) throw new Error("Proof must be a PDF, JPG or PNG file up to 10 MB.");
+    submit.disabled=true;
+    submit.textContent="Uploading proof and submitting...";
+    const extension=file.type==="application/pdf"?"pdf":file.type==="image/png"?"png":"jpg";
+    proofPath=currentUser.id+"/"+crypto.randomUUID()+"."+extension;
+    const {error:uploadError}=await db.storage.from("claim-ownership-proofs").upload(proofPath,file,{contentType:file.type,upsert:false});
+    if(uploadError) throw uploadError;
+    const {error}=await db.rpc("submit_owner_claim_request",{
+      p_property_url:propertyUrl,
+      p_property_name:clean(document.getElementById("claimPropertyName").value),
+      p_owner_name:clean(document.getElementById("claimName").value),
+      p_owner_email:clean(document.getElementById("claimEmail").value).toLowerCase(),
+      p_owner_phone:clean(document.getElementById("claimPhone").value),
+      p_owner_address:clean(document.getElementById("claimAddress").value),
+      p_message:clean(document.getElementById("claimMessage").value),
+      p_proof_path:proofPath,
+      p_proof_type:document.getElementById("claimProofType").value
+    });
+    if(error) throw error;
+    showToast("Claim request submitted. Admin will verify your ownership proof.");
+    form.reset();
+    showSection("requests");
+    await loadRequests();
+  }catch(error){
+    if(proofPath) await db.storage.from("claim-ownership-proofs").remove([proofPath]);
+    console.error("Claim request submission failed:",error);
+    showToast(error?.message||"Unable to submit claim request.","error");
+  }finally{
+    submit.disabled=false;
+    submit.textContent="Submit Claim Request";
+  }
+});
 
 /* =========================================================
    PROFILE UPDATE
