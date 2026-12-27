@@ -159,10 +159,76 @@ const approve = async (id: string | number) => {
   }
 
   if (currentSubTab === 'claim-requests') {
-    const pendingClaims = claimRequests.filter(r=>String(r.status||'pending').toLowerCase()==='pending');
-    const approve = async (id:string|number) => { setBusyId(id); try { const {error}=await supabase.rpc('admin_approve_claim_request',{p_claim_id:Number(id)}); if(error)throw error; onApproveClaim(id); setBusyId(null); } catch(e:any){alert(e?.message||'Claim approval failed. Ownership was not changed.');setBusyId(null);} };
-    const reject = async (id:string|number) => { setBusyId(id); try { const {error}=await supabase.from('claim_requests').update({status:'rejected',updated_at:new Date().toISOString()}).eq('id',id).eq('status','pending'); if(error)throw error; onRejectClaim(id); setBusyId(null); } catch(e:any){alert(e?.message||'Claim rejection failed.');setBusyId(null);} };
-    return <div className="space-y-6"><div><h2 className="text-2xl font-serif font-extrabold text-white">Owner Claim Requests</h2><p className="text-xs text-slate-400 mt-1">A claim never grants ownership directly. It becomes an owner request first and only an admin approval changes the property owner.</p></div><div className="rounded-3xl bg-[#081026] border border-slate-800 overflow-hidden shadow-xl"><div className="overflow-x-auto"><table className="w-full text-left text-xs"><thead className="bg-[#0d1838] text-amber-300 font-bold"><tr>{['Request','Property','Type','Claimant','Phone','Submitted','Status','Actions'].map(h=><th key={h} className="p-4">{h}</th>)}</tr></thead><tbody className="divide-y divide-slate-800/60">{pendingClaims.length?pendingClaims.map(r=>{const p=propertyByKey.get(`${tableFor(r.property_type)}:${r.property_id}`)||propertyByKey.get(`:${r.property_id}`);const o=ownerById.get(String(r.claimant_id||''));return <tr key={r.id} className="hover:bg-slate-800/40"><td className="p-4 font-mono text-slate-400">#{r.id}</td><td className="p-4 font-bold text-white">{r.property_name||p?.name||(r.property_id?`Property #${r.property_id}`:"General Support Query")}</td><td className="p-4 text-slate-300">{r.property_type||'—'}</td><td className="p-4 text-slate-300">{r.claimant_name||r.owner_name||o?.full_name||'—'}</td><td className="p-4 text-slate-300">{r.phone||(r as any).owner_phone||'—'}</td><td className="p-4 text-slate-400">{fmtDate(r.created_at)}</td><td className="p-4"><Badge status={r.status}/></td><td className="p-4"><div className="flex gap-1.5"><button disabled={busyId===r.id} onClick={()=>approve(r.id)} className="px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold">Approve & Verify</button><button disabled={busyId===r.id} onClick={()=>reject(r.id)} className="px-3 py-1.5 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30 font-bold">Reject</button></div></td></tr>}) : <tr><td colSpan={8} className="p-10 text-center text-slate-400">No pending ownership claims.</td></tr>}</tbody></table></div></div></div>;
+    const pendingClaims = claimRequests.filter(r => String(r.status || 'pending').toLowerCase() === 'pending');
+    const review = async (id: string | number, action: 'approve' | 'reject') => {
+      const note = window.prompt(action === 'approve' ? 'Optional admin review note:' : 'Reason for rejecting this claim:');
+      if (note === null) return;
+      if (action === 'reject' && !note.trim()) { alert('Please enter a rejection reason.'); return; }
+      setBusyId(id);
+      try {
+        const { error } = await supabase.rpc('admin_review_claim_request', {
+          p_claim_id: Number(id),
+          p_action: action,
+          p_admin_note: note.trim() || null,
+        });
+        if (error) throw error;
+        if (action === 'approve') onApproveClaim(id);
+        else onRejectClaim(id);
+      } catch (e: any) {
+        alert(e?.message || 'Claim review failed. Property ownership was not changed.');
+      } finally {
+        setBusyId(null);
+      }
+    };
+    const openProof = async (path?: string) => {
+      if (!path) { alert('No ownership proof was attached to this request.'); return; }
+      try {
+        const { data, error } = await supabase.storage.from('claim-ownership-proofs').createSignedUrl(path, 300);
+        if (error) throw error;
+        if (!data?.signedUrl) throw new Error('A secure proof link could not be created.');
+        window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
+      } catch (e: any) {
+        alert(e?.message || 'Unable to open ownership proof.');
+      }
+    };
+    return <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-serif font-extrabold text-white">Property Ownership Claims</h2>
+        <p className="text-xs text-slate-400 mt-1">Review the property URL, claimant details and private ownership evidence. Approval links the property to the claimant; submission alone never grants ownership.</p>
+      </div>
+      <div className="rounded-3xl bg-[#081026] border border-slate-800 overflow-hidden shadow-xl">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-[#0d1838] text-amber-300 font-bold">
+              <tr>{['Request','Property','Property URL','Owner','Email','Phone','Address','Message','Proof','Submitted','Status','Actions'].map(h => <th key={h} className="p-4">{h}</th>)}</tr>
+            </thead>
+            <tbody className="divide-y divide-slate-800/60">
+              {pendingClaims.length ? pendingClaims.map(r => {
+                const p = propertyByKey.get(`${tableFor(r.property_type)}:${r.property_id}`) || propertyByKey.get(`:${r.property_id}`);
+                const o = ownerById.get(String(r.owner_id || r.claimant_id || ''));
+                return <tr key={r.id} className="align-top hover:bg-slate-800/40">
+                  <td className="p-4 font-mono text-slate-400">#{r.id}</td>
+                  <td className="p-4 font-bold text-white">{r.property_name || p?.name || '—'}<span className="block mt-1 text-[10px] text-slate-500">{r.property_type || '—'}</span></td>
+                  <td className="p-4">{r.property_url ? <a href={r.property_url} target="_blank" rel="noopener noreferrer" className="text-cyan-300 underline break-all">Open listing</a> : '—'}</td>
+                  <td className="p-4 text-slate-200">{r.owner_name || r.claimant_name || o?.full_name || '—'}</td>
+                  <td className="p-4 text-slate-300">{r.owner_email || r.email || '—'}</td>
+                  <td className="p-4 text-slate-300">{r.owner_phone || r.phone || '—'}</td>
+                  <td className="p-4 text-slate-300 min-w-48">{r.owner_address || '—'}</td>
+                  <td className="p-4 text-slate-300 min-w-48">{r.message || '—'}</td>
+                  <td className="p-4"><div className="text-slate-300 mb-2">{r.proof_type?.replaceAll('_', ' ') || 'Legacy request'}</div><button type="button" onClick={() => openProof(r.proof_path || r.proof_url)} className="px-3 py-1.5 rounded-lg bg-cyan-500/10 text-cyan-200 border border-cyan-400/30 font-bold">View Proof</button></td>
+                  <td className="p-4 text-slate-400 whitespace-nowrap">{fmtDate(r.created_at)}</td>
+                  <td className="p-4"><Badge status={r.status}/></td>
+                  <td className="p-4"><div className="flex flex-col gap-2 min-w-28">
+                    <button disabled={busyId === r.id || !r.proof_path} onClick={() => review(r.id, 'approve')} className="px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold disabled:opacity-40">Approve</button>
+                    <button disabled={busyId === r.id} onClick={() => review(r.id, 'reject')} className="px-3 py-1.5 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30 font-bold">Reject</button>
+                  </div></td>
+                </tr>;
+              }) : <tr><td colSpan={12} className="p-10 text-center text-slate-400">No pending ownership claims.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>;
   }
 
   if (currentSubTab === 'verification') {
