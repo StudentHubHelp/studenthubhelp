@@ -550,7 +550,78 @@ function statusBadge(status){const s=String(status||"active").toLowerCase().trim
 
 function studentStorageKey(type){return currentUser?"shh_student_"+type+"_"+currentUser.id:"shh_student_"+type}
 function persistSets(){safeStorageSet(studentStorageKey("saved"),JSON.stringify([...savedKeys]));safeStorageSet(studentStorageKey("compare"),JSON.stringify([...compareKeys]));updateCounters()}
-function hydrateStudentLocalState(){const savedRaw=safeStorageGet(studentStorageKey("saved"))||safeStorageGet("shh_student_saved")||"[]";const compareRaw=safeStorageGet(studentStorageKey("compare"))||safeStorageGet("shh_student_compare")||"[]";savedKeys=new Set(parseStoredArray(savedRaw));compareKeys=new Set(parseStoredArray(compareRaw));preferences=parseStoredObject(safeStorageGet(studentStorageKey("preferences"))||safeStorageGet("shh_student_preferences")||"{}");persistSets();safeStorageSet(studentStorageKey("preferences"),JSON.stringify(preferences))}
+function hydrateStudentLocalState(){
+  savedKeys=new Set(parseStoredArray(safeStorageGet(studentStorageKey("saved"))));
+  compareKeys=new Set(parseStoredArray(safeStorageGet(studentStorageKey("compare"))).slice(0,3));
+  preferences=parseStoredObject(safeStorageGet(studentStorageKey("preferences"))||safeStorageGet("shh_student_preferences")||"{}");
+  persistSets();
+  safeStorageSet(studentStorageKey("preferences"),JSON.stringify(preferences));
+}
+function parseStudentCollectionKey(key){
+  const value=String(key||""),separator=value.indexOf("_");
+  if(separator<1)return null;
+  const property_table=value.slice(0,separator),property_id=value.slice(separator+1);
+  if(!propertyTables.includes(property_table)||!property_id.trim())return null;
+  return {property_table,property_id:String(property_id)};
+}
+function studentCollectionKey(row){return row.property_table+"_"+String(row.property_id)}
+async function migrateLegacyStudentCollections(){
+  const marker=studentStorageKey("collections_migrated");
+  if(safeStorageGet(marker)==="1")return;
+  const savedRows=[...savedKeys].map(parseStudentCollectionKey).filter(Boolean).map(row=>({user_id:currentUser.id,...row}));
+  if(savedRows.length){
+    const {error}=await supabaseClient.from("student_saved_properties").upsert(savedRows,{onConflict:"user_id,property_table,property_id",ignoreDuplicates:true});
+    if(error)throw error;
+  }
+  const {data:existingCompare,error:compareError}=await supabaseClient
+    .from("student_property_comparisons")
+    .select("property_table,property_id")
+    .eq("user_id",currentUser.id);
+  if(compareError)throw compareError;
+  const existingKeys=new Set((existingCompare||[]).map(studentCollectionKey));
+  for(const key of [...compareKeys].slice(0,3)){
+    const row=parseStudentCollectionKey(key);
+    if(!row||existingKeys.has(key)||existingKeys.size>=3)continue;
+    const {error}=await supabaseClient.from("student_property_comparisons").insert({user_id:currentUser.id,...row});
+    if(error&&error.code!=="23505"&&error.code!=="23514")throw error;
+    if(error?.code==="23514")break;
+    existingKeys.add(key);
+  }
+  safeStorageSet(marker,"1");
+}
+async function loadStudentCollections(migrateLegacy=false){
+  if(!currentUser)return;
+  if(migrateLegacy)await migrateLegacyStudentCollections();
+  const [savedResult,compareResult]=await Promise.all([
+    supabaseClient.from("student_saved_properties").select("property_table,property_id").eq("user_id",currentUser.id),
+    supabaseClient.from("student_property_comparisons").select("property_table,property_id").eq("user_id",currentUser.id)
+  ]);
+  if(savedResult.error)throw savedResult.error;
+  if(compareResult.error)throw compareResult.error;
+  savedKeys=new Set((savedResult.data||[]).map(studentCollectionKey));
+  compareKeys=new Set((compareResult.data||[]).map(studentCollectionKey));
+  persistSets();
+}
+async function refreshStudentCollectionsFromCloud(){
+  try{
+    await loadStudentCollections(false);
+    if(exploreLoaded){renderExploreProperties();renderSaved();renderCompare();renderRecommended();}
+    renderNotifications();
+  }catch(error){console.error("Student collection refresh:",error)}
+}
+async function updateStudentCollection(kind,key,add){
+  const row=parseStudentCollectionKey(key);
+  if(!row)throw new Error("This property reference is invalid.");
+  const table=kind==="saved"?"student_saved_properties":"student_property_comparisons";
+  if(add){
+    const {error}=await supabaseClient.from(table).insert({user_id:currentUser.id,...row});
+    if(error&&error.code!=="23505")throw error;
+  }else{
+    const {error}=await supabaseClient.from(table).delete()
+      .eq("user_id",currentUser.id).eq("property_table",row.property_table).eq("property_id",row.property_id);
+    if(error)throw error;
+  }
+}
 function updateCounters(){$("savedCount").textContent=savedKeys.size;$("savedNavCount").textContent=savedKeys.size;$("compareNavCount").textContent=compareKeys.size}
 
 function handleOverviewSearch(value){const query=String(value||"");showSection("explore");$("exploreSearchInput").value=query;handleExploreSearch(query)}
@@ -602,7 +673,7 @@ function isVerified(p){return p?.verified===true||p?.is_verified===true||String(
 function normalizeCategoryType(type){const v=String(type||"").toLowerCase().trim().replace(/[-_\s]+/g,"");return({hostel:"hostels",hostels:"hostels",pg:"hostels",tiffin:"tiffins",tiffins:"tiffins",mess:"tiffins",cafe:"cafes",cafes:"cafes",library:"libraries",libraries:"libraries",bookstore:"bookstores",bookstores:"bookstores"})[v]||""}
 function getVisibleBaseProperties(){return verifiedOnly?allExploreProperties.filter(isVerified):[...allExploreProperties]}
 function updateExploreCounts(){const base=getVisibleBaseProperties();$("count-all").textContent=base.length;propertyTables.forEach(t=>{const el=$("count-"+t);if(el)el.textContent=base.filter(p=>p.table===t).length})}
-function reconcileSavedAndCompare(){const valid=new Set(allExploreProperties.map(propertyKey));let changed=false;[savedKeys,compareKeys].forEach(set=>{for(const key of [...set])if(!valid.has(key)){set.delete(key);changed=true}});if(compareKeys.size>3){compareKeys=new Set([...compareKeys].slice(0,3));changed=true}if(changed)persistSets()}
+function reconcileSavedAndCompare(){updateCounters()}
 function filterExploreCategory(c){currentExploreCategory=c;document.querySelectorAll("#explorePills .pill").forEach(b=>b.classList.toggle("active",b.dataset.cat===c));renderExploreProperties()}
 window.filterExploreCategory=filterExploreCategory;
 function handleExploreSearch(v){currentExploreSearch=String(v||"").trim().toLowerCase();renderExploreProperties()}
@@ -671,23 +742,69 @@ function renderPropertyCard(p){
   </article>`
 }
 
-function toggleSaved(key){if(savedKeys.has(key))savedKeys.delete(key);else savedKeys.add(key);persistSets();renderExploreProperties();renderSaved();showToast(savedKeys.has(key)?"Property saved.":"Removed from saved.")}
+async function toggleSaved(key){
+  if(!currentUser){showToast("Please login again.");return}
+  const adding=!savedKeys.has(key);
+  try{
+    await updateStudentCollection("saved",key,adding);
+    if(adding)savedKeys.add(key);else savedKeys.delete(key);
+    persistSets();renderExploreProperties();renderSaved();
+    showToast(adding?"Property saved to your account.":"Removed from saved properties.");
+  }catch(error){console.error("Saved property update:",error);showToast(error.message||"Saved properties could not be updated.")}
+}
 window.toggleSaved=toggleSaved;
-function toggleCompare(key){
-  if(compareKeys.has(key))compareKeys.delete(key);
-  else{if(compareKeys.size>=3){showToast("You can compare up to 3 properties.");return}compareKeys.add(key)}
-  persistSets();renderExploreProperties();renderCompare();showToast(compareKeys.has(key)?"Added to comparison.":"Removed from comparison.")
+async function toggleCompare(key){
+  if(!currentUser){showToast("Please login again.");return}
+  const adding=!compareKeys.has(key);
+  if(adding&&compareKeys.size>=3){showToast("You can compare up to 3 properties.");return}
+  try{
+    await updateStudentCollection("compare",key,adding);
+    if(adding)compareKeys.add(key);else compareKeys.delete(key);
+    persistSets();renderExploreProperties();renderCompare();
+    showToast(adding?"Added to comparison.":"Removed from comparison.");
+  }catch(error){
+    console.error("Compare property update:",error);
+    showToast(error?.code==="23514"?"You can compare up to 3 properties.":(error.message||"Comparison could not be updated."));
+  }
 }
 window.toggleCompare=toggleCompare;
-function renderSaved(){
-  const c=$("savedGrid"),arr=getVisibleBaseProperties().filter(p=>savedKeys.has(propertyKey(p)));
-  c.innerHTML=arr.length?arr.map(renderPropertyCard).join(""):'<div class="empty" style="grid-column:1/-1"><div class="text-3xl">♡</div><div class="font-black mt-3 text-readable">No saved properties yet</div><div class="text-sm mt-1">Tap the heart on any listing to save it.</div></div>'
+function renderUnavailableCollectionCard(key,kind){
+  const ref=parseStudentCollectionKey(key),label=ref?formatCategory(ref.property_table):"Saved property";
+  const action=kind==="saved"?"toggleSaved":"toggleCompare";
+  return `<article class="property p-5"><div class="property-body"><div class="badge">${escapeHtml(label)}</div><h3 class="property-title mt-3">Listing unavailable</h3><p class="text-sm muted-readable mt-2">This listing is no longer visible. You can remove it from your ${kind==="saved"?"saved properties":"comparison"}.</p><button class="btn btn-secondary mt-4" onclick="${action}('${escapeHtml(key)}')">Remove</button></div></article>`;
 }
-function clearCompare(){compareKeys.clear();persistSets();renderCompare();renderExploreProperties()}
+function renderSaved(){
+  const c=$("savedGrid");
+  if(!exploreLoaded){
+    c.innerHTML='<div class="empty" style="grid-column:1/-1"><div class="font-black">Loading saved properties...</div></div>';
+    loadExploreProperties().then(()=>{if(exploreLoaded)renderSaved();else c.innerHTML='<div class="empty" style="grid-column:1/-1">Saved properties could not be loaded. Please retry from Explore.</div>'});
+    return;
+  }
+  const arr=allExploreProperties.filter(p=>savedKeys.has(propertyKey(p)));
+  const visibleKeys=new Set(arr.map(propertyKey));
+  const unavailable=[...savedKeys].filter(key=>!visibleKeys.has(key));
+  const cards=[...arr.map(renderPropertyCard),...unavailable.map(key=>renderUnavailableCollectionCard(key,"saved"))];
+  c.innerHTML=cards.length?cards.join(""):'<div class="empty" style="grid-column:1/-1"><div class="text-3xl">♡</div><div class="font-black mt-3 text-readable">No saved properties yet</div><div class="text-sm mt-1">Tap the heart on any listing to save it.</div></div>';
+}
+async function clearCompare(){
+  if(!currentUser)return;
+  const {error}=await supabaseClient.from("student_property_comparisons").delete().eq("user_id",currentUser.id);
+  if(error){showToast(error.message||"Comparison could not be cleared.");return}
+  compareKeys.clear();persistSets();renderCompare();renderExploreProperties();
+}
 function renderCompare(){
-  const c=$("compareGrid"),arr=getVisibleBaseProperties().filter(p=>compareKeys.has(propertyKey(p)));
-  if(!arr.length){c.innerHTML='<div class="empty col-span-full"><div class="text-3xl">⇄</div><div class="font-black mt-3 text-readable">Nothing to compare</div><div class="text-sm mt-1">Add up to three listings from Explore.</div></div>';return}
-  c.innerHTML=arr.map(p=>`<div class="compare-card p-5"><img class="w-full h-40 object-cover rounded-2xl" src="${escapeHtml(getImage(p))}" alt="${escapeHtml(getPropertyName(p))}" onerror="this.src='${escapeHtml(getCategoryBanner(p.table))}'" loading="lazy decoding="async"><h3 class="font-black text-lg mt-4 nowrap-safe">${escapeHtml(getPropertyName(p))}</h3><div class="space-y-3 mt-4 text-sm"><div class="flex justify-between gap-3"><span class="muted-readable">Category</span><b>${escapeHtml(formatCategory(p.table))}</b></div><div class="flex justify-between gap-3"><span class="muted-readable">Rating</span><b>⭐ ${escapeHtml(p.rating||"New")}</b></div><div class="flex justify-between gap-3"><span class="muted-readable">Area</span><b class="text-right">${escapeHtml(p.area||p.city||"—")}</b></div><div class="flex justify-between gap-3"><span class="muted-readable">Price</span><b>${escapeHtml(getPrice(p)||"Not listed")}</b></div></div><div class="flex gap-2 mt-5"><button class="btn btn-primary flex-1" onclick="openPublicPage('${escapeHtml(propertyKey(p))}')">Details</button><button class="btn btn-secondary" onclick="toggleCompare('${escapeHtml(propertyKey(p))}')">Remove</button></div></div>`).join("")
+  const c=$("compareGrid");
+  if(!exploreLoaded){
+    c.innerHTML='<div class="empty col-span-full"><div class="font-black">Loading comparison...</div></div>';
+    loadExploreProperties().then(()=>{if(exploreLoaded)renderCompare();else c.innerHTML='<div class="empty col-span-full">Comparison could not be loaded. Please retry from Explore.</div>'});
+    return;
+  }
+  const arr=allExploreProperties.filter(p=>compareKeys.has(propertyKey(p)));
+  const visibleKeys=new Set(arr.map(propertyKey));
+  const unavailable=[...compareKeys].filter(key=>!visibleKeys.has(key));
+  const cards=arr.map(p=>`<div class="compare-card p-5"><img class="w-full h-40 object-cover rounded-2xl" src="${escapeHtml(getImage(p))}" alt="${escapeHtml(getPropertyName(p))}" onerror="this.src='${escapeHtml(getCategoryBanner(p.table))}'" loading="lazy" decoding="async"><h3 class="font-black text-lg mt-4 nowrap-safe">${escapeHtml(getPropertyName(p))}</h3><div class="space-y-3 mt-4 text-sm"><div class="flex justify-between gap-3"><span class="muted-readable">Category</span><b>${escapeHtml(formatCategory(p.table))}</b></div><div class="flex justify-between gap-3"><span class="muted-readable">Rating</span><b>⭐ ${escapeHtml(p.rating||"New")}</b></div><div class="flex justify-between gap-3"><span class="muted-readable">Area</span><b class="text-right">${escapeHtml(p.area||p.city||"—")}</b></div><div class="flex justify-between gap-3"><span class="muted-readable">Price</span><b>${escapeHtml(getPrice(p)||"Not listed")}</b></div></div><div class="flex gap-2 mt-5"><button class="btn btn-primary flex-1" onclick="openPublicPage('${escapeHtml(propertyKey(p))}')">Details</button><button class="btn btn-secondary" onclick="toggleCompare('${escapeHtml(propertyKey(p))}')">Remove</button></div></div>`);
+  unavailable.forEach(key=>cards.push(renderUnavailableCollectionCard(key,"compare")));
+  c.innerHTML=cards.length?cards.join(""):'<div class="empty col-span-full"><div class="text-3xl">⇄</div><div class="font-black mt-3 text-readable">Nothing to compare</div><div class="text-sm mt-1">Add up to three listings from Explore.</div></div>';
 }
 
 async function loadAccount(){
@@ -703,7 +820,9 @@ async function loadAccount(){
   if(role==="admin"){location.replace("admin-dashboard.html");return false}
   if(role==="owner"){location.replace("owner-dashboard.html");return false}
   if(role!=="student"){document.body.innerHTML='<div class="min-h-screen flex items-center justify-center p-6 bg-white text-black"><div class="card p-8 rounded-3xl max-w-lg text-center"><div class="text-4xl">🔐</div><h1 class="text-xl font-black mt-4">Access Restricted</h1><p class="text-black/60 mt-3">Your account does not have student access.</p></div></div>';return false}
-  currentProfile=profile;renderProfile();return true
+  currentProfile=profile;
+   try{await loadStudentCollections(true)}catch(collectionError){console.error("Student collection sync:",collectionError);showToast("Saved and Compare could not sync. Your device copy has been retained.")}
+   renderProfile();return true
 }
 function renderProfile(){
   const name=currentProfile.full_name||currentUser.email||"Student";
@@ -802,7 +921,7 @@ function renderRecommended(){
 function renderNotifications(){
   const items=[];
   if($("activeBookingCount").textContent!=="0")items.push(["📅","Active booking","You have an active/confirmed booking."]);
-  if(savedKeys.size)items.push(["♡","Saved shortlist",String(savedKeys.size)+" propert"+(savedKeys.size===1?"y":"ies")+" saved on this device."]);
+  if(savedKeys.size)items.push(["♡","Saved shortlist",String(savedKeys.size)+" propert"+(savedKeys.size===1?"y":"ies")+" saved to your account."]);
   $("notificationsList").innerHTML=items.map(x=>`<div class="card p-5 flex gap-4 items-start"><div class="w-11 h-11 rounded-2xl bg-[var(--shh-brand-mint)] flex items-center justify-center text-xl">${x[0]}</div><div><div class="font-black">${escapeHtml(x[1])}</div><div class="text-sm muted-readable mt-1">${escapeHtml(x[2])}</div></div></div>`).join("");
 }
 async function submitSupportQuery(e){
@@ -863,6 +982,8 @@ function subscribeRealtime(){
   realtimeChannel=supabaseClient.channel("student-dashboard-"+currentUser.id)
     .on("postgres_changes",{event:"*",schema:"public",table:"student_bookings",filter:"student_id=eq."+currentUser.id},scheduleDashboardRefresh)
     .on("postgres_changes",{event:"*",schema:"public",table:"reviews",filter:"student_id=eq."+currentUser.id},scheduleDashboardRefresh)
+    .on("postgres_changes",{event:"*",schema:"public",table:"student_saved_properties",filter:"user_id=eq."+currentUser.id},refreshStudentCollectionsFromCloud)
+    .on("postgres_changes",{event:"*",schema:"public",table:"student_property_comparisons",filter:"user_id=eq."+currentUser.id},refreshStudentCollectionsFromCloud)
     .on("postgres_changes",{event:"UPDATE",schema:"public",table:"profiles",filter:"id=eq."+currentUser.id},async()=>{if(await loadAccount())scheduleDashboardRefresh()})
     .subscribe()
 }
