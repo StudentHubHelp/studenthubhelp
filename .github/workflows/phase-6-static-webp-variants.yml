@@ -16,6 +16,8 @@ jobs:
         run: |
           npm install --no-save --no-package-lock sharp@0.34.5
           node scripts/optimize-static-images.mjs
+          node scripts/apply-static-image-variants.mjs
+          node --test tests/performance/static-image-variants.test.mjs
       - name: Upload optimized image variants
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -27,7 +29,8 @@ jobs:
         run: |
           git config user.name 'StudentHubHelp Performance Bot'
           git config user.email 'actions@github.com'
-          git add assets/optimized/avif45/*.avif assets/optimized/q50/*.webp
+          git add -u
+          git add scripts/apply-static-image-variants.mjs tests/performance/static-image-variants.test.mjs assets/optimized/avif45/*.avif assets/optimized/q50/*.webp
           if git diff --cached --quiet; then
             echo 'Verified image variants are already committed.'
             exit 0
