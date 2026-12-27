@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const student = await readFile(new URL("../student-dashboard.html", import.meta.url), "utf8");
 const owner = await readFile(new URL("../owner-dashboard.html", import.meta.url), "utf8");
 const css = await readFile(new URL("../dashboard-pro.css", import.meta.url), "utf8");
+const system = await readFile(new URL("../dashboard-design-system.css", import.meta.url), "utf8");
 
 test("both dashboard pages opt into the shared design layer", () => {
   assert.match(student, /<body class=["']student-dashboard["']>/);
@@ -36,4 +37,15 @@ test("owner navigation and all existing sections remain present", () => {
 test("existing booking pause and auth safeguards remain present", () => {
   for (const token of ["auth.getSession()", "refreshStudentBookingPause", "onAuthStateChange", "student_bookings"]) assert.ok(student.includes(token), token);
   for (const token of ["auth.getSession()", "refreshOwnerBookingPause", "verification_requests", "uploadGalleryFiles"]) assert.ok(owner.includes(token), token);
+});
+
+
+test("shared design tokens and typography are consistent across dashboards", () => {
+  assert.ok(student.includes("dashboard-design-system.css"));
+  assert.ok(owner.includes("dashboard-design-system.css"));
+  for (const token of ["--shh-ui-forest-900: #0F3C2D", "--shh-ui-amber-500: #E8A33D", "--shh-ui-font-sans", "--shh-ui-radius-lg", "--shh-ui-shadow-md", ".shh-ui-card", ".shh-ui-button-primary", ".shh-ui-field", "Noto Sans Devanagari", "prefers-reduced-motion"]) {
+    assert.ok(system.includes(token), "Missing shared design-system token or primitive: " + token);
+  }
+  assert.ok(student.includes("Noto+Sans+Devanagari"));
+  assert.ok(owner.includes("Noto+Sans+Devanagari"));
 });

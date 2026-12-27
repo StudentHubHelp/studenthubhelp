@@ -1,0 +1,218 @@
+/* StudentHubHelp — Unified Dashboard Design System
+   Phase 2 foundation. Scoped to Student and Owner dashboards only.
+   Existing workflows and page-specific layouts are intentionally untouched. */
+
+:root {
+  --shh-ui-forest-950: #092C21;
+  --shh-ui-forest-900: #0F3C2D;
+  --shh-ui-forest-800: #15563D;
+  --shh-ui-forest-700: #1F6B4B;
+  --shh-ui-forest-100: #E8F1EB;
+  --shh-ui-forest-050: #F4F8F5;
+
+  --shh-ui-amber-700: #A86F12;
+  --shh-ui-amber-600: #C8871D;
+  --shh-ui-amber-500: #E8A33D;
+  --shh-ui-amber-100: #FFF2D9;
+  --shh-ui-amber-050: #FFFAF0;
+
+  --shh-ui-success: #1F9D63;
+  --shh-ui-success-bg: #EAF7F0;
+  --shh-ui-warning: #B7791F;
+  --shh-ui-warning-bg: #FFF6E5;
+  --shh-ui-danger: #C2413A;
+  --shh-ui-danger-bg: #FDEEEE;
+  --shh-ui-info: #2563A6;
+  --shh-ui-info-bg: #EAF2FB;
+
+  --shh-ui-canvas: #F5F7F5;
+  --shh-ui-surface: #FFFFFF;
+  --shh-ui-surface-raised: #FFFFFF;
+  --shh-ui-ink: #17251E;
+  --shh-ui-ink-soft: #405148;
+  --shh-ui-muted: #718078;
+  --shh-ui-subtle: #98A59D;
+  --shh-ui-border: #E1E9E3;
+  --shh-ui-border-strong: #C9D8CE;
+
+  --shh-ui-font-sans: "Plus Jakarta Sans", Inter, "Noto Sans Devanagari", system-ui, sans-serif;
+  --shh-ui-font-body: Inter, "Noto Sans Devanagari", system-ui, sans-serif;
+  --shh-ui-font-display: "Plus Jakarta Sans", Inter, "Noto Sans Devanagari", system-ui, sans-serif;
+
+  --shh-ui-text-xs: .75rem;
+  --shh-ui-text-sm: .875rem;
+  --shh-ui-text-md: 1rem;
+  --shh-ui-text-lg: 1.125rem;
+  --shh-ui-text-xl: 1.25rem;
+  --shh-ui-text-2xl: clamp(1.5rem, 2.2vw, 2rem);
+  --shh-ui-text-3xl: clamp(1.8rem, 3vw, 2.6rem);
+
+  --shh-ui-space-1: .25rem;
+  --shh-ui-space-2: .5rem;
+  --shh-ui-space-3: .75rem;
+  --shh-ui-space-4: 1rem;
+  --shh-ui-space-5: 1.25rem;
+  --shh-ui-space-6: 1.5rem;
+  --shh-ui-space-8: 2rem;
+  --shh-ui-space-10: 2.5rem;
+  --shh-ui-space-12: 3rem;
+
+  --shh-ui-radius-sm: 10px;
+  --shh-ui-radius-md: 14px;
+  --shh-ui-radius-lg: 18px;
+  --shh-ui-radius-xl: 24px;
+  --shh-ui-radius-pill: 999px;
+
+  --shh-ui-shadow-xs: 0 1px 3px rgba(15, 60, 45, .05);
+  --shh-ui-shadow-sm: 0 5px 16px rgba(15, 60, 45, .06);
+  --shh-ui-shadow-md: 0 12px 30px rgba(15, 60, 45, .09);
+  --shh-ui-shadow-lg: 0 20px 48px rgba(15, 60, 45, .13);
+
+  --shh-ui-motion-fast: 140ms;
+  --shh-ui-motion-base: 220ms;
+  --shh-ui-motion-slow: 360ms;
+  --shh-ui-ease: cubic-bezier(.2, .75, .25, 1);
+  --shh-ui-focus-ring: 0 0 0 3px rgba(31, 157, 99, .18);
+}
+
+body.student-dashboard,
+body.owner-dashboard {
+  font-family: var(--shh-ui-font-sans);
+  color: var(--shh-ui-ink);
+  background: var(--shh-ui-canvas);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body.student-dashboard :is(h1, h2, h3, h4, h5, h6),
+body.owner-dashboard :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--shh-ui-font-display) !important;
+}
+
+body.student-dashboard :where(button, input, select, textarea),
+body.owner-dashboard :where(button, input, select, textarea) {
+  font: inherit;
+}
+
+body.student-dashboard :where(button, a, input, select, textarea),
+body.owner-dashboard :where(button, a, input, select, textarea) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body.student-dashboard :where(button, a, input, select, textarea):focus-visible,
+body.owner-dashboard :where(button, a, input, select, textarea):focus-visible {
+  outline: 3px solid rgba(232, 163, 61, .78);
+  outline-offset: 3px;
+}
+
+body.student-dashboard ::selection,
+body.owner-dashboard ::selection {
+  color: var(--shh-ui-forest-950);
+  background: var(--shh-ui-amber-100);
+}
+
+/* Reusable primitives for the upcoming screen-by-screen redesign. */
+body.student-dashboard .shh-ui-card,
+body.owner-dashboard .shh-ui-card {
+  color: var(--shh-ui-ink);
+  background: var(--shh-ui-surface);
+  border: 1px solid var(--shh-ui-border);
+  border-radius: var(--shh-ui-radius-lg);
+  box-shadow: var(--shh-ui-shadow-sm);
+}
+
+body.student-dashboard .shh-ui-button,
+body.owner-dashboard .shh-ui-button {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: var(--shh-ui-space-2);
+  padding: .65rem 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--shh-ui-radius-md);
+  font: 700 var(--shh-ui-text-sm)/1.2 var(--shh-ui-font-sans);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform var(--shh-ui-motion-base) var(--shh-ui-ease),
+    box-shadow var(--shh-ui-motion-base) ease,
+    background-color var(--shh-ui-motion-base) ease,
+    border-color var(--shh-ui-motion-base) ease;
+}
+
+body.student-dashboard .shh-ui-button-primary,
+body.owner-dashboard .shh-ui-button-primary {
+  color: #fff;
+  background: var(--shh-ui-forest-900);
+  box-shadow: var(--shh-ui-shadow-xs);
+}
+
+body.student-dashboard .shh-ui-button-secondary,
+body.owner-dashboard .shh-ui-button-secondary {
+  color: var(--shh-ui-forest-900);
+  background: var(--shh-ui-surface);
+  border-color: var(--shh-ui-border-strong);
+}
+
+body.student-dashboard .shh-ui-button:where(:hover, :focus-visible),
+body.owner-dashboard .shh-ui-button:where(:hover, :focus-visible) {
+  transform: translateY(-1px);
+  box-shadow: var(--shh-ui-shadow-md);
+}
+
+body.student-dashboard .shh-ui-field,
+body.owner-dashboard .shh-ui-field {
+  width: 100%;
+  min-height: 44px;
+  padding: .7rem .85rem;
+  color: var(--shh-ui-ink);
+  background: var(--shh-ui-surface);
+  border: 1px solid var(--shh-ui-border-strong);
+  border-radius: var(--shh-ui-radius-md);
+  transition: border-color var(--shh-ui-motion-fast) ease, box-shadow var(--shh-ui-motion-fast) ease;
+}
+
+body.student-dashboard .shh-ui-field:focus,
+body.owner-dashboard .shh-ui-field:focus {
+  border-color: var(--shh-ui-success);
+  outline: 0;
+  box-shadow: var(--shh-ui-focus-ring);
+}
+
+body.student-dashboard .shh-ui-muted,
+body.owner-dashboard .shh-ui-muted {
+  color: var(--shh-ui-muted);
+}
+
+body.student-dashboard .shh-ui-eyebrow,
+body.owner-dashboard .shh-ui-eyebrow {
+  color: var(--shh-ui-forest-700);
+  font-size: var(--shh-ui-text-xs);
+  font-weight: 800;
+  letter-spacing: .09em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+@media (max-width: 767px) {
+  :root {
+    --shh-ui-radius-lg: 16px;
+    --shh-ui-radius-xl: 20px;
+  }
+
+  body.student-dashboard .shh-ui-button,
+  body.owner-dashboard .shh-ui-button {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.student-dashboard *,
+  body.owner-dashboard * {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
