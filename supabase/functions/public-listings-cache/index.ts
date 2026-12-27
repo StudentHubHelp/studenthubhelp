@@ -60,6 +60,7 @@ async function fetchPublicRows(table: string) {
     if (!supabaseCircuitBreaker.canRequest()) {
       throw new Error("Supabase circuit breaker is open; retry after the cooldown");
     }
+    let batch: Record<string, unknown>[];
     try {
       const response = await fetch(url, {
         headers: {
@@ -71,14 +72,15 @@ async function fetchPublicRows(table: string) {
         signal: AbortSignal.timeout(5000),
       });
       if (!response.ok) throw new Error(`Supabase ${table} HTTP ${response.status}`);
-      const batch = await response.json();
-      if (!Array.isArray(batch)) throw new Error(`Unexpected ${table} response`);
+      const payload: unknown = await response.json();
+      if (!Array.isArray(payload)) throw new Error(`Unexpected ${table} response`);
+      batch = payload as Record<string, unknown>[];
       supabaseCircuitBreaker.recordSuccess();
-      rows.push(...batch);
     } catch (error) {
       supabaseCircuitBreaker.recordFailure();
       throw error;
     }
+    rows.push(...batch);
     if (batch.length < PAGE_SIZE) break;
   }
   return rows;
