@@ -507,9 +507,23 @@ const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_
 
 let currentUser=null,currentProfile=null,allExploreProperties=[],exploreLoaded=false;
 let currentExploreCategory="all",currentExploreSearch="",currentExploreSort="relevance",verifiedOnly=true;
-let savedKeys=new Set(JSON.parse(localStorage.getItem("shh_student_saved")||"[]"));
-let compareKeys=new Set(JSON.parse(localStorage.getItem("shh_student_compare")||"[]"));
-let preferences=JSON.parse(localStorage.getItem("shh_student_preferences")||"{}");
+
+function safeStorageGet(key){
+  try{return window.localStorage.getItem(key)}catch(error){console.warn("Dashboard storage read unavailable:",error);return null}
+}
+function safeStorageSet(key,value){
+  try{window.localStorage.setItem(key,value);return true}catch(error){console.warn("Dashboard storage write unavailable:",error);return false}
+}
+function parseStoredArray(raw){
+  try{const value=JSON.parse(raw||"[]");return Array.isArray(value)?value:[]}catch(error){return []}
+}
+function parseStoredObject(raw){
+  try{const value=JSON.parse(raw||"{}");return value&&typeof value==="object"&&!Array.isArray(value)?value:{}}catch(error){return {}}
+}
+
+let savedKeys=new Set(parseStoredArray(safeStorageGet("shh_student_saved")));
+let compareKeys=new Set(parseStoredArray(safeStorageGet("shh_student_compare")));
+let preferences=parseStoredObject(safeStorageGet("shh_student_preferences"));
 let realtimeChannel=null,realtimeRefreshTimer=null,logoutInProgress=false;
 
 const sectionTitles={overview:"Overview",explore:"Explore Properties",saved:"Saved Properties",compare:"Compare Properties",profile:"My Profile",bookings:"My Bookings",reviews:"My Reviews",notifications:"Notifications",support:"Help & Support"};
@@ -535,8 +549,8 @@ function showToast(message){$("toastMessage").textContent=message;$("toast").cla
 function statusBadge(status){const s=String(status||"active").toLowerCase().trim();const map={pending:["Pending","badge-pending"],active:["✓ Confirmed","badge-active"],rejected:["Rejected","badge-rejected"],cancelled:["Cancelled","badge-cancelled"],completed:["Completed","badge-completed"]};const x=map[s]||[s,"badge-pending"];return `<span class="badge ${x[1]}">${escapeHtml(x[0])}</span>`}
 
 function studentStorageKey(type){return currentUser?"shh_student_"+type+"_"+currentUser.id:"shh_student_"+type}
-function persistSets(){localStorage.setItem(studentStorageKey("saved"),JSON.stringify([...savedKeys]));localStorage.setItem(studentStorageKey("compare"),JSON.stringify([...compareKeys]));updateCounters()}
-function hydrateStudentLocalState(){const legacySaved=localStorage.getItem("shh_student_saved"),legacyCompare=localStorage.getItem("shh_student_compare");const savedRaw=localStorage.getItem(studentStorageKey("saved"))||legacySaved||"[]";const compareRaw=localStorage.getItem(studentStorageKey("compare"))||legacyCompare||"[]";try{savedKeys=new Set(JSON.parse(savedRaw));compareKeys=new Set(JSON.parse(compareRaw))}catch(e){savedKeys=new Set();compareKeys=new Set()}preferences=(()=>{try{return JSON.parse(localStorage.getItem(studentStorageKey("preferences"))||localStorage.getItem("shh_student_preferences")||"{}")}catch(e){return {}}})();persistSets();localStorage.setItem(studentStorageKey("preferences"),JSON.stringify(preferences))}
+function persistSets(){safeStorageSet(studentStorageKey("saved"),JSON.stringify([...savedKeys]));safeStorageSet(studentStorageKey("compare"),JSON.stringify([...compareKeys]));updateCounters()}
+function hydrateStudentLocalState(){const savedRaw=safeStorageGet(studentStorageKey("saved"))||safeStorageGet("shh_student_saved")||"[]";const compareRaw=safeStorageGet(studentStorageKey("compare"))||safeStorageGet("shh_student_compare")||"[]";savedKeys=new Set(parseStoredArray(savedRaw));compareKeys=new Set(parseStoredArray(compareRaw));preferences=parseStoredObject(safeStorageGet(studentStorageKey("preferences"))||safeStorageGet("shh_student_preferences")||"{}");persistSets();safeStorageSet(studentStorageKey("preferences"),JSON.stringify(preferences))}
 function updateCounters(){$("savedCount").textContent=savedKeys.size;$("savedNavCount").textContent=savedKeys.size;$("compareNavCount").textContent=compareKeys.size}
 
 function handleOverviewSearch(value){const query=String(value||"");showSection("explore");$("exploreSearchInput").value=query;handleExploreSearch(query)}
@@ -714,7 +728,7 @@ $("saveProfileBtn").addEventListener("click",async()=>{
     if(error)throw error;
     currentProfile=data;
     preferences={type:$("prefType").value,area:$("prefArea").value.trim(),budget:$("prefBudget").value.trim()};
-    localStorage.setItem(studentStorageKey("preferences"),JSON.stringify(preferences));
+    safeStorageSet(studentStorageKey("preferences"),JSON.stringify(preferences));
     renderProfile();showToast("Profile updated successfully.")
   }catch(e){console.error(e);showToast(e.message||"Profile could not be updated.")}
   finally{button.disabled=false;button.textContent="Save Profile"}
