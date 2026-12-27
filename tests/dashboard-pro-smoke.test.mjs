@@ -19,7 +19,7 @@ test("student dashboard preserves its current screen inventory", () => {
 
 test("owner dashboard preserves its current screen inventory", () => {
   for (const id of ["overview","properties","manage","gallery","bookings","availability","reviews","verification","add-listing","claim","requests","profile"]) {
-    assert.match(owner, new RegExp('id=["']section-' + id + '["']'));
+    assert.match(owner, new RegExp("id=[\\\"']section-" + id + "[\\\"']"));
   }
 });
 
