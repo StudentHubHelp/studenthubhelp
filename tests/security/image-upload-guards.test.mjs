@@ -1,4 +1,5 @@
 import test from "node:test";
+import { readBoundedBody } from "../../supabase/functions/secure-property-image-upload/request-body.mjs";
 import assert from "node:assert/strict";
 import {
   buildImageObjectPath,
@@ -100,4 +101,36 @@ test("follow-up migration removes owner and admin direct Storage UPDATE bypasses
   const migration = await readRepoFile("../../supabase/migrations/20261227072721_revoke_direct_property_image_updates.sql");
   assert.match(migration, /drop policy if exists owner_update_property_images_active_owner/i);
   assert.match(migration, /drop policy if exists master_admin_storage_update/i);
+});
+
+
+test("multipart request body is bounded even when Content-Length is absent", async () => {
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new Uint8Array(600));
+      controller.enqueue(new Uint8Array(400));
+      controller.close();
+    },
+  });
+  const body = await readBoundedBody(stream, 1024);
+  assert.equal(body.byteLength, 1000);
+});
+
+test("oversized streamed upload bodies are cancelled before multipart parsing", async () => {
+  let cancelled = false;
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new Uint8Array(800));
+      controller.enqueue(new Uint8Array(300));
+    },
+    cancel() { cancelled = true; },
+  });
+  await assert.rejects(() => readBoundedBody(stream, 1024), /request_body_too_large/);
+  assert.equal(cancelled, true);
+});
+
+test("request body limits reject invalid configuration and allow an empty body", async () => {
+  await assert.rejects(() => readBoundedBody(null, 0), /maxBytes/);
+  const empty = await readBoundedBody(null, 1024);
+  assert.equal(empty.byteLength, 0);
 });
