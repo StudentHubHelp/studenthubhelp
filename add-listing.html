@@ -136,7 +136,7 @@
           <label for="dAvailableBeds">Currently available beds (optional)</label><input id="dAvailableBeds" class="input" type="number" min="0" max="100000" step="1" data-category-detail="Available beds">
         </div>
         <div class="field category-detail" data-category="tiffin" hidden>
-          <label for="dMeal">Meal type</label><select id="dMeal" class="select" data-category-detail="Meal type"><option value="">Select meal type</option><option>Veg</option><option>Non-veg</option><option>Both</option></select>
+          <label for="dMeal">Meal type / food category</label><input id="dMeal" class="input" maxlength="120" placeholder="e.g. Pure Veg home-style North Indian meals" data-category-detail="Meal type">
         </div>
         <div class="field category-detail" data-category="tiffin" hidden>
           <label for="dPlan">Monthly plan price (₹)</label><input id="dPlan" class="input" type="number" min="0" max="1000000" step="0.01" data-category-detail="Monthly plan price">
@@ -595,7 +595,8 @@
       setStatus("error", '<i class="fa-solid fa-image"></i> Please use an HTTPS image URL.');
       return;
     }
-    const facilityText = [selectedAmenities.length ? "Facilities: " + selectedAmenities.join(", ") : "", clean($("fFacilities").value), landmark ? "Nearby landmark/coaching: " + landmark : ""].filter(Boolean).join(" | ").slice(0,1000);
+    const categoryFacility = category === "library" && detailValue("Library AC") ? "Library: " + detailValue("Library AC") : "";
+    const facilityText = [selectedAmenities.length ? "Facilities: " + selectedAmenities.join(", ") : "", categoryFacility, clean($("fFacilities").value), landmark ? "Nearby landmark/coaching: " + landmark : ""].filter(Boolean).join(" | ").slice(0,1000);
 
     const payload = {
       owner_id: user.id,
