@@ -5,15 +5,18 @@
 drop policy if exists owner_upload_property_images_active_owner on storage.objects;
 drop policy if exists master_admin_storage_insert on storage.objects;
 
-update storage.buckets
-set file_size_limit = 10485760,
-    allowed_mime_types = array['image/webp']::text[]
-where id = 'property-images';
-
 do $$
+declare
+  updated_buckets integer;
 begin
-  if not found then
-    raise exception 'Expected Supabase Storage bucket property-images to exist';
+  update storage.buckets
+  set file_size_limit = 10485760,
+      allowed_mime_types = array['image/webp']::text[]
+  where id = 'property-images';
+
+  get diagnostics updated_buckets = row_count;
+  if updated_buckets <> 1 then
+    raise exception 'Expected exactly one Supabase Storage bucket named property-images; found %', updated_buckets;
   end if;
 end
 $$;
