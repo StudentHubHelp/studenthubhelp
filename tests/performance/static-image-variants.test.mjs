@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile, stat } from "node:fs/promises";
 
 const categories = ["hostel", "tiffin", "library", "cafe", "bookstore"];
+const finderPages = ["pg-finder.html", "tiffin-finder.html", "library-finder.html", "cafe-finder.html", "bookstore-finder.html"];
 
 test("AVIF and WebP category variants exist and are smaller than original PNGs", async () => {
   for (const category of categories) {
@@ -20,6 +21,14 @@ test("homepage category banners prefer AVIF and WebP but keep original PNG fallb
     assert.ok(source.includes("/assets/optimized/avif45/" + category + "-banner.avif"));
     assert.ok(source.includes("/assets/optimized/q50/" + category + "-banner.webp"));
     assert.ok(source.includes("/" + category + "-banner.png"));
+  }
+});
+
+test("finder hero image sets are flat, idempotent, and retain JPEG fallback", async () => {
+  for (const page of finderPages) {
+    const source = await readFile(page, "utf8");
+    assert.doesNotMatch(source, /image-set\([^;]*image-set\(/i, page + " must not contain nested image-set()");
+    assert.match(source, /image-set\([^;]*herobanner\.webp[^;]*herobanner\.jpg/i, page + " must retain WebP and JPEG options");
   }
 });
 
