@@ -11,7 +11,7 @@ const migration = await readFile(
 test("hostel room_types is edited and saved as a text array", () => {
   assert.match(owner, /textareaField\("Room Types \(comma separated\)","room_types",Array\.isArray\(p\.room_types\) \? p\.room_types\.join\(", "\) : p\.room_types\)/);
   assert.match(owner, /const arrayFields = \["room_types"\]/);
-  assert.match(owner, /value\.split\(\/[,;\\n]\/\)/);
+  assert.ok(owner.includes("value.split(/[,;\\n]/)"), "room types should split on comma, semicolon, or newline");
   assert.match(owner, /value = unique\.size \? \[\.\.\.unique\.values\(\)\] : null/);
 });
 
