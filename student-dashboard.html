@@ -383,7 +383,7 @@
             </div>
             <div class="mt-7 pt-6 border-t border-pink-200">
               <h3 class="font-black text-lg">Student Preferences</h3>
-              <p class="text-sm muted-readable mt-1">Used locally for this dashboard's recommendations. No existing profile fields are overwritten.</p>
+              <p class="text-sm muted-readable mt-1">Saved securely to your account and used for personalized recommendations. No existing profile fields are overwritten.</p>
               <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
                 <select id="prefType" class="input"><option value="">Accommodation type</option><option>Hostel / PG</option><option>Tiffin / Mess</option><option>Library</option><option>Cafe</option><option>Bookstore</option></select>
                 <input id="prefArea" class="input" placeholder="Preferred area">
@@ -417,7 +417,11 @@
       </section>
 
       <section id="section-notifications" class="hidden">
-        <div class="mb-6"><h2 class="text-2xl font-black">Notifications</h2><p class="muted-readable mt-1">Dashboard activity and important account updates.</p></div>
+        <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div><h2 class="text-2xl font-black">Notifications</h2><p class="muted-readable mt-1">Account updates, review decisions and support responses.</p></div>
+          <button id="markAllNotificationsReadBtn" type="button" class="btn btn-secondary" onclick="markAllStudentNotificationsRead()">Mark all as read</button>
+        </div>
+        <div id="notificationSummary" class="text-sm muted-readable mb-3" aria-live="polite"></div>
         <div id="notificationsList" class="space-y-3"></div>
       </section>
 
@@ -523,8 +527,8 @@ function parseStoredObject(raw){
 
 let savedKeys=new Set();
 let compareKeys=new Set();
-let preferences=parseStoredObject(safeStorageGet("shh_student_preferences"));
-let realtimeChannel=null,realtimeRefreshTimer=null,logoutInProgress=false;
+let preferences={};
+let realtimeChannel=null,realtimeRefreshTimer=null,notificationRefreshTimer=null,logoutInProgress=false;
 
 const sectionTitles={overview:"Overview",explore:"Explore Properties",saved:"Saved Properties",compare:"Compare Properties",profile:"My Profile",bookings:"My Bookings",reviews:"My Reviews",notifications:"Notifications",support:"Help & Support"};
 const propertyTables=["hostels","tiffins","cafes","libraries","bookstores"];
@@ -553,7 +557,7 @@ function persistSets(){safeStorageSet(studentStorageKey("saved"),JSON.stringify(
 function hydrateStudentLocalState(){
   savedKeys=new Set(parseStoredArray(safeStorageGet(studentStorageKey("saved"))));
   compareKeys=new Set(parseStoredArray(safeStorageGet(studentStorageKey("compare"))).slice(0,3));
-  preferences=parseStoredObject(safeStorageGet(studentStorageKey("preferences"))||safeStorageGet("shh_student_preferences")||"{}");
+  preferences=parseStoredObject(safeStorageGet(studentStorageKey("preferences")));
   persistSets();
   safeStorageSet(studentStorageKey("preferences"),JSON.stringify(preferences));
 }
@@ -608,6 +612,56 @@ async function refreshStudentCollectionsFromCloud(){
     if(exploreLoaded){renderExploreProperties();renderSaved();renderCompare();renderRecommended();}
     renderNotifications();
   }catch(error){console.error("Student collection refresh:",error)}
+}
+async function loadStudentPreferences(migrateLegacy=false){
+  const marker=studentStorageKey("preferences_migrated");
+  if(migrateLegacy&&safeStorageGet(marker)!=="1"){
+    const legacy={...preferences};
+    const {data:existing,error:existingError}=await supabaseClient
+      .from("student_preferences").select("user_id").eq("user_id",currentUser.id).maybeSingle();
+    if(existingError)throw existingError;
+    if(!existing&&(legacy.type||legacy.area||legacy.budget)){
+      const budget=legacy.budget?parseBudget(legacy.budget):null;
+      const {error}=await supabaseClient.from("student_preferences").insert({
+        user_id:currentUser.id,
+        preferred_type:legacy.type||null,
+        preferred_area:String(legacy.area||"").trim()||null,
+        preferred_budget:budget
+      });
+      if(error)throw error;
+    }
+    safeStorageSet(marker,"1");
+  }
+  const {data,error}=await supabaseClient.from("student_preferences")
+    .select("preferred_type,preferred_area,preferred_budget")
+    .eq("user_id",currentUser.id).maybeSingle();
+  if(error)throw error;
+  preferences=data?{
+    type:data.preferred_type||"",
+    area:data.preferred_area||"",
+    budget:data.preferred_budget==null?"":String(data.preferred_budget)
+  }:{type:"",area:"",budget:""};
+  safeStorageSet(studentStorageKey("preferences"),JSON.stringify(preferences));
+}
+async function saveStudentPreferences(next){
+  const type=String(next.type||"").trim();
+  const area=String(next.area||"").trim();
+  const rawBudget=String(next.budget||"").trim();
+  const budget=rawBudget?parseBudget(rawBudget):null;
+  const allowedTypes=["Hostel / PG","Tiffin / Mess","Library","Cafe","Bookstore"];
+  if(type&&!allowedTypes.includes(type))throw new Error("Please choose a valid accommodation type.");
+  if(area.length>120)throw new Error("Preferred area must be 120 characters or fewer.");
+  if(rawBudget&&(!Number.isFinite(budget)||budget<=0))throw new Error("Please enter a valid positive monthly budget.");
+  const {error}=await supabaseClient.from("student_preferences").upsert({
+    user_id:currentUser.id,
+    preferred_type:type||null,
+    preferred_area:area||null,
+    preferred_budget:budget,
+    updated_at:new Date().toISOString()
+  },{onConflict:"user_id"});
+  if(error)throw error;
+  preferences={type,area,budget:budget==null?"":String(budget)};
+  safeStorageSet(studentStorageKey("preferences"),JSON.stringify(preferences));
 }
 async function updateStudentCollection(kind,key,add){
   const row=parseStudentCollectionKey(key);
@@ -822,6 +876,7 @@ async function loadAccount(){
   if(role!=="student"){document.body.innerHTML='<div class="min-h-screen flex items-center justify-center p-6 bg-white text-black"><div class="card p-8 rounded-3xl max-w-lg text-center"><div class="text-4xl">🔐</div><h1 class="text-xl font-black mt-4">Access Restricted</h1><p class="text-black/60 mt-3">Your account does not have student access.</p></div></div>';return false}
   currentProfile=profile;
    try{await loadStudentCollections(true)}catch(collectionError){console.error("Student collection sync:",collectionError);showToast("Saved and Compare could not sync. Your device copy has been retained.")}
+   try{await loadStudentPreferences(true)}catch(preferenceError){console.error("Student preference sync:",preferenceError);showToast("Your profile loaded, but preferences could not sync.")}
    renderProfile();return true
 }
 function renderProfile(){
@@ -846,9 +901,17 @@ $("saveProfileBtn").addEventListener("click",async()=>{
     const {data,error}=await supabaseClient.from("profiles").update({full_name:fullName,phone:phone||null,address:address||null}).eq("id",currentUser.id).select("id,full_name,phone,email,address,role").single();
     if(error)throw error;
     currentProfile=data;
-    preferences={type:$("prefType").value,area:$("prefArea").value.trim(),budget:$("prefBudget").value.trim()};
-    safeStorageSet(studentStorageKey("preferences"),JSON.stringify(preferences));
-    renderProfile();showToast("Profile updated successfully.")
+    try{
+      await saveStudentPreferences({
+        type:$("prefType").value,
+        area:$("prefArea").value.trim(),
+        budget:$("prefBudget").value.trim()
+      });
+    }catch(preferenceError){
+      renderProfile();
+      throw new Error("Profile details were saved, but preferences were not: "+preferenceError.message);
+    }
+    renderProfile();showToast("Profile and preferences updated successfully.")
   }catch(e){console.error(e);showToast(e.message||"Profile could not be updated.")}
   finally{button.disabled=false;button.textContent="Save Profile"}
 });
@@ -918,12 +981,72 @@ function renderRecommended(){
   const c=$("recommendedMini"),arr=getRecommendationCandidates().slice(0,3);
   c.innerHTML=arr.length?arr.map(p=>`<button class="w-full text-left rounded-2xl border border-pink-200 bg-white p-3 mb-3 hover:border-pink-200 transition" onclick="openPublicPage('${escapeHtml(propertyKey(p))}')"><div class="flex gap-3"><img class="w-16 h-16 rounded-xl object-cover bg-[var(--shh-brand-mint)]" src="${escapeHtml(getImage(p))}" alt="" onerror="this.src='${escapeHtml(getCategoryBanner(p.table))}'" loading="lazy decoding="async"<div class="min-w-0"><div class="font-black nowrap-safe">${escapeHtml(getPropertyName(p))}</div><div class="text-xs muted-readable mt-1">${escapeHtml(p.area||p.city||"Location not specified")}</div><div class="text-xs font-bold mt-2">⭐ ${escapeHtml(p.rating||"New")} · ${escapeHtml(getPrice(p)||"Price not listed")}</div></div></div></button>`).join(""):'<div class="empty">Explore listings to build recommendations.</div>'
 }
-function renderNotifications(){
-  const items=[];
-  if($("activeBookingCount").textContent!=="0")items.push(["📅","Active booking","You have an active/confirmed booking."]);
-  if(savedKeys.size)items.push(["♡","Saved shortlist",String(savedKeys.size)+" propert"+(savedKeys.size===1?"y":"ies")+" saved to your account."]);
-  $("notificationsList").innerHTML=items.map(x=>`<div class="card p-5 flex gap-4 items-start"><div class="w-11 h-11 rounded-2xl bg-[var(--shh-brand-mint)] flex items-center justify-center text-xl">${x[0]}</div><div><div class="font-black">${escapeHtml(x[1])}</div><div class="text-sm muted-readable mt-1">${escapeHtml(x[2])}</div></div></div>`).join("");
+async function renderNotifications(){
+  const list=$("notificationsList");
+  if(!currentUser){list.innerHTML='<div class="empty">Sign in to view your notifications.</div>';return}
+  list.innerHTML='<div class="empty">Loading notifications...</div>';
+  const [listResult,unreadResult]=await Promise.all([
+    supabaseClient.from("student_notifications")
+      .select("id,notification_type,title,message,created_at,read_at")
+      .eq("user_id",currentUser.id)
+      .order("created_at",{ascending:false})
+      .limit(50),
+    supabaseClient.from("student_notifications")
+      .select("id",{count:"exact",head:true})
+      .eq("user_id",currentUser.id)
+      .is("read_at",null)
+  ]);
+  if(listResult.error||unreadResult.error){
+    const error=listResult.error||unreadResult.error;
+    console.error("Student notifications:",error);
+    list.innerHTML='<div class="empty">Notifications could not be loaded. Please try again.</div>';
+    $("notificationDot").classList.add("hidden");
+    return;
+  }
+  const rows=listResult.data||[],unread=unreadResult.count||0;
+  $("notificationDot").classList.toggle("hidden",unread===0);
+  const notificationBell=document.querySelector('[data-section="notifications"][aria-label="Notifications"]');
+  if(notificationBell)notificationBell.setAttribute("aria-label",unread?"Notifications, "+unread+" unread":"Notifications");
+  $("notificationSummary").textContent=unread?unread+" unread notification"+(unread===1?"":"s"):"You are all caught up.";
+  $("markAllNotificationsReadBtn").disabled=unread===0;
+  if(!rows.length){
+    list.innerHTML='<div class="empty"><div class="text-3xl">🔔</div><div class="font-black mt-3">No notifications yet</div><div class="text-sm mt-2">Important review and support updates will appear here.</div></div>';
+    return;
+  }
+  list.innerHTML=rows.map(row=>{
+    const icon=row.notification_type==="review"?"★":row.notification_type==="support"?"✉":"🔔";
+    const unreadClass=row.read_at?"":"border-emerald-300";
+    return `<article class="card p-5 flex flex-col sm:flex-row sm:items-start gap-4 ${unreadClass}">
+      <div class="w-11 h-11 rounded-2xl bg-[var(--shh-brand-mint)] flex items-center justify-center text-xl shrink-0">${icon}</div>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-2 flex-wrap"><h3 class="font-black">${escapeHtml(row.title)}</h3>${row.read_at?"":'<span class="badge bg-[var(--shh-brand-mint)] text-black">New</span>'}</div>
+        <p class="text-sm muted-readable mt-1">${escapeHtml(row.message)}</p>
+        <div class="text-xs muted-readable mt-2">${formatDate(row.created_at)}</div>
+      </div>
+      ${row.read_at?'<span class="text-xs muted-readable">Read</span>':`<button type="button" class="btn btn-secondary" onclick="markStudentNotificationRead('${escapeHtml(row.id)}')">Mark read</button>`}
+    </article>`;
+  }).join("");
 }
+async function markStudentNotificationRead(id){
+  if(!currentUser)return;
+  const {error}=await supabaseClient.from("student_notifications")
+    .update({read_at:new Date().toISOString()})
+    .eq("id",id).eq("user_id",currentUser.id).is("read_at",null);
+  if(error){showToast(error.message||"Notification could not be updated.");return}
+  await renderNotifications();
+}
+window.markStudentNotificationRead=markStudentNotificationRead;
+async function markAllStudentNotificationsRead(){
+  if(!currentUser)return;
+  const {error}=await supabaseClient.from("student_notifications")
+    .update({read_at:new Date().toISOString()})
+    .eq("user_id",currentUser.id).is("read_at",null);
+  if(error){showToast(error.message||"Notifications could not be updated.");return}
+  await renderNotifications();
+  showToast("All notifications marked as read.");
+}
+window.markAllStudentNotificationsRead=markAllStudentNotificationsRead;
+function scheduleNotificationRefresh(){clearTimeout(notificationRefreshTimer);notificationRefreshTimer=setTimeout(()=>renderNotifications(),200)}
 async function submitSupportQuery(e){
   e.preventDefault();
   if(!currentUser){showToast("Please login again.");return}
@@ -984,6 +1107,7 @@ function subscribeRealtime(){
     .on("postgres_changes",{event:"*",schema:"public",table:"reviews",filter:"student_id=eq."+currentUser.id},scheduleDashboardRefresh)
     .on("postgres_changes",{event:"*",schema:"public",table:"student_saved_properties",filter:"user_id=eq."+currentUser.id},refreshStudentCollectionsFromCloud)
     .on("postgres_changes",{event:"*",schema:"public",table:"student_property_comparisons",filter:"user_id=eq."+currentUser.id},refreshStudentCollectionsFromCloud)
+    .on("postgres_changes",{event:"*",schema:"public",table:"student_notifications",filter:"user_id=eq."+currentUser.id},scheduleNotificationRefresh)
     .on("postgres_changes",{event:"UPDATE",schema:"public",table:"profiles",filter:"id=eq."+currentUser.id},async()=>{if(await loadAccount())scheduleDashboardRefresh()})
     .subscribe()
 }
