@@ -365,6 +365,29 @@ function buildLegacyRedirectHtml(oldPath, targetType, targetSlug) {
 `;
 }
 
+function buildLegacyFinderRedirectHtml(targetPath) {
+  const canonical = `${BASE_URL}${targetPath}`;
+  return `<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,follow">
+<link rel="canonical" href="${escapeHtml(canonical)}">
+<meta http-equiv="refresh" content="0;url=${escapeHtml(targetPath)}">
+<title>Listing unavailable | StudentHubHelp</title>
+<script>
+(function(){
+  var target = ${JSON.stringify(targetPath)};
+  location.replace(target);
+})();
+</script>
+</head>
+<body><p>This listing is no longer available. <a href="${escapeHtml(targetPath)}">Find current hostels and PGs</a>.</p></body>
+</html>
+`;
+}
+
 async function main() {
   // The historical redirect map is a build input; retain manual numeric-ID aliases that point to active canonical slugs.
   // Sitemap sync validates every map target against the generated canonical property manifest.
@@ -465,6 +488,35 @@ async function main() {
     });
   }
   console.log(`Generated ${legacyRedirectPages} legacy property redirect pages.`);
+
+  // Retire stale property URLs that no longer have an active database record.
+  const allowedFinderTargets = new Set([
+    '/pg-finder.html',
+    '/tiffin-finder.html',
+    '/library-finder.html',
+    '/cafe-finder.html',
+    '/bookstore-finder.html'
+  ]);
+  let finderRedirectPages = 0;
+  for (const [oldPath, redirect] of Object.entries(redirects)) {
+    const targetPath = String(redirect?.redirectTo || '');
+    if (!allowedFinderTargets.has(targetPath)) continue;
+    const parts = String(oldPath).split('/').filter(Boolean);
+    if (parts.length !== 3 || parts[0] !== 'properties') continue;
+    const oldType = parts[1];
+    const oldSlug = parts[2];
+    if (!CATEGORIES.some((category) => category.type === oldType)) continue;
+    if (seen.has(`${oldType}/${oldSlug}`)) continue;
+    const oldDir = path.join(ROOT, 'properties', oldType, oldSlug);
+    await mkdir(oldDir, { recursive: true });
+    await writeFile(
+      path.join(oldDir, 'index.html'),
+      buildLegacyFinderRedirectHtml(targetPath),
+      'utf8'
+    );
+    finderRedirectPages++;
+  }
+  console.log(`Generated ${finderRedirectPages} stale-property finder redirect pages.`);
 
   // Keep the historical redirect map intact; only verify it can still be parsed.
   if (!redirects || typeof redirects !== 'object' || Array.isArray(redirects)) {
