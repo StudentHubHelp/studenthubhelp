@@ -13,7 +13,7 @@ test("both dashboards load the shared Dashboard Pro stylesheet", () => {
 
 test("student dashboard preserves its current screen inventory", () => {
   for (const id of ["overview","explore","saved","compare","profile","bookings","reviews","notifications","support"]) {
-    assert.match(student, new RegExp('id=["']section-' + id + '["']'));
+    assert.match(student, new RegExp(`id=[\"']section-${id}[\"']`));
   }
 });
 
