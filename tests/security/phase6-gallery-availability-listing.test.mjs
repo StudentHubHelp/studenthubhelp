@@ -85,7 +85,7 @@ test("availability updates validate integer capacity and keep unsupported stock 
 
 test("public Storage object listing is removed without making owner deletion unrestricted", () => {
   assert.match(migration, /DROP POLICY IF EXISTS "master_admin_storage_select"/);
-  assert.match(migration, /CREATE POLICY "master_admin_storage_select"[\\s\\S]{0,180}TO authenticated[\\s\\S]{0,100}is_admin\\(\\)/);
+  assert.ok(migration.includes('CREATE POLICY "master_admin_storage_select"\\nON storage.objects FOR SELECT TO authenticated\\nUSING (bucket_id = \'property-images\' AND is_admin());'));
   assert.match(migration, /DROP POLICY IF EXISTS "property images public read"/);
   assert.match(migration, /CREATE POLICY "owner_delete_property_images_active_owner"/);
   assert.match(migration, /storage\.foldername\(name\)\)\[1\].*auth\.uid/s);
