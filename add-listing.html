@@ -129,11 +129,23 @@
         <div class="field category-detail" data-category="hostel">
           <label for="dDeposit">Security deposit (₹)</label><input id="dDeposit" class="input" type="number" min="0" max="1000000" data-category-detail="Security deposit">
         </div>
-        <div class="field category-detail" data-category="tiffin" hidden>
-          <label for="dMeal">Meal type</label><select id="dMeal" class="select" data-category-detail="Meal type"><option value="">Select meal type</option><option>Veg</option><option>Non-veg</option><option>Both</option></select>
+        <div class="field category-detail" data-category="hostel">
+          <label for="dTotalBeds">Total beds (optional)</label><input id="dTotalBeds" class="input" type="number" min="0" max="100000" step="1" data-category-detail="Total beds">
+        </div>
+        <div class="field category-detail" data-category="hostel">
+          <label for="dAvailableBeds">Currently available beds (optional)</label><input id="dAvailableBeds" class="input" type="number" min="0" max="100000" step="1" data-category-detail="Available beds">
         </div>
         <div class="field category-detail" data-category="tiffin" hidden>
-          <label for="dPlan">Monthly plan price (₹)</label><input id="dPlan" class="input" type="number" min="0" max="1000000" data-category-detail="Monthly plan price">
+          <label for="dMeal">Meal type / food category</label><input id="dMeal" class="input" maxlength="120" placeholder="e.g. Pure Veg home-style North Indian meals" data-category-detail="Meal type">
+        </div>
+        <div class="field category-detail" data-category="tiffin" hidden>
+          <label for="dPlan">Monthly plan price (₹)</label><input id="dPlan" class="input" type="number" min="0" max="1000000" step="0.01" data-category-detail="Monthly plan price">
+        </div>
+        <div class="field category-detail" data-category="tiffin" hidden>
+          <label for="dWeeklyPlan">Weekly plan price (₹)</label><input id="dWeeklyPlan" class="input" type="number" min="0" max="1000000" step="0.01" data-category-detail="Weekly plan price">
+        </div>
+        <div class="field category-detail" data-category="tiffin" hidden>
+          <label for="dDailyPlan">Daily plan price (₹)</label><input id="dDailyPlan" class="input" type="number" min="0" max="1000000" step="0.01" data-category-detail="Daily plan price">
         </div>
         <div class="field category-detail" data-category="library" hidden>
           <label for="dSeats">Available seats</label><input id="dSeats" class="input" type="number" min="0" max="100000" data-category-detail="Available seats">
@@ -238,7 +250,7 @@
         </div>
 
         <div class="actions">
-          <a href="user-dashboard.html" class="btn btn-secondary">
+          <a href="owner-dashboard.html" class="btn btn-secondary">
             <i class="fa-solid fa-arrow-left"></i> Cancel
           </a>
           <button type="submit" class="btn btn-primary" id="saveBtn">
@@ -548,10 +560,43 @@
       setStatus("error", '<i class="fa-solid fa-map-location-dot"></i> Please enter a valid Google Maps URL.');
       return;
     }
+    const selectedAmenities = Array.from(document.querySelectorAll('input[name="amenity"]:checked')).map(input => input.value);
     const categoryDetails = Object.fromEntries(Array.from(document.querySelectorAll(".category-detail:not([hidden]) [data-category-detail]")).filter(el => el.value && String(el.value).trim()).map(el => [el.dataset.categoryDetail, clean(el.value)]));
     categoryDetails.Facilities = selectedAmenities;
-    const selectedAmenities = Array.from(document.querySelectorAll('input[name="amenity"]:checked')).map(input => input.value);
-    const facilityText = [selectedAmenities.length ? "Facilities: " + selectedAmenities.join(", ") : "", clean($("fFacilities").value), landmark ? "Nearby landmark/coaching: " + landmark : ""].filter(Boolean).join(" | ").slice(0,1000);
+
+    const detailValue = key => String(categoryDetails[key] ?? "").trim();
+    const validAmount = key => !detailValue(key) || (/^\d+(\.\d{1,2})?$/.test(detailValue(key)) && Number(detailValue(key)) >= 0);
+    const validWholeNumber = key => !detailValue(key) || (/^\d+$/.test(detailValue(key)) && Number.isSafeInteger(Number(detailValue(key))) && Number(detailValue(key)) >= 0);
+    let categoryError = "";
+    if(category === "hostel"){
+      if(!detailValue("Accommodation type") || !detailValue("Sharing type")) categoryError = "Select the accommodation type and enter the room/sharing type.";
+      else if(!["Monthly rent","Security deposit"].every(validAmount)) categoryError = "Rent and security deposit must be valid non-negative amounts.";
+      else if(!["Total beds","Available beds"].every(validWholeNumber)) categoryError = "Bed counts must be whole non-negative numbers.";
+      else if(Boolean(detailValue("Total beds")) !== Boolean(detailValue("Available beds"))) categoryError = "Enter both total beds and available beds, or leave both blank.";
+      else if(detailValue("Total beds") && Number(detailValue("Available beds")) > Number(detailValue("Total beds"))) categoryError = "Available beds cannot exceed total beds.";
+    }else if(category === "tiffin"){
+      if(!detailValue("Meal type")) categoryError = "Select the tiffin meal type.";
+      else if(!["Monthly plan price","Weekly plan price","Daily plan price"].some(detailValue)) categoryError = "Enter at least one tiffin plan price.";
+      else if(!["Monthly plan price","Weekly plan price","Daily plan price"].every(validAmount)) categoryError = "Tiffin plan prices must be valid non-negative amounts.";
+    }else if(category === "library"){
+      if(!detailValue("Available seats") || !validWholeNumber("Available seats")) categoryError = "Enter the library's available seat count as a whole number.";
+    }else if(category === "cafe"){
+      if(!detailValue("Cafe seating capacity") || !validWholeNumber("Cafe seating capacity")) categoryError = "Enter the cafe seating capacity as a whole number.";
+    }else if(category === "bookstore"){
+      if(!detailValue("Books and services")) categoryError = "Describe the books and services offered by the bookstore.";
+    }
+    if(categoryError){
+      setStatus("error", '<i class="fa-solid fa-circle-exclamation"></i> ' + escapeHTML(categoryError));
+      return;
+    }
+
+    const externalImageUrl = clean($("fImage").value);
+    if(externalImageUrl && !/^https:\/\//i.test(externalImageUrl)){
+      setStatus("error", '<i class="fa-solid fa-image"></i> Please use an HTTPS image URL.');
+      return;
+    }
+    const categoryFacility = category === "library" && detailValue("Library AC") ? "Library: " + detailValue("Library AC") : "";
+    const facilityText = [selectedAmenities.length ? "Facilities: " + selectedAmenities.join(", ") : "", categoryFacility, clean($("fFacilities").value), landmark ? "Nearby landmark/coaching: " + landmark : ""].filter(Boolean).join(" | ").slice(0,1000);
 
     const payload = {
       owner_id: user.id,
@@ -571,7 +616,8 @@
       category_details: categoryDetails,
       google_maps_url: mapUrl || null,
       image: clean($("fImage").value) || null,
-      image_urls: clean($("fImage").value) ? [clean($("fImage").value)] : [],
+      image_urls: externalImageUrl ? [externalImageUrl] : [],
+      image_paths: [],
       image_alt: imageAlt || null,
       rating: null,
       status: "pending",
@@ -616,6 +662,7 @@
         payload.image_urls = uploadedUrls;
         payload.image = uploadedUrls[0];
       }
+      payload.image_paths = uploadedImagePaths.slice();
       const { error } = await db
         .from("listing_requests")
         .insert(payload);
@@ -629,7 +676,8 @@
       setStatus("success",
         '<i class="fa-solid fa-circle-check"></i> <strong>Listing request submitted successfully.</strong><br>' +
         "Your " + escapeHTML(categoryLabels[category]) +
-        " listing has been sent for review. You can track it from your dashboard."
+        " listing is being processed. Review and verification are separate; check its status in your " +
+        '<a href="owner-dashboard.html">Owner Dashboard</a>.'
       );
 
       const keepPhone = profile.phone || "";
@@ -652,9 +700,12 @@
         const { error: cleanupError } = await db.storage.from("property-images").remove(uploadedImagePaths);
         if (cleanupError) console.warn("Unable to clean up unlinked listing images:", cleanupError);
       }
+      const message = error?.code === "23505"
+        ? "A similar listing request is already pending for this owner, category and location."
+        : (error.message || "Unknown Supabase error.");
       setStatus("error",
         '<i class="fa-solid fa-triangle-exclamation"></i> <strong>Listing could not be submitted.</strong><br>' +
-        escapeHTML(error.message || "Unknown Supabase error.")
+        escapeHTML(message)
       );
     } finally {
       saveBtn.disabled = false;

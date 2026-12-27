@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const student = await readFile(new URL("../student-dashboard.html", import.meta.url), "utf8");
 const owner = await readFile(new URL("../owner-dashboard.html", import.meta.url), "utf8");
+const phase6Migration = await readFile(new URL("../supabase/migrations/20261227195000_phase6_gallery_availability_listing.sql", import.meta.url), "utf8");
 const css = await readFile(new URL("../dashboard-pro.css", import.meta.url), "utf8");
 const system = await readFile(new URL("../dashboard-design-system.css", import.meta.url), "utf8");
 
@@ -113,11 +114,13 @@ test("owner dashboard integrations retain authenticated ownership and row-scoped
   assert.match(owner, /\.from\("verification_requests"\)[\s\S]{0,700}\.eq\(\s*"owner_id",\s*currentUser\.id\s*\)/);
 });
 
-test("owner gallery uploads use the secure Edge Function and rollback orphaned assets", () => {
+test("owner gallery uploads use secure storage and database-managed image synchronization", () => {
   assert.match(owner, /functions\.invoke\(\s*"secure-property-image-upload"/);
   assert.match(owner, /\.from\("owner_property_images"\)\s*\.insert\(/);
   assert.match(owner, /\.storage\.from\("property-images"\)\.remove\(\[path\]\)/);
-  assert.match(owner, /property sync failed[\s\S]{0,500}upload was rolled back/);
+  assert.match(owner, /Photo record failed/);
+  assert.match(phase6Migration, /sync_owner_gallery_property/);
+  assert.match(phase6Migration, /owner_property_images_one_main_per_property_uidx/);
 });
 
 test("booking pause fails closed in the shared client control and remains enforced by backend contract", async () => {
