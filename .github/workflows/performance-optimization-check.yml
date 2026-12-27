@@ -228,36 +228,44 @@ jobs:
           for attempt in $(seq 1 20); do
             curl -sSL --connect-timeout 3 --max-time 8 -A "$user_agent" -o "$tmpdir/search.html" -w '%{http_code}' https://studenthubhelp.in/global-search.html > "$tmpdir/search.status" &
             search_pid=$!
+            curl -sSL --connect-timeout 3 --max-time 8 -A "$user_agent" -o "$tmpdir/explore.html" -w '%{http_code}' https://studenthubhelp.in/explore-listings.html > "$tmpdir/explore.status" &
+            explore_pid=$!
             curl -sSL --connect-timeout 3 --max-time 8 -A "$user_agent" -o "$tmpdir/property.html" -w '%{http_code}' https://studenthubhelp.in/properties/hostel/bright-future-boys-hostel-near-allen-dhobiyon-ka-mohalla-sikar/ > "$tmpdir/property.status" &
             property_pid=$!
             curl -sSL --connect-timeout 3 --max-time 8 -A "$user_agent" -o "$tmpdir/service-worker.js" -w '%{http_code}' https://studenthubhelp.in/service-worker.js > "$tmpdir/service-worker.status" &
             service_worker_pid=$!
 
             wait "$search_pid" || true
+            wait "$explore_pid" || true
             wait "$property_pid" || true
             wait "$service_worker_pid" || true
 
             search_status=$(cat "$tmpdir/search.status" 2>/dev/null || true)
+            explore_status=$(cat "$tmpdir/explore.status" 2>/dev/null || true)
             property_status=$(cat "$tmpdir/property.status" 2>/dev/null || true)
             service_worker_status=$(cat "$tmpdir/service-worker.status" 2>/dev/null || true)
 
-            search_ok=false
+            search_placeholder_ok=false
+            search_favicon_ok=false
+            explore_ok=false
             property_ok=false
             service_worker_ok=false
-            grep -q 'shh-card-image-placeholder' "$tmpdir/search.html" 2>/dev/null && search_ok=true
-            grep -Fq "<title>$expected_property_title</title>" "$tmpdir/property.html" 2>/dev/null && property_ok=true
+            grep -q 'shh-card-image-placeholder' "$tmpdir/search.html" 2>/dev/null && search_placeholder_ok=true
+            grep -q 'href="/logo-optimized.webp"' "$tmpdir/search.html" 2>/dev/null && search_favicon_ok=true
+            grep -q 'href="/logo-optimized.webp"' "$tmpdir/explore.html" 2>/dev/null && explore_ok=true
+            grep -Fq "<title>$expected_property_title</title>" "$tmpdir/property.html" 2>/dev/null && grep -q 'href="/logo-optimized.webp"' "$tmpdir/property.html" 2>/dev/null && property_ok=true
             grep -q 'studenthubhelp-static-v8' "$tmpdir/service-worker.js" 2>/dev/null && service_worker_ok=true
 
-            if [[ "$search_status" == "200" && "$property_status" == "200" && "$service_worker_status" == "200" && "$search_ok" == "true" && "$property_ok" == "true" && "$service_worker_ok" == "true" ]]; then
-              echo "GitHub Pages production verified: Phase 6 pages and Service Worker v8 are live."
+            if [[ "$search_status" == "200" && "$explore_status" == "200" && "$property_status" == "200" && "$service_worker_status" == "200" && "$search_placeholder_ok" == "true" && "$search_favicon_ok" == "true" && "$explore_ok" == "true" && "$property_ok" == "true" && "$service_worker_ok" == "true" ]]; then
+              echo "GitHub Pages production verified: search/explore/property favicons, Phase 6 content, and Service Worker v8 are live."
               exit 0
             fi
 
-            echo "Attempt $attempt/20: search HTTP $search_status content=$search_ok; property HTTP $property_status title=$property_ok; service-worker HTTP $service_worker_status v8=$service_worker_ok"
+            echo "Attempt $attempt/20: search HTTP $search_status placeholder=$search_placeholder_ok favicon=$search_favicon_ok; explore HTTP $explore_status favicon=$explore_ok; property HTTP $property_status title+favicon=$property_ok; service-worker HTTP $service_worker_status v8=$service_worker_ok"
             sleep 10
           done
 
-          echo "GitHub Pages did not serve the expected Phase 6/7 content within 8 minutes."
+          echo "GitHub Pages did not serve the expected Phase 6/7 content and optimized favicons within 8 minutes."
           exit 1
 
       - name: Lighthouse mobile/tablet/desktop baseline on GitHub production
