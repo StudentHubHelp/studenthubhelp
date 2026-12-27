@@ -67,3 +67,15 @@ test("legacy claim-review RPC entry points are revoked in favour of the unified 
   assert.match(migration, /revoke all on function public\.reject_claim_request/i);
   assert.match(migration, /revoke all on function public\.process_owner_claim/i);
 });
+
+test("exposed claim RPCs are invoker wrappers and privileged implementations stay in the private schema", async () => {
+  const migration = await read("../../supabase/migrations/20261227195500_claim_rpc_private_implementations.sql");
+  assert.match(migration, /create or replace function private\.submit_owner_claim_request_impl/i);
+  assert.match(migration, /create or replace function private\.admin_review_claim_request_impl/i);
+  assert.match(migration, /create or replace function public\.submit_owner_claim_request[\s\S]*?security invoker/i);
+  assert.match(migration, /create or replace function public\.admin_review_claim_request[\s\S]*?security invoker/i);
+  assert.match(migration, /if auth\.uid\(\) is null/i);
+  assert.match(migration, /if not public\.is_admin\(\)/i);
+  assert.match(migration, /revoke insert,update,delete on public\.claim_requests from authenticated/i);
+  assert.match(migration, /drop policy if exists owner_insert_own_claim_requests/i);
+});
