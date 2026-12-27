@@ -1,5 +1,38 @@
 # StudentHubHelp performance optimization audit
 
+# Current status — 2026-12-27
+
+This section supersedes the earlier dated progress notes below. Work is on draft PR #165 (`perf/13-point-optimization`); it is not merged or deployed.
+
+## Phase 3 — frontend performance
+- Global Search suggestions now debounce by 180 ms; existing homepage 180 ms and Explore filter 120 ms debounce remain.
+- New image uploads in Add Listing, Owner Dashboard gallery, Admin Media & Gallery, and Advanced Property Modal convert supported JPEG/PNG/WebP inputs to resized WebP. If browser conversion is unavailable or fails, the original file uploads with its correct extension/content type.
+- Existing listing/gallery photos in Storage have not been bulk-rewritten. No old object is deleted or URL replaced without a backup manifest and verified reference migration.
+- Listing cards use lazy loading/async decoding; Property Details prioritizes the primary image and lazily loads the rest. Intrinsic image dimensions and page-shaped skeletons reserve layout space.
+
+## Phase 4 — UI/UX
+- Global Search, Explore Listings and Property Details have loading skeletons; reduced-motion preferences are respected.
+- Owner Dashboard gallery upload uses an immediate local preview with rollback/cleanup on Storage or DB failure.
+- Shared cross-document View Transitions include reduced-motion fallback.
+- Empty/error states remain present; browser viewport checks cover 375px, 768px and 1440px widths.
+
+## Phase 5 — validation
+- Latest GitHub Actions performance run `52052787212`: **success**. It passed inline script syntax checks, browser interaction/responsive smoke tests, Admin Vite production build, Edge Function TypeScript check, gzip negotiation, image/WebP references, and Upstash credential scan.
+- Nearby Search Tests run `52052787208`: **success**.
+- Lighthouse artifact `17953500727` measures the currently deployed GitHub production site before this PR is merged. Performance scores across mobile/tablet/desktop: Explore Listings 68/63/88, Global Search 89/67/79, Property Details 71/70/88. Accessibility was 96 and Lighthouse SEO was 100 across all nine reports.
+- Live baseline bottlenecks: mobile LCP is 7.76 s on Explore Listings and 11.98 s on Property Details; Global Search CLS was 0.469 desktop and 0.625 tablet; Explore tablet CLS was 0.132. These are current production measurements, not post-deploy results for this branch.
+- GitHub production serves gzip (`Content-Encoding: gzip`) but not Brotli. Do not move hosting to Cloudflare to obtain Brotli; GitHub remains the deployment target.
+- The SEO validation workflow fails on an existing generated property title of 69 characters against its 60-character limit. The generated file is byte-identical on `main` and this branch. No SEO generator, SEO workflow, title, schema, sitemap or indexing file is changed by this PR.
+- No merge or production deployment has occurred. Post-deploy Lighthouse verification and any legacy-image migration remain pending.
+
+## Scope guardrails
+- Homepage layout/navbar, Supabase schema/RLS, admin permissions, SEO system and unrelated features remain untouched.
+- API pagination is optional and backward-compatible; N+1 audit found no confirmed N+1 pattern in the inspected paths.
+- Redis cache is Upstash-backed with 120-second TTL and Supabase fallback. Storage Image Transformations were not enabled on the current Free plan.
+
+---
+
+
 Audit date: 2026-12-26
 Repository: StudentHubHelp/studenthubhelp
 Base branch: main
