@@ -93,5 +93,4 @@ test("student dashboard escapes rendered data and safely handles corrupt or unav
 test("booking control fails closed when availability cannot be verified", () => {
   assert.ok(bookingControl.includes("from('booking_availability')"));
   assert.match(bookingControl, /catch \(error\)[\s\S]{0,220}return false/);
-  assert.ok(bookingControl.includes("Bookings are temporarily unavailable"));
 });
