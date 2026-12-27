@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { Image } from "jsr:@matmen/imagescript@4.5.1";
+import { readBoundedBody } from "./request-body.mjs";
 import {
   buildImageObjectPath,
   MAX_IMAGE_BYTES,
@@ -63,9 +64,26 @@ Deno.serve(async (req: Request) => {
   const authorization = req.headers.get("authorization") ?? "";
   if (!/^Bearer\s+\S+$/i.test(authorization)) return json(401, { error: "authentication_required" }, origin);
 
-  const contentLength = Number(req.headers.get("content-length") ?? 0);
-  if (contentLength > MAX_IMAGE_BYTES + 128 * 1024) {
-    return json(413, { error: "image_too_large" }, origin);
+  const MAX_MULTIPART_BODY_BYTES = MAX_IMAGE_BYTES + 128 * 1024;
+  const contentLengthHeader = req.headers.get("content-length");
+  if (contentLengthHeader !== null) {
+    const contentLength = Number(contentLengthHeader);
+    if (!Number.isSafeInteger(contentLength) || contentLength < 0) {
+      return json(400, { error: "invalid_content_length" }, origin);
+    }
+    if (contentLength > MAX_MULTIPART_BODY_BYTES) {
+      return json(413, { error: "image_too_large" }, origin);
+    }
+  }
+
+  let requestBody: Uint8Array;
+  try {
+    requestBody = await readBoundedBody(req.body, MAX_MULTIPART_BODY_BYTES);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : "";
+    return json(reason === "request_body_too_large" ? 413 : 400, {
+      error: reason === "request_body_too_large" ? "image_too_large" : "invalid_request_body",
+    }, origin);
   }
 
   const userClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
@@ -82,7 +100,12 @@ Deno.serve(async (req: Request) => {
 
   let form: FormData;
   try {
-    form = await req.formData();
+    const boundedRequest = new Request(req.url, {
+      method: "POST",
+      headers: req.headers,
+      body: requestBody,
+    });
+    form = await boundedRequest.formData();
   } catch {
     return json(400, { error: "invalid_multipart_form" }, origin);
   }
