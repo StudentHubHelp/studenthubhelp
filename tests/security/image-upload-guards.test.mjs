@@ -60,8 +60,7 @@ test("Edge Function authenticates users and authorizes active owner/admin upload
   const source = await readRepoFile("../../supabase/functions/secure-property-image-upload/index.ts");
   assert.match(source, /auth\.getUser\(\)/);
   assert.match(source, /activeRole\(profile\)/);
-  assert.match(source, /role !== "admin"/);
-  assert.match(source, /role !== "owner"/);
+  assert.match(source, /authorizeUploadScope\(scope, role\)/);
   assert.match(source, /\.eq\("owner_id", user\.id\)/);
 });
 
@@ -142,4 +141,27 @@ test("Edge Function enforces the streamed request-body limit before multipart pa
   assert.match(source, /body: requestBody/);
   assert.doesNotMatch(source, /form = await req\.formData\(\)/);
   assert.ok(source.indexOf("auth.getUser()") < source.indexOf("readBoundedBody(req.body"), "authenticate before buffering request body");
+});
+
+
+test("active profile role parsing accepts only active owners and admins", async () => {
+  const { activeRole } = await import("../../supabase/functions/secure-property-image-upload/authorization-guards.mjs");
+  assert.equal(activeRole({ role: "owner", status: "active" }), "owner");
+  assert.equal(activeRole({ role: "ADMIN", status: "ACTIVE" }), "admin");
+  assert.equal(activeRole({ role: "owner", status: "suspended" }), null);
+  assert.equal(activeRole({ role: "student", status: "active" }), null);
+  assert.equal(activeRole(null), null);
+});
+
+test("upload scope authorization enforces least-privilege owner/admin access", async () => {
+  const { authorizeUploadScope } = await import("../../supabase/functions/secure-property-image-upload/authorization-guards.mjs");
+  assert.deepEqual(authorizeUploadScope("owner-gallery", "owner"), { allowed: true });
+  assert.deepEqual(authorizeUploadScope("owner-gallery", "admin"), { allowed: false, status: 403, error: "owner_access_required" });
+  assert.deepEqual(authorizeUploadScope("admin-media", "admin"), { allowed: true });
+  assert.deepEqual(authorizeUploadScope("admin-property", "admin"), { allowed: true });
+  assert.deepEqual(authorizeUploadScope("admin-media", "owner"), { allowed: false, status: 403, error: "admin_access_required" });
+  assert.deepEqual(authorizeUploadScope("listing", "owner"), { allowed: true });
+  assert.deepEqual(authorizeUploadScope("listing", "admin"), { allowed: true });
+  assert.deepEqual(authorizeUploadScope("listing", null), { allowed: false, status: 403, error: "active_owner_or_admin_required" });
+  assert.deepEqual(authorizeUploadScope("unknown-scope", "admin"), { allowed: false, status: 400, error: "invalid_upload_scope" });
 });

@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { Image } from "jsr:@matmen/imagescript@4.5.1";
 import { readBoundedBody } from "./request-body.mjs";
+import { activeRole, authorizeUploadScope } from "./authorization-guards.mjs";
 import {
   buildImageObjectPath,
   MAX_IMAGE_BYTES,
@@ -44,12 +45,6 @@ function json(status: number, body: Record<string, unknown>, origin: string | nu
     status,
     headers: { ...headers(origin), "Content-Type": "application/json; charset=utf-8" },
   });
-}
-
-function activeRole(profile: { role?: string | null; status?: string | null } | null) {
-  if (!profile || String(profile.status ?? "active").toLowerCase() !== "active") return null;
-  const role = String(profile.role ?? "").toLowerCase();
-  return role === "owner" || role === "admin" ? role : null;
 }
 
 Deno.serve(async (req: Request) => {
@@ -134,10 +129,12 @@ Deno.serve(async (req: Request) => {
     return json(503, { error: "authorization_unavailable" }, origin);
   }
   const role = activeRole(profile);
-  if (!role) return json(403, { error: "active_owner_or_admin_required" }, origin);
+  const scopeAuthorization = authorizeUploadScope(scope, role);
+  if (!scopeAuthorization.allowed) {
+    return json(scopeAuthorization.status, { error: scopeAuthorization.error }, origin);
+  }
 
   if (scope === "owner-gallery") {
-    if (role !== "owner") return json(403, { error: "owner_access_required" }, origin);
     const { data: property, error: propertyError } = await serviceClient
       .from(propertyTable!)
       .select("id")
@@ -149,12 +146,6 @@ Deno.serve(async (req: Request) => {
       return json(503, { error: "authorization_unavailable" }, origin);
     }
     if (!property) return json(403, { error: "property_not_owned" }, origin);
-  } else if (scope === "admin-media" || scope === "admin-property") {
-    if (role !== "admin") return json(403, { error: "admin_access_required" }, origin);
-  } else if (scope === "listing") {
-    if (role !== "owner" && role !== "admin") return json(403, { error: "listing_upload_not_allowed" }, origin);
-  } else {
-    return json(400, { error: "invalid_upload_scope" }, origin);
   }
 
   let inputBytes: Uint8Array;
