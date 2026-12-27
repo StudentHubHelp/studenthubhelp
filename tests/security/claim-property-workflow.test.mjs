@@ -80,3 +80,31 @@ test("exposed claim RPCs are invoker wrappers and privileged implementations sta
   assert.match(migration, /revoke insert,update,delete on public\.claim_requests from authenticated/i);
   assert.match(migration, /drop policy if exists owner_insert_own_claim_requests/i);
 });
+
+test("legacy property layout no longer inserts claims directly", async () => {
+  const layout = await read("../../_layouts/property.html");
+  assert.match(layout, /claimPropertyName/);
+  assert.match(layout, /claimPropertyUrl/);
+  assert.match(layout, /claimOwnerEmail/);
+  assert.match(layout, /claimOwnerAddress/);
+  assert.match(layout, /claimProofFile/);
+  assert.match(layout, /submit_owner_claim_request/);
+  assert.doesNotMatch(layout, /from\(['"]claim_requests['"]\)\s*\.insert/);
+});
+
+test("canonical generated property pages use the shared claim handoff and contain no direct claim table writes", async () => {
+  const page = await read("../../properties/hostel/5-f-2-hostel-talwandi-kota-kota/index.html");
+  assert.match(page, /claimPropertyButton/);
+  assert.match(page, /studenthub_claim_prefill/);
+  assert.doesNotMatch(page, /claim_requests/);
+});
+
+test("legacy property URLs resolve to active canonical listings or a safe finder fallback", async () => {
+  const redirects = JSON.parse(await read("../../property-url-redirects.json"));
+  assert.equal(redirects["/properties/hostel/rn-pg-relax-gurugram-imt-manesar-sikar/"].slug, "rn-pg-relax-gurugram-imt-manesar-gurugram");
+  assert.equal(redirects["/properties/hostel/pg-in-imt-manesar-gurugram-imt-manesar-sikar/"].slug, "pg-in-imt-manesar-gurugram-imt-manesar-gurugram");
+  assert.equal(redirects["/properties/hostel/ambawat-boys-pg-in-sector-31-gurugram-gurgaon-sector-31-sikar/"].slug, "ambawat-boys-pg-in-sector-31-gurugram-gurgaon-sector-31-gurugram");
+  assert.equal(redirects["/properties/hostel/shree-om-residency-new-rajeev-gandhi-nagar-instrumentation-limited-colony-sikar/"].redirectTo, "/pg-finder.html");
+  const generator = await read("../../scripts/generate-property-pages.mjs");
+  assert.match(generator, /buildLegacyFinderRedirectHtml/);
+});

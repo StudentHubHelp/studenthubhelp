@@ -75,7 +75,12 @@ jobs:
               assert expected > 0, f"No properties generated for {category}"
               pages=list(Path('properties',category).glob('*/index.html'))
               assert len(pages) >= expected, f"{category}: manifest says {expected}, found only {len(pages)} files"
-              valid=sum(1 for page in pages if '<link id="canonicalLink" rel="canonical"' in page.read_text(encoding='utf-8') and 'id="app"' in page.read_text(encoding='utf-8') and 'isPrettyPropertyPath' in page.read_text(encoding='utf-8') and 'propertyFaqList' in page.read_text(encoding='utf-8') and 'propertyReviewForm' in page.read_text(encoding='utf-8') and 'request_property' in page.read_text(encoding='utf-8'))
+              valid=0
+              for page in pages:
+                  html=page.read_text(encoding='utf-8')
+                  required=['<link id="canonicalLink" rel="canonical"','id="app"','isPrettyPropertyPath','propertyFaqList','propertyReviewForm','request_property','claimPropertyButton','studenthub_claim_prefill']
+                  if all(token in html for token in required) and 'claim_requests' not in html:
+                      valid += 1
               assert valid >= expected, f"{category}: expected at least {expected} generated pages with canonical metadata, FAQ accordion and property review flow, found {valid}"
           property_redirects=report.get('redirectedUrls', [])
           for redirect in property_redirects:
@@ -97,6 +102,11 @@ jobs:
               assert isinstance(target, dict), f'Invalid legacy property target: {source}'
               if target.get('redirectTo'):
                   assert target['redirectTo'] in allowed_finders, f'Invalid legacy property finder fallback: {source} -> {target["redirectTo"]}'
+                  source_path=Path(unquote(urlparse(source).path).strip('/'))/'index.html'
+                  assert source_path.exists(), f'Missing stale-property finder redirect page: {source_path}'
+                  html=source_path.read_text(encoding='utf-8')
+                  assert 'name="robots" content="noindex,follow"' in html, f'Stale property redirect must be noindex: {source_path}'
+                  assert target['redirectTo'] in html, f'Stale property finder redirect target missing: {source_path}'
                   continue
               assert target.get('type') and target.get('slug'), f'Legacy property target needs type and slug: {source}'
               target_url=f"https://studenthubhelp.in/properties/{target['type']}/{quote(str(target['slug']), safe='')}/"

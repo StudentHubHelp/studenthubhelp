@@ -123,7 +123,7 @@ button{font:inherit}
 .claim-modal{position:fixed;inset:0;z-index:5000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(4,8,20,.72);backdrop-filter:blur(7px)}.claim-modal.show{display:flex}
 .claim-modal-box{width:min(520px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:22px;padding:24px;box-shadow:0 25px 80px rgba(0,0,0,.3)}
 .claim-modal-head{display:flex;justify-content:space-between;gap:15px;margin-bottom:18px}.claim-close{width:38px;height:38px;border:0;border-radius:10px;background:#f1f4f8;cursor:pointer;font-size:18px}
-.claim-form{display:grid;gap:13px}.claim-form label{font-size:12px;font-weight:800}.claim-form input,.claim-form textarea{width:100%;margin-top:5px;padding:12px;border:1px solid #dfe5ed;border-radius:11px;outline:none;font:inherit}.claim-form textarea{min-height:100px;resize:vertical}.claim-submit{border:0;border-radius:12px;padding:13px;background:var(--brand);color:#fff;font-weight:900;cursor:pointer}.claim-message{min-height:20px;font-size:12px;font-weight:700}.claim-message.error{color:#c62828}.claim-message.success{color:#197647}
+.claim-form{display:grid;gap:13px}.claim-form label{font-size:12px;font-weight:800}.claim-form input,.claim-form textarea,.claim-form select{width:100%;margin-top:5px;padding:12px;border:1px solid #dfe5ed;border-radius:11px;outline:none;font:inherit}.claim-form textarea{min-height:100px;resize:vertical}.claim-submit{border:0;border-radius:12px;padding:13px;background:var(--brand);color:#fff;font-weight:900;cursor:pointer}.claim-message{min-height:20px;font-size:12px;font-weight:700}.claim-message.error{color:#c62828}.claim-message.success{color:#197647}
 @media(max-width:980px){
  .wrap{padding:15px}.content{grid-template-columns:minmax(0,1fr) 300px}.gallery{height:420px}.title{font-size:36px}.quality-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -904,49 +904,40 @@ function claimModalHTML(){
         </p>
 
         <form id="claimForm" class="claim-form">
-
-          <label>
-            Your Name
-            <input
-              id="claimOwnerName"
-              type="text"
-              maxlength="100"
-              required
-              placeholder="Enter your full name"
-            >
+          <label>Property Name
+            <input id="claimPropertyName" type="text" readonly>
           </label>
-
-          <label>
-            Phone Number
-            <input
-              id="claimOwnerPhone"
-              type="tel"
-              maxlength="20"
-              required
-              placeholder="Enter your phone number"
-            >
+          <label>Property URL
+            <input id="claimPropertyUrl" type="url" readonly>
           </label>
-
-          <label>
-            Message
-            <textarea
-              id="claimMessage"
-              maxlength="1000"
-              placeholder="Tell us why you are the owner/manager of this listing"
-            ></textarea>
+          <label>Owner Name
+            <input id="claimOwnerName" type="text" maxlength="100" required placeholder="Enter your full name">
           </label>
-
+          <label>Email Address
+            <input id="claimOwnerEmail" type="email" maxlength="320" required placeholder="Enter your email address">
+          </label>
+          <label>Phone Number
+            <input id="claimOwnerPhone" type="tel" maxlength="20" required placeholder="Enter your phone number">
+          </label>
+          <label>Full Address
+            <textarea id="claimOwnerAddress" maxlength="500" required placeholder="Enter your full contact address"></textarea>
+          </label>
+          <label>Ownership Proof Type
+            <select id="claimProofType" required>
+              <option value="">Select document type</option>
+              <option value="ownership_document">Property Ownership Document</option>
+              <option value="rent_lease_agreement">Rent / Lease Agreement</option>
+              <option value="management_authorization_letter">Property Management Authorization Letter</option>
+            </select>
+          </label>
+          <label>Upload Ownership Proof (PDF, JPG or PNG · max 10 MB)
+            <input id="claimProofFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required>
+          </label>
+          <label>Message (Optional)
+            <textarea id="claimMessage" maxlength="1000" placeholder="Tell us why you own or manage this listing"></textarea>
+          </label>
           <div id="claimMessageBox" class="claim-message"></div>
-
-          <button
-            id="claimSubmitBtn"
-            type="submit"
-            class="claim-submit"
-          >
-            <i class="fa-solid fa-paper-plane"></i>
-            Submit Ownership Request
-          </button>
-
+          <button id="claimSubmitBtn" type="submit" class="claim-submit"><i class="fa-solid fa-paper-plane"></i> Submit Ownership Request</button>
         </form>
 
       </div>
@@ -984,6 +975,9 @@ function openClaimModal(){
 
     if(existingModal){
       existingModal.classList.add('show');
+      document.getElementById('claimOwnerEmail').value=data.user.email || '';
+      document.getElementById('claimPropertyName').value=currentProperty.name || currentProperty.service_name || currentProperty.title || '';
+      document.getElementById('claimPropertyUrl').value=location.href;
       return;
     }
 
@@ -995,6 +989,10 @@ function openClaimModal(){
     document
       .getElementById('claimModal')
       .classList.add('show');
+
+    document.getElementById('claimOwnerEmail').value=data.user.email || '';
+    document.getElementById('claimPropertyName').value=currentProperty.name || currentProperty.service_name || currentProperty.title || '';
+    document.getElementById('claimPropertyUrl').value=location.href;
 
     document
       .getElementById('claimForm')
@@ -1017,114 +1015,61 @@ function closeClaimModal(){
 }
 
 async function submitClaim(event){
-
   event.preventDefault();
-
-  if(!currentProperty){
-    return;
-  }
-
+  if(!currentProperty)return;
   const btn=document.getElementById('claimSubmitBtn');
   const message=document.getElementById('claimMessageBox');
-
-  const ownerName=
-    document.getElementById('claimOwnerName').value.trim();
-
-  const ownerPhone=
-    document.getElementById('claimOwnerPhone').value.trim();
-
-  const claimMessage=
-    document.getElementById('claimMessage').value.trim();
-
+  const ownerName=document.getElementById('claimOwnerName').value.trim();
+  const ownerEmail=document.getElementById('claimOwnerEmail').value.trim().toLowerCase();
+  const ownerPhone=document.getElementById('claimOwnerPhone').value.trim();
+  const ownerAddress=document.getElementById('claimOwnerAddress').value.trim();
+  const claimMessage=document.getElementById('claimMessage').value.trim();
+  const file=document.getElementById('claimProofFile')?.files?.[0];
+  let proofPath=null;
   message.className='claim-message';
   message.textContent='';
-
-  if(!ownerName || !ownerPhone){
-
+  if(!ownerName||!ownerEmail||!ownerPhone||!ownerAddress||!file){
     message.className='claim-message error';
-    message.textContent='Name and phone number are required.';
+    message.textContent='Complete all required fields and upload ownership proof.';
     return;
   }
-
   btn.disabled=true;
-  btn.innerHTML=
-    '<i class="fa-solid fa-spinner fa-spin"></i> Submitting...';
-
+  btn.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Uploading proof...';
   try{
-
-    const {
-      data:{
-        user
-      }
-    }=await db.auth.getUser();
-
-    if(!user){
-
-      throw new Error('Please login before submitting a claim.');
-    }
-
-    const propertyType=getClaimPropertyType();
-
-    const propertyId=getClaimPropertyId(currentProperty);
-
-    const {
-      error
-    }=await db
-      .from('claim_requests')
-      .insert({
-        property_id:propertyId,
-        property_type:propertyType,
-        owner_id:user.id,
-        owner_name:ownerName,
-        owner_phone:ownerPhone,
-        message:claimMessage || null,
-        status:'pending'
-      });
-
-    if(error){
-
-      if(
-        error.code==='23505' ||
-        String(error.message||'')
-          .toLowerCase()
-          .includes('duplicate')
-      ){
-
-        throw new Error(
-          'A pending ownership request already exists for this listing.'
-        );
-      }
-
-      throw error;
-    }
-
+    const {data:{user},error:authError}=await db.auth.getUser();
+    if(authError||!user)throw new Error('Please login before submitting a claim.');
+    if(!['application/pdf','image/jpeg','image/png'].includes(file.type)||file.size>10*1024*1024)throw new Error('Proof must be a PDF, JPG or PNG file up to 10 MB.');
+    const propertyUrl=location.href;
+    const parsedUrl=new URL(propertyUrl);
+    if(parsedUrl.protocol!=='https:'||!['studenthubhelp.in','www.studenthubhelp.in'].includes(parsedUrl.hostname.toLowerCase()))throw new Error('Invalid StudentHubHelp property URL.');
+    const extension=file.type==='application/pdf'?'pdf':file.type==='image/png'?'png':'jpg';
+    proofPath=user.id+'/'+crypto.randomUUID()+'.'+extension;
+    const {error:uploadError}=await db.storage.from('claim-ownership-proofs').upload(proofPath,file,{contentType:file.type,upsert:false});
+    if(uploadError)throw uploadError;
+    btn.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Submitting request...';
+    const {error}=await db.rpc('submit_owner_claim_request',{
+      p_property_url:propertyUrl,
+      p_property_name:document.getElementById('claimPropertyName').value.trim(),
+      p_owner_name:ownerName,
+      p_owner_email:ownerEmail,
+      p_owner_phone:ownerPhone,
+      p_owner_address:ownerAddress,
+      p_message:claimMessage||null,
+      p_proof_path:proofPath,
+      p_proof_type:document.getElementById('claimProofType').value
+    });
+    if(error)throw error;
     message.className='claim-message success';
-
-    message.textContent=
-      'Ownership request submitted successfully. Admin approval is required.';
-
-    btn.innerHTML=
-      '<i class="fa-solid fa-check"></i> Request Submitted';
-
-    setTimeout(()=>{
-
-      closeClaimModal();
-
-    },1800);
-
+    message.textContent='Ownership request submitted successfully. Admin will verify your documents before approval.';
+    btn.innerHTML='<i class="fa-solid fa-check"></i> Request Submitted';
+    setTimeout(()=>closeClaimModal(),1800);
   }catch(error){
-
+    if(proofPath)await db.storage.from('claim-ownership-proofs').remove([proofPath]);
     console.error('Claim submission error:',error);
-
     message.className='claim-message error';
-    message.textContent=
-      error.message ||
-      'Unable to submit ownership request. Please try again.';
-
+    message.textContent=error?.message||'Unable to submit ownership request. Please try again.';
     btn.disabled=false;
-
-    btn.innerHTML=
-      '<i class="fa-solid fa-paper-plane"></i> Submit Ownership Request';
+    btn.innerHTML='<i class="fa-solid fa-paper-plane"></i> Submit Ownership Request';
   }
 }
 function priceValue(r){
