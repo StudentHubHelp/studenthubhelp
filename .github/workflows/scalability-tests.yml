@@ -70,12 +70,12 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
           const config = fs.readFileSync('admin/src/lib/supabase.ts', 'utf8');
-          const url = config.match(/SUPABASE_URL\\s*=\\s*["']([^"']+)["']/)?.[1];
-          const anonKey = config.match(/SUPABASE_ANON_KEY\\s*=\\s*["']([^"']+)["']/)?.[1];
+          const url = config.match(/SUPABASE_URL\s*=\s*["']([^"']+)["']/)?.[1];
+          const anonKey = config.match(/SUPABASE_ANON_KEY\s*=\s*["']([^"']+)["']/)?.[1];
           if (!url || !anonKey) throw new Error('Could not read the public Supabase client configuration.');
           if (new URL(process.env.LOAD_TEST_URL).hostname === 'idurlccrarznnnqixxsd.supabase.co') {
             const headers = { apikey: anonKey, Authorization: `Bearer ${anonKey}`, Origin: 'https://studenthubhelp.in' };
-            fs.appendFileSync(process.env.GITHUB_ENV, `LOAD_TEST_HEADERS_JSON=${JSON.stringify(headers)}\\n`);
+            fs.appendFileSync(process.env.GITHUB_ENV, `LOAD_TEST_HEADERS_JSON=${JSON.stringify(headers)}\n`);
           }
           NODE
       - name: Validate bounded inputs and run read-only GET test
