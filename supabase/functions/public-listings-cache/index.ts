@@ -38,7 +38,7 @@ async function redisCommand(command: string[]) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify(command),
-      signal: AbortSignal.timeout(1500),
+      signal: AbortSignal.timeout(5000),
     });
     if (!response.ok) throw new Error(`Redis HTTP ${response.status}`);
     const payload = await response.json();

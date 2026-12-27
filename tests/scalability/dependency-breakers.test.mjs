@@ -6,7 +6,7 @@ const source = await readFile(new URL("../../supabase/functions/public-listings-
 
 test("Redis dependency is protected by a bounded timeout and circuit breaker", () => {
   assert.match(source, /redisCircuitBreaker = new CircuitBreaker\(\{ failureThreshold: 3, resetTimeoutMs: 15000 \}\)/);
-  assert.match(source, /AbortSignal\.timeout\(1500\)/);
+  assert.match(source, /AbortSignal\.timeout\(5000\)/);
   assert.match(source, /Redis circuit breaker is open/);
 });
 
