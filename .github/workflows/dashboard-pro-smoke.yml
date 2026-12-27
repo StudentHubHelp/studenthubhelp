@@ -74,6 +74,7 @@ jobs:
           user_agent='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 
           for attempt in $(seq 1 20); do
+            auth_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/auth.html" -w '%{http_code}' https://studenthubhelp.in/auth.html || true)
             student_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/student.html" -w '%{http_code}' https://studenthubhelp.in/student-dashboard.html || true)
             owner_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/owner.html" -w '%{http_code}' https://studenthubhelp.in/owner-dashboard.html || true)
             design_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/dashboard-design-system.css" -w '%{http_code}' https://studenthubhelp.in/dashboard-design-system.css || true)
@@ -85,6 +86,9 @@ jobs:
             booking_js_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/booking-control.js" -w '%{http_code}' https://studenthubhelp.in/js/booking-control.js || true)
             listing_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/add-listing.html" -w '%{http_code}' https://studenthubhelp.in/add-listing.html || true)
 
+            auth_single_session=false
+            student_session_guard=false
+            owner_session_guard=false
             student_links=false
             owner_links=false
             student_title_ok=false
@@ -101,6 +105,9 @@ jobs:
             mobile_nav_ok=false
             no_browser_secrets=false
 
+            if grep -Fq 'signOut({scope:"others"})' "$tmpdir/auth.html" && grep -Fq 'Single-device security could not be confirmed' "$tmpdir/auth.html"; then auth_single_session=true; fi
+            if grep -Fq 'rpc("validate_dashboard_session")' "$tmpdir/student.html" && grep -Fq 'startStudentSessionMonitor()' "$tmpdir/student.html"; then student_session_guard=true; fi
+            if grep -Fq 'rpc("validate_dashboard_session")' "$tmpdir/owner.html" && grep -Fq 'startOwnerSessionMonitor()' "$tmpdir/owner.html"; then owner_session_guard=true; fi
             if grep -Fq '<title>Student Dashboard | StudentHubHelp</title>' "$tmpdir/student.html" && grep -Fq 'name="robots" content="noindex,nofollow,noarchive"' "$tmpdir/student.html"; then student_title_ok=true; fi
             if grep -Fq '<title>Owner Dashboard | StudentHubHelp</title>' "$tmpdir/owner.html" && grep -Fq 'name="robots" content="noindex,nofollow,noarchive"' "$tmpdir/owner.html"; then owner_title_ok=true; fi
 
@@ -133,9 +140,9 @@ jobs:
                grep -q 'id="ownerSidebarOverlay"' "$tmpdir/owner.html"; then mobile_nav_ok=true; fi
             if ! grep -Eqi 'SUPABASE_SERVICE_ROLE_KEY|SUPABASE_SECRET_KEYS|service_role' "$tmpdir/student.html" "$tmpdir/owner.html"; then no_browser_secrets=true; fi
 
-            echo "Attempt $attempt/20: student=$student_status owner=$owner_status titles(student=$student_title_ok owner=$owner_title_ok) links(student=$student_links owner=$owner_links) design=$design_status/$design_ok shared=$shared_status/$shared_ok theme=$site_theme_status/$site_theme_ok student-ui=$student_ui_status/$student_ui_ok owner-ui=$owner_ui_status/$owner_ui_ok pause-css=$pause_css_status/$pause_css_ok booking-js=$booking_js_status/$booking_js_ok listing=$listing_status/$listing_form_ok isolated=$isolated_pages mobile-nav=$mobile_nav_ok no-secrets=$no_browser_secrets"
+            echo "Attempt $attempt/20: auth=$auth_status/$auth_single_session student=$student_status/$student_session_guard owner=$owner_status/$owner_session_guard titles(student=$student_title_ok owner=$owner_title_ok) links(student=$student_links owner=$owner_links) design=$design_status/$design_ok shared=$shared_status/$shared_ok theme=$site_theme_status/$site_theme_ok student-ui=$student_ui_status/$student_ui_ok owner-ui=$owner_ui_status/$owner_ui_ok pause-css=$pause_css_status/$pause_css_ok booking-js=$booking_js_status/$booking_js_ok listing=$listing_status/$listing_form_ok isolated=$isolated_pages mobile-nav=$mobile_nav_ok no-secrets=$no_browser_secrets"
 
-            if [[ "$student_status" == "200" && "$owner_status" == "200" &&
+            if [[ "$auth_status" == "200" && "$auth_single_session" == "true" && "$student_status" == "200" && "$student_session_guard" == "true" && "$owner_status" == "200" && "$owner_session_guard" == "true" &&
                   "$design_status" == "200" && "$shared_status" == "200" &&
                   "$site_theme_status" == "200" && "$student_ui_status" == "200" &&
                   "$owner_ui_status" == "200" && "$pause_css_status" == "200" &&
@@ -146,7 +153,7 @@ jobs:
                   "$pause_css_ok" == "true" && "$booking_js_ok" == "true" &&
                   "$isolated_pages" == "true" && "$mobile_nav_ok" == "true" &&
                   "$no_browser_secrets" == "true" ]]; then
-              echo "GitHub Pages production verified: both dashboard titles/noindex, shared/page-specific assets, booking pause controls, mobile navigation and browser secret checks passed."
+              echo "GitHub Pages production verified: auth single-session routing, both dashboard session guards, dashboard titles/noindex, shared/page-specific assets, booking pause controls, mobile navigation and browser secret checks passed."
               exit 0
             fi
             sleep 10
