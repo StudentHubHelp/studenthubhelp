@@ -32,3 +32,17 @@ jobs:
           node-version: 22
       - name: Run dashboard smoke tests
         run: node --test tests/dashboard-pro-smoke.test.mjs
+      - name: Verify Dashboard Pro assets on GitHub Pages production
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmpdir=$(mktemp -d)
+          trap 'rm -rf "$tmpdir"' EXIT
+          for page in student-dashboard.html owner-dashboard.html; do
+            curl -fsSL --retry 12 --retry-delay 10 --retry-all-errors "https://studenthubhelp.in/$page" -o "$tmpdir/$page"
+            grep -q 'href="dashboard-pro.css"' "$tmpdir/$page"
+            echo "Verified production HTML reference: $page"
+          done
+          curl -fsSL --retry 12 --retry-delay 10 --retry-all-errors https://studenthubhelp.in/dashboard-pro.css -o "$tmpdir/dashboard-pro.css"
+          grep -q -- '--shh-dp-green:#0F3C2D' "$tmpdir/dashboard-pro.css"
+          echo "Verified production Dashboard Pro stylesheet is live."
