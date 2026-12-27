@@ -4420,30 +4420,6 @@ window.loadGallery =
    UPLOAD
 ========================================================= */
 
-async function optimizeOwnerGalleryImage(file){
-  const originalExtension=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
-  const original={blob:file,extension:originalExtension,contentType:file.type||undefined};
-  if(typeof createImageBitmap!=="function")return original;
-  let bitmap;
-  try{
-    bitmap=await createImageBitmap(file);
-    const scale=Math.min(1,1800/Math.max(bitmap.width,bitmap.height));
-    const canvas=document.createElement("canvas");
-    canvas.width=Math.max(1,Math.round(bitmap.width*scale));
-    canvas.height=Math.max(1,Math.round(bitmap.height*scale));
-    const context=canvas.getContext("2d",{alpha:true});
-    if(!context)return original;
-    context.imageSmoothingEnabled=true;
-    context.imageSmoothingQuality="high";
-    context.drawImage(bitmap,0,0,canvas.width,canvas.height);
-    const webp=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",0.82));
-    return webp?{blob:webp,extension:"webp",contentType:"image/webp"}:original;
-  }catch(error){
-    console.warn("Image optimization unavailable; uploading the original image.",error);
-    return original;
-  }finally{if(bitmap&&typeof bitmap.close==="function")bitmap.close()}
-}
-
 function addOwnerGalleryUploadPreview(file){
   const grid=document.querySelector("#galleryContent .gallery");
   if(!grid)return ()=>{};
@@ -4496,25 +4472,23 @@ async function uploadGalleryFiles(){
     }
 
     const clearPreview=addOwnerGalleryUploadPreview(file);
-    const optimizedImage=await optimizeOwnerGalleryImage(file);
-    const baseName=file.name.replace(/\.[^.]+$/,"").replace(/[^a-zA-Z0-9._-]/g,"-");
-    const path = `${currentUser.id}/${selectedProperty.table}/${selectedProperty.id}/` +
-      `${Date.now()}-${Math.random().toString(36).slice(2,8)}-${baseName}.${optimizedImage.extension}`;
-
-    const {error:uploadError} = await db.storage
-      .from("property-images")
-      .upload(path,optimizedImage.blob,{cacheControl:"31536000",contentType:optimizedImage.contentType,upsert:false});
-
-    if(uploadError){
+    const uploadForm=new FormData();
+    uploadForm.set("file",file);
+    uploadForm.set("scope","owner-gallery");
+    uploadForm.set("propertyTable",selectedProperty.table);
+    uploadForm.set("propertyId",String(selectedProperty.id));
+    const {data:uploadedImage,error:uploadError}=await db.functions.invoke(
+      "secure-property-image-upload",
+      {body:uploadForm}
+    );
+    if(uploadError||!uploadedImage?.path||!uploadedImage?.publicUrl){
       clearPreview();
-      console.error(uploadError);
-      showToast("Upload failed: " + uploadError.message,"error");
+      console.error(uploadError||"Incomplete secure upload response.");
+      showToast("Upload failed: " + (uploadError?.message||"Image upload was rejected."),"error");
       continue;
     }
-
-    const {data:urlData} = db.storage
-      .from("property-images")
-      .getPublicUrl(path);
+    const path=uploadedImage.path;
+    const imageUrl=uploadedImage.publicUrl;
 
     const isFirst = galleryImages.length === 0;
     const sortOrder = isFirst ? 0 :
@@ -4526,7 +4500,7 @@ async function uploadGalleryFiles(){
         property_id:String(selectedProperty.id),
         property_table:selectedProperty.table,
         owner_id:currentUser.id,
-        image_url:urlData.publicUrl,
+        image_url:imageUrl,
         storage_path:path,
         image_type:isFirst ? "main" : "other",
         sort_order:sortOrder,
@@ -4543,9 +4517,9 @@ async function uploadGalleryFiles(){
       continue;
     }
 
-    const urls = [...galleryImages.map(x => x.image_url),urlData.publicUrl];
+    const urls = [...galleryImages.map(x => x.image_url),imageUrl];
     const propertyPatch = isFirst
-      ? {image:urlData.publicUrl,images:JSON.stringify(urls)}
+      ? {image:imageUrl,images:JSON.stringify(urls)}
       : {images:JSON.stringify(urls)};
 
     const {data:updatedProperty,error:propertyError} = await db
@@ -4572,7 +4546,7 @@ async function uploadGalleryFiles(){
       property_id:String(selectedProperty.id),
       property_table:selectedProperty.table,
       owner_id:currentUser.id,
-      image_url:urlData.publicUrl,
+      image_url:imageUrl,
       storage_path:path,
       image_type:isFirst ? "main" : "other",
       sort_order:sortOrder,

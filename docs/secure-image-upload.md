@@ -1,0 +1,37 @@
+# Secure property image uploads
+
+## Upload contract
+
+All supported upload entry points use the Supabase Edge Function `secure-property-image-upload`:
+
+- Add Listing
+- Owner Dashboard gallery
+- Admin Media & Gallery
+- Admin Advanced Property Modal
+
+The function requires a valid Supabase user JWT, checks the user's active profile role, and verifies property ownership for owner-gallery uploads. Admin-only upload scopes require an active admin profile. The service-role key remains server-side and is used only after authorization.
+
+## File validation and processing
+
+- Accept only JPEG, PNG, and WebP signatures.
+- Compare any declared browser MIME type with the detected byte signature; reject mismatches.
+- Reject empty files and input files larger than 10 MiB.
+- Decode the image with a 16-million-pixel ceiling and a 6,000-pixel maximum edge.
+- Resize the longest edge to at most 1,800 pixels.
+- Re-encode every accepted upload to WebP (quality 82); never fall back to original bytes.
+- Generate UUID object names; original filenames are not used.
+- Store only `image/webp` objects, with a 10 MiB bucket limit and one-year immutable-style cache lifetime.
+
+## Storage access
+
+The existing `property-images` bucket remains public because listing images are public assets. Existing objects and URLs are not rewritten. Authenticated direct INSERT policies are removed so clients cannot bypass byte-level validation; the Edge Function performs uploads with the service role only after its own authorization checks. Existing read, update, and delete policies are not changed by this migration.
+
+## Rollout order
+
+1. Merge the frontend and Edge Function changes through GitHub after CI passes.
+2. Deploy the Edge Function with JWT verification enabled.
+3. Apply the additive Storage configuration/policy migration.
+4. Test owner, admin, unauthorized, oversized, MIME-spoofed, malformed, and valid-image uploads.
+5. Verify existing public image URLs and gallery records remain accessible.
+
+The migration changes bucket upload configuration and two Storage INSERT policies only. It does not alter property tables, gallery schema, admin roles, or existing stored objects.

@@ -3,37 +3,6 @@ import { PropertyItem, PropertyType } from '../types';
 import { PROPERTY_TABLE_COLUMNS, propertyConfig, supabase } from '../lib/supabase';
 import { AlertCircle, Building2, Save, Trash2, X } from 'lucide-react';
 
-async function optimizePropertyUpload(file: File): Promise<{ body: Blob; extension: string; contentType?: string }> {
-  const extension = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-    return { body: file, extension, contentType: file.type || undefined };
-  }
-  const original = { body: file, extension, contentType: file.type || undefined };
-  if (typeof createImageBitmap !== 'function') return original;
-  let bitmap: ImageBitmap | undefined;
-  try {
-    bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-    const context = canvas.getContext('2d', { alpha: true });
-    if (!context) return original;
-    context.imageSmoothingEnabled = true;
-    context.imageSmoothingQuality = 'high';
-    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    const webp = await new Promise<Blob | null>((resolve) => {
-      canvas.toBlob(resolve, 'image/webp', 0.82);
-    });
-    return webp ? { body: webp, extension: 'webp', contentType: 'image/webp' } : original;
-  } catch (error) {
-    console.warn('Image optimization unavailable; uploading the original image.', error);
-    return original;
-  } finally {
-    bitmap?.close();
-  }
-}
-
 interface AdvancedPropertyModalProps {
   property: PropertyItem | null;
   initialType: PropertyType;
@@ -235,9 +204,11 @@ export const AdvancedPropertyModal: React.FC<AdvancedPropertyModalProps> = ({ pr
       setError(`Maximum 5 images allowed. Abhi ${propertyImages.length} image(s) hain.`);
       return;
     }
-    const validFiles = selectedFiles.filter((file) => file.type.startsWith('image/'));
-    if (!validFiles.length) {
-      setError('Please select image files only.');
+    const validFiles = selectedFiles.filter((file) =>
+      ['image/jpeg', 'image/png', 'image/webp'].includes(file.type) && file.size <= 10 * 1024 * 1024
+    );
+    if (validFiles.length !== selectedFiles.length) {
+      setError('Use JPG, PNG or WebP images up to 10 MB each.');
       return;
     }
     setError(null);
@@ -250,18 +221,21 @@ export const AdvancedPropertyModal: React.FC<AdvancedPropertyModalProps> = ({ pr
       const ownerId = String((property as any)?.owner_id || auth.user.id);
       const uploadedUrls: string[] = [];
       for (const file of validFiles) {
-        const optimized = await optimizePropertyUpload(file);
-        const safeName = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}.${optimized.extension}`;
-        const path = `${auth.user.id}/admin/${selectedType}/${propertyId}/${safeName}`;
-        const { error: storageError } = await supabase.storage.from('property-images').upload(path, optimized.body, {
-          upsert: false,
-          contentType: optimized.contentType,
-        });
+        const uploadForm = new FormData();
+        uploadForm.set('file', file);
+        uploadForm.set('scope', 'admin-property');
+        uploadForm.set('propertyTable', String(selectedType));
+        uploadForm.set('propertyId', propertyId);
+        const { data: uploadedImage, error: storageError } = await supabase.functions.invoke(
+          'secure-property-image-upload',
+          { body: uploadForm }
+        );
         if (storageError) throw storageError;
-        uploadedPaths.push(path);
-        const { data: publicData } = supabase.storage.from('property-images').getPublicUrl(path);
-        if (!publicData?.publicUrl) throw new Error('Supabase did not return a public image URL.');
-        uploadedUrls.push(publicData.publicUrl);
+        if (!uploadedImage?.path || !uploadedImage?.publicUrl) {
+          throw new Error('Secure image upload returned an incomplete response.');
+        }
+        uploadedPaths.push(uploadedImage.path);
+        uploadedUrls.push(uploadedImage.publicUrl);
       }
       const nextImages = [...propertyImages, ...uploadedUrls].slice(0, 5);
       setUploadedImagePaths((prev) => ({ ...prev, ...Object.fromEntries(uploadedUrls.map((url, index) => [url, uploadedPaths[index]])) }));
@@ -392,7 +366,7 @@ export const AdvancedPropertyModal: React.FC<AdvancedPropertyModalProps> = ({ pr
                   <p className="text-[11px] text-slate-500 mt-1">{propertyImages.length}/5 images · Supported image formats</p>
                   <label className={`inline-flex mt-4 cursor-pointer items-center justify-center rounded-xl px-5 py-3 text-xs font-extrabold text-slate-950 bg-gradient-to-r from-amber-300 to-amber-500 ${mediaUploading || propertyImages.length >= 5 ? 'opacity-50 pointer-events-none' : ''}`}>
                     {mediaUploading ? 'Uploading images…' : '＋ Choose property images'}
-                    <input type="file" accept="image/*" multiple className="hidden" disabled={mediaUploading || propertyImages.length >= 5} onChange={(e) => { void uploadPropertyImages(e.target.files); e.currentTarget.value = ''; }} />
+                    <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" disabled={mediaUploading || propertyImages.length >= 5} onChange={(e) => { void uploadPropertyImages(e.target.files); e.currentTarget.value = ''; }} />
                   </label>
                   {isNew && <p className="text-[11px] text-amber-300/80 mt-2">You can upload images before the first save. Uploaded images will be linked to this property when you click “Save Property Live”.</p>}
                 </div>

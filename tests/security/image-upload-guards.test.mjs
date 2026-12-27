@@ -1,0 +1,96 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  buildImageObjectPath,
+  detectAllowedImageMime,
+  normalizePropertyTable,
+  validateImageSignature,
+} from "../../supabase/functions/secure-property-image-upload/image-guards.mjs";
+
+const userId = "11111111-2222-4333-8444-555555555555";
+const objectId = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+
+test("detects JPEG, PNG and WebP from bytes rather than trusting the filename", () => {
+  assert.equal(detectAllowedImageMime(Uint8Array.from([0xff, 0xd8, 0xff, 0x00])), "image/jpeg");
+  assert.equal(detectAllowedImageMime(Uint8Array.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a])), "image/png");
+  assert.equal(detectAllowedImageMime(Uint8Array.from([0x52,0x49,0x46,0x46,0,0,0,0,0x57,0x45,0x42,0x50])), "image/webp");
+  assert.equal(detectAllowedImageMime(new TextEncoder().encode("<svg></svg>")), null);
+});
+
+test("rejects MIME spoofing and unsupported signatures", () => {
+  assert.throws(
+    () => validateImageSignature(Uint8Array.from([0xff,0xd8,0xff]), "image/png"),
+    /image_mime_mismatch/,
+  );
+  assert.throws(
+    () => validateImageSignature(new TextEncoder().encode("<html>"), "image/jpeg"),
+    /unsupported_image_type/,
+  );
+});
+
+test("normalizes only the five supported property tables", () => {
+  assert.equal(normalizePropertyTable("Hostel"), "hostels");
+  assert.equal(normalizePropertyTable("bookstores"), "bookstores");
+  assert.equal(normalizePropertyTable("../../profiles"), null);
+});
+
+test("builds UUID-only WebP paths and rejects path traversal", () => {
+  assert.equal(
+    buildImageObjectPath(userId, "owner-gallery", "hostels", "42", objectId),
+    `${userId}/hostels/42/${objectId}.webp`,
+  );
+  assert.equal(
+    buildImageObjectPath(userId, "admin-media", "cafe", "8", objectId),
+    `${userId}/admin/cafes/8/${objectId}.webp`,
+  );
+  assert.equal(
+    buildImageObjectPath(userId, "listing", null, null, objectId),
+    `${userId}/listing/${objectId}.webp`,
+  );
+  assert.throws(() => buildImageObjectPath(userId, "owner-gallery", "hostels", "../other", objectId), /invalid_property_reference/);
+  assert.throws(() => buildImageObjectPath(userId, "listing", null, null, "not-random"), /invalid_object_id/);
+});
+
+import { readFile } from "node:fs/promises";
+
+const readRepoFile = (path) => readFile(new URL(path, import.meta.url), "utf8");
+
+test("Edge Function authenticates users and authorizes active owner/admin uploads", async () => {
+  const source = await readRepoFile("../../supabase/functions/secure-property-image-upload/index.ts");
+  assert.match(source, /auth\.getUser\(\)/);
+  assert.match(source, /activeRole\(profile\)/);
+  assert.match(source, /role !== "admin"/);
+  assert.match(source, /role !== "owner"/);
+  assert.match(source, /\.eq\("owner_id", user\.id\)/);
+});
+
+test("server decodes with pixel limits and always re-encodes to WebP", async () => {
+  const source = await readRepoFile("../../supabase/functions/secure-property-image-upload/index.ts");
+  assert.match(source, /MAX_IMAGE_BYTES/);
+  assert.match(source, /Image\.decode\(inputBytes, \{ maxPixels: MAX_IMAGE_PIXELS, threads: 1 \}\)/);
+  assert.match(source, /encodeWebP\(\{ quality: 82/);
+  assert.match(source, /contentType: "image\/webp"/);
+  assert.match(source, /crypto\.randomUUID\(\)/);
+});
+
+test("all known browser upload routes use the secure Edge Function, not direct Storage uploads", async () => {
+  const paths = [
+    "../../add-listing.html",
+    "../../owner-dashboard.html",
+    "../../admin/src/components/AdvancedPropertyModal.tsx",
+    "../../admin/src/components/PlatformControlViews.tsx",
+  ];
+  for (const path of paths) {
+    const source = await readRepoFile(path);
+    assert.match(source, /secure-property-image-upload/, path);
+    assert.doesNotMatch(source, /storage\.from\(["']property-images["']\)\.upload/, path);
+  }
+});
+
+test("migration disables direct authenticated inserts and limits bucket uploads to WebP", async () => {
+  const migration = await readRepoFile("../../supabase/migrations/20261227100000_secure_property_image_upload.sql");
+  assert.match(migration, /drop policy if exists owner_upload_property_images_active_owner/i);
+  assert.match(migration, /drop policy if exists master_admin_storage_insert/i);
+  assert.match(migration, /file_size_limit = 10485760/);
+  assert.match(migration, /allowed_mime_types = array\['image\/webp'\]/);
+});

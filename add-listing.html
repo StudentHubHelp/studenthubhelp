@@ -593,44 +593,24 @@
       " listing request for review…"
     );
 
+    const uploadedImagePaths = [];
     try {
       const selectedPhotos = Array.from($("fPhotos").files || []);
       const uploadedUrls = [];
-      for (let index = 0; index < selectedPhotos.length; index++) {
-        const file = selectedPhotos[index];
-        let bitmap;
-        let blob = file;
-        let extension = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-        let contentType = file.type || undefined;
-        if (typeof createImageBitmap === "function") {
-          try {
-            bitmap = await createImageBitmap(file);
-            const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
-            const canvas = document.createElement("canvas");
-            canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-            canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-            const context = canvas.getContext("2d", { alpha: true });
-            if (context) {
-              context.imageSmoothingEnabled = true;
-              context.imageSmoothingQuality = "high";
-              context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-              const webp = await new Promise(resolve => canvas.toBlob(resolve, "image/webp", 0.82));
-              if (webp) {
-                blob = webp;
-                extension = "webp";
-                contentType = "image/webp";
-              }
-            }
-          } catch (compressionError) {
-            console.warn("Photo optimization unavailable; uploading the original image.", compressionError);
-          } finally {
-            if (bitmap && typeof bitmap.close === "function") bitmap.close();
-          }
-        }
-        const objectPath = user.id + "/listing-" + Date.now() + "-" + index + "." + extension;
-        const { error: uploadError } = await db.storage.from("property-images").upload(objectPath, blob, { contentType, cacheControl: "31536000", upsert: false });
+      for (const file of selectedPhotos) {
+        const uploadForm = new FormData();
+        uploadForm.set("file", file);
+        uploadForm.set("scope", "listing");
+        const { data: uploadedImage, error: uploadError } = await db.functions.invoke(
+          "secure-property-image-upload",
+          { body: uploadForm }
+        );
         if (uploadError) throw uploadError;
-        uploadedUrls.push(db.storage.from("property-images").getPublicUrl(objectPath).data.publicUrl);
+        if (!uploadedImage?.path || !uploadedImage?.publicUrl) {
+          throw new Error("Secure image upload returned an incomplete response.");
+        }
+        uploadedImagePaths.push(uploadedImage.path);
+        uploadedUrls.push(uploadedImage.publicUrl);
       }
       if (uploadedUrls.length) {
         payload.image_urls = uploadedUrls;
@@ -644,6 +624,7 @@
         console.error(error);
         throw error;
       }
+      uploadedImagePaths.length = 0;
 
       setStatus("success",
         '<i class="fa-solid fa-circle-check"></i> <strong>Listing request submitted successfully.</strong><br>' +
@@ -667,6 +648,10 @@
       $("imagePreview").classList.remove("show");
 
     } catch (error) {
+      if (uploadedImagePaths.length) {
+        const { error: cleanupError } = await db.storage.from("property-images").remove(uploadedImagePaths);
+        if (cleanupError) console.warn("Unable to clean up unlinked listing images:", cleanupError);
+      }
       setStatus("error",
         '<i class="fa-solid fa-triangle-exclamation"></i> <strong>Listing could not be submitted.</strong><br>' +
         escapeHTML(error.message || "Unknown Supabase error.")
