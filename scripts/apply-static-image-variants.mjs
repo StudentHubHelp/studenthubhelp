@@ -36,7 +36,7 @@ function applyScript(value) {
 const tracked = execFileSync("git", ["ls-files"], { encoding: "utf8" }).split(/\\r?\\n/).filter(Boolean);
 let changed = 0, logoRefs = 0, bannerRefs = 0, heroRefs = 0;
 for (const file of tracked) {
-  if (file === "service-worker.js") continue; // Service Worker cache versioning is handled in Phase 7.
+  if (file === "service-worker.js" || file === "js/homepage.js" || file === "scripts/optimize-static-images.mjs" || file === "scripts/apply-static-image-variants.mjs" || file.startsWith("tests/") || file.startsWith(".github/")) continue; // Homepage image-set is authored separately; Service Worker is Phase 7.
   if (!/\\.(html|css|js|mjs)$/i.test(file)) continue;
   let source = await readFile(file, "utf8");
   let output = source;
