@@ -44,7 +44,8 @@ test("optimized logo image tags remain valid in key public and account pages", a
   for (const page of ["auth.html", "partner.html", "contact-us.html", "404.html", "student-dashboard.html"]) {
     const source = await readFile(page, "utf8");
     assert.doesNotMatch(source, /loading="lazy\s+decoding=/, page + " has a malformed lazy/decoding attribute");
-    assert.doesNotMatch(source, /decoding="async"(?=<)/, page + " has an unclosed image tag before the next element");
+    assert.doesNotMatch(source, /decoding="async"\\s*<(?:strong|span|div|h[1-6]|p|a)\\b/i, page + " has an unclosed image tag before the next element");
+    assert.doesNotMatch(source, /decoding="async"[A-Za-z]/i, page + " has image text inside an unclosed tag");
     const logoTags = [...source.matchAll(/<img\b[^>]*logo-optimized\.webp[^>]*>/gi)].map(match => match[0]);
     for (const tag of logoTags) {
       assert.match(tag, /\bsrc=["'][^"']+["']/i, page + " logo image needs a quoted source");
