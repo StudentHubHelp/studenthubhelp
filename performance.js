@@ -119,6 +119,12 @@
     if(typeof mobileQuery.addEventListener==='function')mobileQuery.addEventListener('change',syncMobileSearch);else if(typeof mobileQuery.addListener==='function')mobileQuery.addListener(syncMobileSearch);
   };
 
-  const run=()=>{applyImageHints();upgradeFinderHeroText();};
+  const registerPublicServiceWorker = () => {
+    if (!("serviceWorker" in navigator) || !window.isSecureContext ||
+        window.location.pathname.startsWith("/admin/")) return;
+    navigator.serviceWorker.register("/service-worker.js", { scope: "/" }).catch(() => {});
+  };
+
+  const run=()=>{registerPublicServiceWorker();applyImageHints();upgradeFinderHeroText();};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run,{once:true});else run();
 })();
