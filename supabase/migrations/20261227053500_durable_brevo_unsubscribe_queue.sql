@@ -2,6 +2,7 @@
 -- Queue tables stay in the unexposed pgmq schema. All queue access is through
 -- service_role-only wrappers; no client roles receive queue permissions.
 
+create schema if not exists pgmq;
 create extension if not exists pgmq with schema pgmq;
 
 select pgmq.create('studenthubhelp_jobs');
