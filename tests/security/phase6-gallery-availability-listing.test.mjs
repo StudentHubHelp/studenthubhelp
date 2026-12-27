@@ -61,6 +61,9 @@ test("category-specific listing data is validated and persisted", () => {
   assert.match(migration, /gen_random_uuid\(\)::text/);
   assert.match(migration, /nextval\(pg_get_serial_sequence\('public\.bookstores', 'id'\)::regclass\)/);
   assert.match(migration, /manual_listing_request_id/);
+  assert.match(migration, /parse_listing_image_urls/);
+  assert.match(migration, /-- Safely read legacy JSON image arrays/);
+  assert.match(migration, /NOT EXISTS \([\s\S]{0,250}existing\.image_url = imgs\.url/);
 });
 
 test("availability updates validate integer capacity and keep unsupported stock tracking disabled", () => {
