@@ -45,3 +45,12 @@ test("shared design is dashboard-scoped and responsive/accessibility aware", () 
   assert.ok(design.includes("prefers-reduced-motion"));
   assert.ok(design.includes("focus-visible"));
 });
+
+test("student and owner dashboard titles remain descriptive and private", () => {
+  assert.match(student, /<title>Student Dashboard \\| StudentHubHelp<\\/title>/);
+  assert.match(owner, /<title>Owner Dashboard \\| StudentHubHelp<\\/title>/);
+  assert.match(student, /<meta name=["']robots["'] content=["']noindex,nofollow,noarchive["']/);
+  assert.match(owner, /<meta name=["']robots["'] content=["']noindex,nofollow,noarchive["']/);
+  assert.doesNotMatch(student.match(/<title>[\\s\\S]*?<\\/title>/)?.[0] || "", /best/i);
+  assert.doesNotMatch(owner.match(/<title>[\\s\\S]*?<\\/title>/)?.[0] || "", /best/i);
+});
