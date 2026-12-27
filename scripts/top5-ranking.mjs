@@ -1,12 +1,12 @@
 export const PUBLIC_STATUSES = new Set(['active','published','approved','live']);
 
 export const TOP5_CATEGORIES = Object.freeze([
-  { key:'hostel', table:'hostels', slug:'top-hostels', label:'Hostels', singular:'hostel', finder:'pg-finder.html', banner:'/hostel-banner.png', icon:'🏠' },
-  { key:'pg', table:'hostels', slug:'top-pg', label:'PGs', singular:'PG', finder:'pg-finder.html', banner:'/hostel-banner.png', icon:'🏡' },
-  { key:'tiffin', table:'tiffins', slug:'top-tiffin-services', label:'Tiffin Services', singular:'tiffin service', finder:'tiffin-finder.html', banner:'/tiffin-banner.png', icon:'🍱' },
-  { key:'library', table:'libraries', slug:'top-libraries', label:'Libraries', singular:'library', finder:'library-finder.html', banner:'/library-banner.png', icon:'📚' },
-  { key:'cafe', table:'cafes', slug:'top-cafes', label:'Cafes', singular:'cafe', finder:'cafe-finder.html', banner:'/cafe-banner.png', icon:'☕' },
-  { key:'bookstore', table:'bookstores', slug:'top-bookstores', label:'Bookstores', singular:'bookstore', finder:'bookstore-finder.html', banner:'/bookstore-banner.png', icon:'📖' }
+  { key:'hostel', table:'hostels', slug:'top-hostels', label:'Hostels', singular:'hostel', finder:'pg-finder.html', banner:'/assets/optimized/q50/hostel-banner.webp', icon:'🏠' },
+  { key:'pg', table:'hostels', slug:'top-pg', label:'PGs', singular:'PG', finder:'pg-finder.html', banner:'/assets/optimized/q50/hostel-banner.webp', icon:'🏡' },
+  { key:'tiffin', table:'tiffins', slug:'top-tiffin-services', label:'Tiffin Services', singular:'tiffin service', finder:'tiffin-finder.html', banner:'/assets/optimized/q50/tiffin-banner.webp', icon:'🍱' },
+  { key:'library', table:'libraries', slug:'top-libraries', label:'Libraries', singular:'library', finder:'library-finder.html', banner:'/assets/optimized/q50/library-banner.webp', icon:'📚' },
+  { key:'cafe', table:'cafes', slug:'top-cafes', label:'Cafes', singular:'cafe', finder:'cafe-finder.html', banner:'/assets/optimized/q50/cafe-banner.webp', icon:'☕' },
+  { key:'bookstore', table:'bookstores', slug:'top-bookstores', label:'Bookstores', singular:'bookstore', finder:'bookstore-finder.html', banner:'/assets/optimized/q50/bookstore-banner.webp', icon:'📖' }
 ]);
 
 export function clean(value) {
