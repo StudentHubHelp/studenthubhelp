@@ -23,6 +23,11 @@ const firstResponse = await fetch(cacheUrl, {
   signal: AbortSignal.timeout(15000),
 });
 assert.equal(firstResponse.status, 200, `Public listing cache first request returned HTTP ${firstResponse.status}`);
+assert.match(
+  firstResponse.headers.get("cache-control") || "",
+  /max-age=0, s-maxage=0, must-revalidate/i,
+  "Dynamic listing responses must not remain stale in browser/CDN HTTP caches",
+);
 const first = await firstResponse.json();
 assert.equal(first.schemaVersion, 1);
 assert.ok(Array.isArray(first.listings?.hostel));
