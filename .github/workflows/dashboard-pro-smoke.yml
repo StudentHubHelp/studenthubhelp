@@ -38,10 +38,11 @@ jobs:
           set -euo pipefail
           tmpdir=$(mktemp -d)
           trap 'rm -rf "$tmpdir"' EXIT
+          user_agent='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
           for attempt in $(seq 1 20); do
-            student_status=$(curl -sSL --connect-timeout 5 --max-time 20 -o "$tmpdir/student.html" -w '%{http_code}' https://studenthubhelp.in/student-dashboard.html || true)
-            owner_status=$(curl -sSL --connect-timeout 5 --max-time 20 -o "$tmpdir/owner.html" -w '%{http_code}' https://studenthubhelp.in/owner-dashboard.html || true)
-            css_status=$(curl -sSL --connect-timeout 5 --max-time 20 -o "$tmpdir/dashboard-pro.css" -w '%{http_code}' https://studenthubhelp.in/dashboard-pro.css || true)
+            student_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/student.html" -w '%{http_code}' https://studenthubhelp.in/student-dashboard.html || true)
+            owner_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/owner.html" -w '%{http_code}' https://studenthubhelp.in/owner-dashboard.html || true)
+            css_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/dashboard-pro.css" -w '%{http_code}' https://studenthubhelp.in/dashboard-pro.css || true)
             student_ok=false
             owner_ok=false
             css_ok=false
