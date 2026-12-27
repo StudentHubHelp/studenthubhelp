@@ -44,7 +44,7 @@ test("claim request types include claimant contact and private evidence metadata
 test("migration maps only supported singular property types and validates the StudentHubHelp URL", async () => {
   const migration = await read("../../supabase/migrations/20261227193000_claim_property_workflow.sql");
   assert.match(migration, /hostel.*tiffin.*library.*cafe.*bookstore/is);
-  assert.match(migration, /studenthubhelp\\\\\.in/i);
+  assert.ok(migration.includes("studenthubhelp\\.in"), "migration must escape the StudentHubHelp hostname in its URL validation");
   assert.match(migration, /No matching property was found/i);
   assert.match(migration, /owner_id is null/i);
 });
