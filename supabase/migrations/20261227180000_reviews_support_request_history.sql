@@ -151,7 +151,7 @@ create trigger trg_student_notification_owner_review_response
   for each row execute function private.notify_student_owner_review_response();
 
 -- Student support history: reporters can read only their own requests.
-revoke select on table public.property_reports from anon;
+revoke all privileges on table public.property_reports from anon;
 grant select on table public.property_reports to authenticated;
 
 create policy students_select_own_support_reports
