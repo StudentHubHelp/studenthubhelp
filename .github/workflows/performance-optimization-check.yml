@@ -25,6 +25,35 @@ on:
       - "scripts/smoke-test-edge-functions.mjs"
       - "docs/scaling-reliability-plan.md"
       - ".github/workflows/performance-optimization-check.yml"
+  push:
+    branches: [main]
+    paths:
+      - "global-search.html"
+      - "explore-listings.html"
+      - "property-details.html"
+      - "owner-dashboard.html"
+      - "performance.js"
+      - "chatbot/chatbot.js"
+      - "service-worker.js"
+      - "add-listing.html"
+      - "admin/src/components/PlatformControlViews.tsx"
+      - "admin/src/components/AdvancedPropertyModal.tsx"
+      - "admin/package.json"
+      - "assets/css/site-header.css"
+      - "supabase/functions/public-listings-cache/**"
+      - "supabase/functions/secure-property-image-upload/**"
+      - "supabase/functions/job-worker/**"
+      - "supabase/functions/brevo-unsubscribe-webhook/**"
+      - "supabase/migrations/**"
+      - "tests/scalability/**"
+      - "tests/security/**"
+      - "scripts/smoke-test-edge-functions.mjs"
+      - "scripts/generate-property-pages.mjs"
+      - "scripts/property-seo-title.mjs"
+      - "scripts/generate-top5-pages.mjs"
+      - "properties/**"
+      - "docs/scaling-reliability-plan.md"
+      - ".github/workflows/performance-optimization-check.yml"
   workflow_dispatch:
 
 permissions:
@@ -168,8 +197,26 @@ jobs:
             echo "$line"
             echo "$line" >> "$GITHUB_STEP_SUMMARY"
           done
+      - name: Wait for GitHub Pages production deployment
+        if: github.ref == 'refs/heads/main'
+        timeout-minutes: 12
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected_property_title='Bright Future Boys Hostel | Hostel in Sikar | StudentHubHelp'
+          for attempt in $(seq 1 60); do
+            search_html=$(curl -fsS https://studenthubhelp.in/global-search.html || true)
+            property_html=$(curl -fsS https://studenthubhelp.in/properties/hostel/bright-future-boys-hostel-near-allen-dhobiyon-ka-mohalla-sikar/ || true)
+            if printf '%s' "$search_html" | grep -q 'shh-card-image-placeholder' && printf '%s' "$property_html" | grep -Fq "<title>$expected_property_title</title>"; then
+              echo "GitHub Pages has published the Phase 6 search placeholders and property title."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "GitHub Pages did not publish the expected Phase 6 content within 10 minutes."
+          exit 1
       - name: Lighthouse mobile/tablet/desktop baseline on GitHub production
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main'
         timeout-minutes: 20
         shell: bash
         run: |
