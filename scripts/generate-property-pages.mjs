@@ -2,6 +2,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { buildPropertySeoTitle } from './property-seo-title.mjs';
 
+// Keep every generated property URL synchronized with the shared property-details app, including the unified owner-claim handoff.
+
 const ROOT = process.cwd();
 const BASE_URL = (process.env.BASE_URL || 'https://studenthubhelp.in').replace(/\/+$/, '');
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://idurlccrarznnnqixxsd.supabase.co';
