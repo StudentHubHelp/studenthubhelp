@@ -298,6 +298,14 @@ BEGIN
   END IF;
 
   v_category := lower(btrim(COALESCE(NEW.category, '')));
+  v_category := CASE
+    WHEN v_category IN ('hostel / pg', 'hostels', 'pg', 'paying guest') THEN 'hostel'
+    WHEN v_category IN ('tiffin / mess', 'tiffins', 'mess', 'food') THEN 'tiffin'
+    WHEN v_category IN ('libraries') THEN 'library'
+    WHEN v_category IN ('cafes', 'coffee') THEN 'cafe'
+    WHEN v_category IN ('book store', 'bookstores', 'book shop', 'bookshop') THEN 'bookstore'
+    ELSE v_category
+  END;
   v_details := COALESCE(NEW.category_details, '{}'::jsonb);
   IF v_category NOT IN ('hostel', 'tiffin', 'library', 'cafe', 'bookstore') THEN
     RAISE EXCEPTION USING ERRCODE = '23514', MESSAGE = 'Select one of the supported listing categories.';
@@ -391,7 +399,8 @@ BEGIN
   v_json := to_jsonb(NEW);
   v_request_id := COALESCE(NULLIF(v_json->>'id', ''), NULLIF(v_json->>'property_id', ''));
   SELECT * INTO v_request FROM public.listing_requests
-   WHERE id::text = v_request_id AND lower(COALESCE(status, 'pending')) = 'pending'
+   WHERE id::text IN (NULLIF(v_json->>'id', ''), NULLIF(v_json->>'property_id', ''))
+     AND lower(COALESCE(status, 'pending')) = 'pending'
    ORDER BY id DESC LIMIT 1;
   IF NOT FOUND THEN RETURN NEW; END IF;
 
@@ -480,7 +489,8 @@ BEGIN
   v_json := to_jsonb(NEW);
   v_request_id := COALESCE(NULLIF(v_json->>'id', ''), NULLIF(v_json->>'property_id', ''));
   SELECT * INTO v_request FROM public.listing_requests
-   WHERE id::text = v_request_id AND lower(COALESCE(status, 'pending')) = 'pending'
+   WHERE id::text IN (NULLIF(v_json->>'id', ''), NULLIF(v_json->>'property_id', ''))
+     AND lower(COALESCE(status, 'pending')) = 'pending'
    ORDER BY id DESC LIMIT 1;
   IF NOT FOUND THEN RETURN NEW; END IF;
 
@@ -498,7 +508,7 @@ BEGIN
     END IF;
     INSERT INTO public.public_id_registry(public_id, entity_type, entity_key)
     VALUES (v_public_id, v_entity_type, v_entity_key)
-    ON CONFLICT (public_id) DO NOTHING;
+    ON CONFLICT DO NOTHING;
   END IF;
 
   v_urls := COALESCE(v_request.image_urls,
@@ -622,9 +632,11 @@ begin
     values(new_property_id::text,trim(image_url),case when image_index=0 then 'main' else 'room' end,image_index,target_table)
     on conflict (property_table,property_id,image_url) do nothing;
 
-    insert into public.owner_property_images(property_id,property_table,owner_id,image_url,storage_path,image_type,sort_order,is_main)
-    values(new_id::text,target_table,r.owner_id,trim(image_url),image_path,case when image_index=0 then 'main' else 'other' end,image_index,image_index=0)
-    on conflict (property_table,property_id,image_url) do nothing;
+    IF r.owner_id IS NOT NULL THEN
+      insert into public.owner_property_images(property_id,property_table,owner_id,image_url,storage_path,image_type,sort_order,is_main)
+      values(new_id::text,target_table,r.owner_id,trim(image_url),image_path,case when image_index=0 then 'main' else 'other' end,image_index,image_index=0)
+      on conflict (property_table,property_id,image_url) do nothing;
+    END IF;
 
     image_index:=image_index+1;
    end if;
@@ -634,9 +646,11 @@ begin
   values(new_property_id::text,trim(r.image),'main',0,target_table)
   on conflict (property_table,property_id,image_url) do nothing;
 
-  insert into public.owner_property_images(property_id,property_table,owner_id,image_url,storage_path,image_type,sort_order,is_main)
-  values(new_id::text,target_table,r.owner_id,trim(r.image),nullif(r.image_paths[1],''),'main',0,true)
-  on conflict (property_table,property_id,image_url) do nothing;
+  IF r.owner_id IS NOT NULL THEN
+    insert into public.owner_property_images(property_id,property_table,owner_id,image_url,storage_path,image_type,sort_order,is_main)
+    values(new_id::text,target_table,r.owner_id,trim(r.image),nullif(r.image_paths[1],''),'main',0,true)
+    on conflict (property_table,property_id,image_url) do nothing;
+  END IF;
  end if;
 
  insert into public.public_id_registry(public_id,entity_type,entity_key)
