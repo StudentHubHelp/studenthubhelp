@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { Script } from "node:vm";
 
 const owner = await readFile(new URL("../../owner-dashboard.html", import.meta.url), "utf8");
 const addListing = await readFile(new URL("../../add-listing.html", import.meta.url), "utf8");
@@ -82,4 +83,18 @@ test("public Storage object listing is removed without making owner deletion unr
   assert.match(migration, /storage\.foldername\(name\)\)\[1\].*auth\.uid/s);
   assert.match(migration, /owner_owns_property/);
   assert.doesNotMatch(migration, /\b(?:delete from|truncate|drop table)\b/i);
+});
+
+test("owner and public Add Listing inline JavaScript parses", () => {
+  for (const [filename, html] of [["owner-dashboard.html", owner], ["add-listing.html", addListing]]) {
+    const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+    for (const [index, match] of scripts.entries()) {
+      const attributes = match[1] || "";
+      if (/\\bsrc\\s*=/.test(attributes) || /type\\s*=\\s*["']application\\/ld\\+json["']/i.test(attributes)) continue;
+      assert.doesNotThrow(
+        () => new Script(match[2], { filename: `${filename} inline script ${index + 1}` }),
+        `${filename} inline script ${index + 1} must be syntactically valid`,
+      );
+    }
+  }
 });
