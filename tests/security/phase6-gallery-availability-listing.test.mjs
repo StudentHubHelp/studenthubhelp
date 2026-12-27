@@ -6,7 +6,7 @@ import { Script } from "node:vm";
 const owner = await readFile(new URL("../../owner-dashboard.html", import.meta.url), "utf8");
 const addListing = await readFile(new URL("../../add-listing.html", import.meta.url), "utf8");
 const migration = await readFile(
-  new URL("../../supabase/migrations/20261227195000_phase6_gallery_availability_listing.sql", import.meta.url),
+  new URL("../../supabase/migrations/20261227154110_phase6_gallery_availability_listing.sql", import.meta.url),
   "utf8",
 );
 
