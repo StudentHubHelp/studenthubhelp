@@ -13,6 +13,8 @@ on:
       - "owner-dashboard.html"
       - "tests/dashboard-pro-smoke.test.mjs"
       - "tests/dashboard-pro-full-layout.test.mjs"
+      - "tests/dashboard-security-regression.test.mjs"
+      - "supabase/functions/secure-property-image-upload/**"
       - ".github/workflows/dashboard-pro-smoke.yml"
   push:
     branches: [main]
@@ -40,7 +42,7 @@ jobs:
         with:
           node-version: 22
       - name: Run dashboard smoke tests
-        run: node --test tests/dashboard-pro-smoke.test.mjs tests/dashboard-pro-full-layout.test.mjs
+        run: node --test tests/dashboard-pro-smoke.test.mjs tests/dashboard-pro-full-layout.test.mjs tests/dashboard-security-regression.test.mjs
       - name: Verify Dashboard Pro assets on GitHub Pages production
         if: github.event_name == 'push'
         shell: bash
