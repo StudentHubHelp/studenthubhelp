@@ -141,4 +141,5 @@ test("Edge Function enforces the streamed request-body limit before multipart pa
   assert.match(source, /readBoundedBody\(req\.body, MAX_MULTIPART_BODY_BYTES\)/);
   assert.match(source, /body: requestBody/);
   assert.doesNotMatch(source, /form = await req\.formData\(\)/);
+  assert.ok(source.indexOf("auth.getUser()") < source.indexOf("readBoundedBody(req.body"), "authenticate before buffering request body");
 });
