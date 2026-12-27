@@ -15,14 +15,15 @@ test("Owner Dashboard uses public property URL and the complete claim form, neve
   assert.doesNotMatch(owner, /from\(["']claim_requests["']\)\s*\.insert/);
 });
 
-test("Property details claim modal uses the same secure submission RPC and proof requirements", async () => {
-  const property = await read("../../_layouts/property.html");
-  assert.match(property, /claimPropertyUrl/);
-  assert.match(property, /claimOwnerEmail/);
-  assert.match(property, /claimOwnerAddress/);
-  assert.match(property, /claimProofFile/);
-  assert.match(property, /submit_owner_claim_request/);
-  assert.doesNotMatch(property, /from\(['"]claim_requests['"]\)\s*\.insert/);
+test("Public property details routes claims into the unified Owner Dashboard form", async () => {
+  const property = await read("../../property-details.html");
+  const owner = await read("../../owner-dashboard.html");
+  assert.match(property, /claimPropertyButton/);
+  assert.match(property, /studenthub_claim_prefill/);
+  assert.match(property, /owner-dashboard\.html\?section=claim/);
+  assert.match(owner, /studenthub_claim_prefill/);
+  assert.match(owner, /claimPropertyUrl/);
+  assert.match(owner, /claimProofFile/);
 });
 
 test("Admin claim decisions use one RPC for both approval and rejection", async () => {
