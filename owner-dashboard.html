@@ -4421,19 +4421,27 @@ window.loadGallery =
 ========================================================= */
 
 async function optimizeOwnerGalleryImage(file){
-  const bitmap=await createImageBitmap(file);
+  const originalExtension=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
+  const original={blob:file,extension:originalExtension,contentType:file.type||undefined};
+  if(typeof createImageBitmap!=="function")return original;
+  let bitmap;
   try{
+    bitmap=await createImageBitmap(file);
     const scale=Math.min(1,1800/Math.max(bitmap.width,bitmap.height));
     const canvas=document.createElement("canvas");
     canvas.width=Math.max(1,Math.round(bitmap.width*scale));
     canvas.height=Math.max(1,Math.round(bitmap.height*scale));
     const context=canvas.getContext("2d",{alpha:true});
-    if(!context)throw new Error("Image compression is unavailable in this browser.");
+    if(!context)return original;
     context.imageSmoothingEnabled=true;
     context.imageSmoothingQuality="high";
     context.drawImage(bitmap,0,0,canvas.width,canvas.height);
-    return await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("WebP conversion failed.")),"image/webp",0.82));
-  }finally{bitmap.close()}
+    const webp=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",0.82));
+    return webp?{blob:webp,extension:"webp",contentType:"image/webp"}:original;
+  }catch(error){
+    console.warn("Image optimization unavailable; uploading the original image.",error);
+    return original;
+  }finally{if(bitmap&&typeof bitmap.close==="function")bitmap.close()}
 }
 
 function addOwnerGalleryUploadPreview(file){
@@ -4488,16 +4496,14 @@ async function uploadGalleryFiles(){
     }
 
     const clearPreview=addOwnerGalleryUploadPreview(file);
-    let optimizedBlob;
-    try{optimizedBlob=await optimizeOwnerGalleryImage(file)}
-    catch(error){clearPreview();showToast(`${file.name}: ${error.message||"Could not optimize image."}`,"error");continue}
+    const optimizedImage=await optimizeOwnerGalleryImage(file);
     const baseName=file.name.replace(/\.[^.]+$/,"").replace(/[^a-zA-Z0-9._-]/g,"-");
     const path = `${currentUser.id}/${selectedProperty.table}/${selectedProperty.id}/` +
-      `${Date.now()}-${Math.random().toString(36).slice(2,8)}-${baseName}.webp`;
+      `${Date.now()}-${Math.random().toString(36).slice(2,8)}-${baseName}.${optimizedImage.extension}`;
 
     const {error:uploadError} = await db.storage
       .from("property-images")
-      .upload(path,optimizedBlob,{cacheControl:"31536000",contentType:"image/webp",upsert:false});
+      .upload(path,optimizedImage.blob,{cacheControl:"31536000",contentType:optimizedImage.contentType,upsert:false});
 
     if(uploadError){
       clearPreview();
