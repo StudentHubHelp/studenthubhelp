@@ -36,7 +36,7 @@ test("Owner replies are separate from Student reviews and restricted to owned pu
 
 test("Student support requests and status transitions have private history", () => {
   assert.match(migration, /students_select_own_support_reports/i);
-  assert.match(migration, /revoke select on table public\.property_reports from anon/i);
+  assert.match(migration, /revoke all privileges on table public\.property_reports from anon/i);
   assert.match(migration, /create table public\.property_report_status_history/i);
   assert.match(migration, /trg_property_report_status_history/i);
   assert.match(migration, /property_report_status_history_reporter_select/i);
