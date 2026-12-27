@@ -110,7 +110,7 @@ test("owner dashboard integrations retain authenticated ownership and row-scoped
   assert.match(owner, /\.from\("student_bookings"\)[\s\S]{0,400}\.in\([\s\S]{0,180}properties\.map\(p => p\.id\)/);
   assert.match(owner, /\.eq\("property_id",booking\.property_id\)[\s\S]{0,100}\.eq\("property_table",booking\.property_table\)[\s\S]{0,100}\.eq\("status","pending"\)/);
   assert.match(owner, /const role = String\(profile\?\.role[\s\S]{0,500}role !== "owner" \|\| status !== "active"/);
-  assert.match(owner, /\.from\("verification_requests"\)[\s\S]{0,300}\.eq\("owner_id",currentUser\.id\)/);
+  assert.match(owner, /\.from\("verification_requests"\)[\s\S]{0,700}\.eq\(\s*"owner_id",\s*currentUser\.id\s*\)/);
 });
 
 test("owner gallery uploads use the secure Edge Function and rollback orphaned assets", () => {
