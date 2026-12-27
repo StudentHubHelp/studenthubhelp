@@ -2905,6 +2905,7 @@ let currentProfile = null;
 let properties = [];
 let bookings = [];
 let reviews = [];
+let ownerReviewResponses = [];
 let verificationRequests = [];
 let galleryImages = [];
 
@@ -5118,7 +5119,20 @@ async function loadReviews(){
 
   );
 
+  const reviewIds = reviews
+    .filter(r => String(r.status || "").toLowerCase() === "published")
+    .map(r => r.id);
+  if(reviewIds.length){
+    const {data:responses,error:responseError}=await db
+      .from("owner_review_responses")
+      .select("review_id,owner_id,response_text,updated_at")
+      .in("review_id",reviewIds);
+    if(responseError){console.warn("Owner responses:",responseError.message);ownerReviewResponses=[];}
+    else ownerReviewResponses=responses||[];
+  }else ownerReviewResponses=[];
+
   updateReviewStats();
+  renderOwnerReviewEditor();
 
   if(
     document
@@ -5201,685 +5215,72 @@ function updateReviewStats(){
 }
 
 function renderOwnerReviewEditor(){
-  const box = document.getElementById("ownerReviewEditor");
-  if(!box) return;
-  const owned = Array.isArray(properties) ? properties : [];
-  if(!owned.length){ box.innerHTML = ""; return; }
-  const options = owned.map(p => { const key = propertyKey(p); return `<option value="${esc(key)}">${esc(p.name || "Property")}</option>`; }).join("");
-  const selected = document.getElementById("ownerReviewProperty")?.value || propertyKey(owned[0]);
-  const p = findProperty(selected) || owned[0];
-  const table = String(p.table || p.property_type || "hostels");
-  const mine = (Array.isArray(reviews) ? reviews : []).filter(r => String(r.property_id) === String(p.id) && String(r.property_type || r.table || "") === table && currentUser && String(r.user_id) === String(currentUser.id)).sort((a,b) => String(b.created_at||"").localeCompare(String(a.created_at||"")))[0];
-  const pending = mine?.pending_review_text ? String(mine.pending_review_text) : "";
-  const live = mine?.published_review_text || mine?.review_text || "";
-  const text = pending || live;
-  const rating = mine?.pending_rating ?? mine?.rating ?? 5;
-  const state = pending ? "Pending admin approval — previous approved review remains live." : (live ? "Published review" : "New review — admin approval required.");
-  box.innerHTML = `<div class="card" style="border:1px solid var(--border);"><div class="card-head"><div><div class="card-title">Manage Your Property Review</div><div class="card-sub">New or edited reviews stay pending until Admin approves them.</div></div><span class="badge ${pending ? "pending-badge" : "active-badge"}">${esc(state)}</span></div><div class="form-grid"><div class="field"><label>Property</label><select id="ownerReviewProperty" onchange="renderOwnerReviewEditor()">${options}</select></div><div class="field"><label>Rating</label><select id="ownerReviewRating">${[5,4,3,2,1].map(n => `<option value="${n}" ${Number(rating)===n?'selected':''}>${n} / 5</option>`).join("")}</select></div><div class="field full"><label>Review</label><textarea id="ownerReviewText" maxlength="10000" placeholder="Write your property review...">${esc(text)}</textarea></div></div><div style="display:flex;justify-content:flex-end;margin-top:12px;"><button class="btn primary" type="button" onclick="saveOwnerReview()"><i class="fa-solid fa-paper-plane"></i> Submit for Admin Approval</button></div></div>`;
-  const select = document.getElementById("ownerReviewProperty");
-  if(select) select.value = selected;
+  const box=document.getElementById("ownerReviewEditor");
+  if(!box)return;
+  box.innerHTML='<div class="card" style="padding:14px 16px;border:1px solid var(--shh-brand-line);border-radius:14px;background:#f8fafc;"><strong>Reply to student reviews</strong><p style="font-size:12px;color:var(--shh-brand-muted);margin-top:5px;">You can respond to published reviews of your own properties below. Your response is shown separately from the student review.</p></div>';
 }
-window.renderOwnerReviewEditor = renderOwnerReviewEditor;
-async function saveOwnerReview(){
-  if(!currentUser) return;
-  const key = document.getElementById("ownerReviewProperty")?.value;
-  const p = findProperty(key);
-  const text = String(document.getElementById("ownerReviewText")?.value || "").trim();
-  const rating = Number(document.getElementById("ownerReviewRating")?.value || 5);
-  if(!p){ alert("Please select a property."); return; }
-  if(!text){ alert("Please enter a review."); return; }
-  if(rating < 1 || rating > 5){ alert("Rating must be between 1 and 5."); return; }
-  const table = String(p.table || p.property_type || "hostels");
-  const existing = (Array.isArray(reviews) ? reviews : []).filter(r => String(r.property_id) === String(p.id) && String(r.property_type || r.table || "") === table && String(r.user_id) === String(currentUser.id)).sort((a,b) => String(b.created_at||"").localeCompare(String(a.created_at||"")))[0];
-  try{
-    let error;
-    if(existing?.id){ const result = await db.from("reviews").update({ review_text:text, rating:String(rating) }).eq("id", existing.id); error = result.error; }
-    else { const result = await db.from("reviews").insert({ property_id:String(p.id), property_type:table, user_id:currentUser.id, student_id:currentUser.id, user_name:currentProfile?.full_name || currentProfile?.name || currentUser.email || "Property Owner", rating:String(rating), review_text:text, status:"pending" }); error = result.error; }
-    if(error) throw error;
-    alert("Review submitted. It will go live only after Admin approval.");
-    await loadReviews();
-    renderOwnerReviewEditor();
-  }catch(err){ console.error("Owner review save error:", err); alert(err?.message || "Unable to save review."); }
-}
-window.saveOwnerReview = saveOwnerReview;
+window.renderOwnerReviewEditor=renderOwnerReviewEditor;
 function renderReviews(){
-
-  const container =
-    document.getElementById(
-      "reviewsContent"
-    );
-
-  if(!container){
-    return;
-  }
-
+  const container=document.getElementById("reviewsContent");
+  if(!container)return;
   if(!reviews.length){
-
-    container.innerHTML = `
-
-      <div class="empty">
-
-        <i class="fa-regular fa-star"></i>
-
-        <h3>No reviews yet</h3>
-
-        <p>
-          Student reviews for your properties
-          will appear here.
-        </p>
-
-      </div>
-
-    `;
-
+    container.innerHTML='<div class="empty"><i class="fa-regular fa-star"></i><h3>No reviews yet</h3><p>Student reviews for your properties will appear here.</p></div>';
     return;
   }
-
-  container.innerHTML =
-
-    reviews.map(r => {
-
-      const property =
-        properties.find(p =>
-
-          String(p.id) ===
-          String(r.property_id)
-
-          &&
-
-          String(p.table) ===
-          String(r.property_type)
-
-        );
-
-      const propertyName =
-        property?.name ||
-        "Property";
-
-      const status =
-        String(
-          r.status || "pending"
-        ).toLowerCase();
-
-      const publishedText =
-        clean(
-          r.published_review_text
-        );
-
-      const pendingText =
-        clean(
-          r.pending_review_text
-        );
-
-      const normalText =
-        clean(
-          r.review_text
-        );
-
-      /*
-        LIVE REVIEW
-
-        Published review is what is
-        currently visible on website.
-      */
-
-      const liveText =
-        publishedText ||
-        (
-          status === "published"
-            ? normalText
-            : ""
-        );
-
-      /*
-        CURRENT / PUBLISHED RATING
-      */
-
-      const liveRating =
-        Number(r.rating) || 0;
-
-      /*
-        PENDING UPDATE
-
-        Student may have submitted a
-        newer review/rating.
-
-        Old published content remains
-        live until admin approves it.
-      */
-
-      const hasPendingUpdate =
-        !!pendingText ||
-        (
-          r.pending_rating !== null &&
-          r.pending_rating !== undefined
-        );
-
-      const pendingRating =
-        Number(r.pending_rating);
-
-      const reviewDate =
-        r.created_at
-          ? formatDate(r.created_at)
-          : "—";
-
-      const updatedDate =
-        r.updated_at
-          ? formatDate(r.updated_at)
-          : "";
-
-      const liveStars =
-        "★".repeat(
-          Math.min(
-            5,
-            Math.max(
-              0,
-              Math.round(liveRating)
-            )
-          )
-        )
-        +
-        "☆".repeat(
-          Math.max(
-            0,
-            5 -
-            Math.round(liveRating)
-          )
-        );
-
-      const pendingStars =
-        "★".repeat(
-          Math.min(
-            5,
-            Math.max(
-              0,
-              Math.round(
-                Number.isFinite(
-                  pendingRating
-                )
-                  ? pendingRating
-                  : 0
-              )
-            )
-          )
-        )
-        +
-        "☆".repeat(
-          Math.max(
-            0,
-            5 -
-            Math.round(
-              Number.isFinite(
-                pendingRating
-              )
-                ? pendingRating
-                : 0
-            )
-          )
-        );
-
-      let statusBadge = "";
-
-      if(status === "published"){
-
-        statusBadge = `
-
-          <span
-            style="
-              display:inline-flex;
-              align-items:center;
-              gap:5px;
-              padding:4px 9px;
-              border-radius:999px;
-              background:#dcfce7;
-              color:#166534;
-              font-size:9px;
-              font-weight:800;
-            "
-          >
-
-            <i class="fa-solid fa-circle-check"></i>
-
-            Published
-
-          </span>
-
-        `;
-
-      }else if(status === "pending"){
-
-        statusBadge = `
-
-          <span
-            style="
-              display:inline-flex;
-              align-items:center;
-              gap:5px;
-              padding:4px 9px;
-              border-radius:999px;
-              background:#fef3c7;
-              color:#92400e;
-              font-size:9px;
-              font-weight:800;
-            "
-          >
-
-            <i class="fa-solid fa-clock"></i>
-
-            Pending Approval
-
-          </span>
-
-        `;
-
-      }else{
-
-        statusBadge = `
-
-          <span
-            style="
-              display:inline-flex;
-              align-items:center;
-              gap:5px;
-              padding:4px 9px;
-              border-radius:999px;
-              background:var(--shh-brand-line);
-              color:#475569;
-              font-size:9px;
-              font-weight:800;
-            "
-          >
-
-            ${esc(
-              titleCase(status)
-            )}
-
-          </span>
-
-        `;
-
-      }
-
-      return `
-
-        <div
-          class="review"
-          style="
-            margin-bottom:14px;
-            padding:18px;
-            border:1px solid var(--shh-brand-line);
-            border-radius:16px;
-            background:#fff;
-          "
-        >
-
-          <!-- HEADER -->
-
-          <div
-            style="
-              display:flex;
-              justify-content:space-between;
-              gap:12px;
-              flex-wrap:wrap;
-            "
-          >
-
-            <div>
-
-              <strong
-                style="
-                  font-size:14px;
-                "
-              >
-                ${esc(
-                  r.user_name ||
-                  "Student"
-                )}
-              </strong>
-
-              <div
-                style="
-                  margin-top:4px;
-                  color:var(--shh-brand-muted);
-                  font-size:10px;
-                "
-              >
-
-                ${esc(propertyName)}
-
-                • Review ID:
-                ${esc(r.id)}
-
-              </div>
-
-            </div>
-
-            <div>
-
-              ${statusBadge}
-
-            </div>
-
-          </div>
-
-          <!-- PUBLISHED / LIVE -->
-
-          ${
-            liveText || status === "published"
-
-              ? `
-
-                <div
-                  style="
-                    margin-top:14px;
-                    padding:14px;
-                    border-radius:12px;
-                    background:#f8fafc;
-                  "
-                >
-
-                  <div
-                    style="
-                      font-size:9px;
-                      font-weight:800;
-                      color:var(--shh-brand-muted);
-                      text-transform:uppercase;
-                      margin-bottom:5px;
-                    "
-                  >
-
-                    Live on Website
-
-                  </div>
-
-                  <div
-                    style="
-                      color:#f59e0b;
-                      font-size:14px;
-                      letter-spacing:1px;
-                    "
-                  >
-
-                    ${liveStars}
-
-                  </div>
-
-                  <p
-                    style="
-                      margin-top:7px;
-                      font-size:12px;
-                      line-height:1.7;
-                      color:#334155;
-                      white-space:pre-wrap;
-                      overflow-wrap:anywhere;
-                      word-break:break-word;
-                    "
-                  >
-
-                    ${esc(
-                      liveText ||
-                      "No published review text yet."
-                    )}
-
-                  </p>
-
-                </div>
-
-              `
-
-              : ""
-
-          }
-
-          <!-- FIRST-TIME PENDING REVIEW -->
-
-          ${
-            status === "pending" &&
-            !hasPendingUpdate
-
-              ? `
-
-                <div
-                  style="
-                    margin-top:14px;
-                    padding:14px;
-                    border-radius:12px;
-                    background:#fffbeb;
-                    border:1px solid #fde68a;
-                  "
-                >
-
-                  <div
-                    style="
-                      font-size:9px;
-                      font-weight:800;
-                      color:#92400e;
-                      text-transform:uppercase;
-                      margin-bottom:5px;
-                    "
-                  >
-
-                    Waiting for Admin Approval
-
-                  </div>
-
-                  <div
-                    style="
-                      color:#f59e0b;
-                      font-size:14px;
-                      letter-spacing:1px;
-                    "
-                  >
-
-                    ${liveStars}
-
-                  </div>
-
-                  <p
-                    style="
-                      margin-top:7px;
-                      font-size:12px;
-                      line-height:1.7;
-                      color:#334155;
-                      white-space:pre-wrap;
-                      overflow-wrap:anywhere;
-                    "
-                  >
-
-                    ${esc(
-                      normalText ||
-                      "No review text."
-                    )}
-
-                  </p>
-
-                </div>
-
-              `
-
-              : ""
-
-          }
-
-          <!-- PENDING UPDATE -->
-
-          ${
-            hasPendingUpdate
-
-              ? `
-
-                <div
-                  style="
-                    margin-top:14px;
-                    padding:14px;
-                    border-radius:12px;
-                    background:#fff7ed;
-                    border:1px solid #fed7aa;
-                  "
-                >
-
-                  <div
-                    style="
-                      display:flex;
-                      justify-content:space-between;
-                      gap:10px;
-                      flex-wrap:wrap;
-                    "
-                  >
-
-                    <div
-                      style="
-                        font-size:9px;
-                        font-weight:800;
-                        color:#9a3412;
-                        text-transform:uppercase;
-                      "
-                    >
-
-                      New Student Update —
-                      Waiting for Admin Approval
-
-                    </div>
-
-                    <span
-                      style="
-                        font-size:9px;
-                        font-weight:800;
-                        color:#9a3412;
-                      "
-                    >
-
-                      🔒 Not Live Yet
-
-                    </span>
-
-                  </div>
-
-                  ${
-                    Number.isFinite(
-                      pendingRating
-                    )
-
-                      ? `
-
-                        <div
-                          style="
-                            margin-top:8px;
-                            color:#f59e0b;
-                            font-size:14px;
-                            letter-spacing:1px;
-                          "
-                        >
-
-                          ${pendingStars}
-
-                        </div>
-
-                      `
-
-                      : ""
-
-                  }
-
-                  ${
-                    pendingText
-
-                      ? `
-
-                        <p
-                          style="
-                            margin-top:7px;
-                            font-size:12px;
-                            line-height:1.7;
-                            color:#334155;
-                            white-space:pre-wrap;
-                            overflow-wrap:anywhere;
-                            word-break:break-word;
-                          "
-                        >
-
-                          ${esc(
-                            pendingText
-                          )}
-
-                        </p>
-
-                      `
-
-                      : ""
-
-                  }
-
-                </div>
-
-              `
-
-              : ""
-
-          }
-
-          <!-- META -->
-
-          <div
-            style="
-              margin-top:12px;
-              display:flex;
-              gap:12px;
-              flex-wrap:wrap;
-              color:#94a3b8;
-              font-size:9px;
-            "
-          >
-
-            <span>
-              Submitted:
-              ${esc(reviewDate)}
-            </span>
-
-            ${
-              updatedDate
-
-                ? `
-
-                  <span>
-                    Updated:
-                    ${esc(updatedDate)}
-                  </span>
-
-                `
-
-                : ""
-
-            }
-
-          </div>
-
-          <!-- OWNER PERMISSION NOTICE -->
-
-          <div
-            style="
-              margin-top:12px;
-              padding-top:10px;
-              border-top:1px solid #f1f5f9;
-              color:#94a3b8;
-              font-size:9px;
-            "
-          >
-
-            <i class="fa-solid fa-lock"></i>
-
-            Owner can view reviews only.
-            Editing and approval are handled by Admin.
-
-          </div>
-
-        </div>
-
-      `;
-
-    }).join("");
-
+  container.innerHTML=reviews.map(r=>{
+    const property=properties.find(p=>String(p.id)===String(r.property_id)&&String(p.table)===String(r.property_type));
+    const propertyName=property?.name||"Property";
+    const status=String(r.status||"pending").toLowerCase();
+    const publishedText=clean(r.published_review_text)||(status==="published"?clean(r.review_text):"");
+    const pendingText=clean(r.pending_review_text);
+    const rating=Number(r.rating)||0;
+    const stars="★".repeat(Math.max(0,Math.min(5,Math.round(rating))))+"☆".repeat(Math.max(0,5-Math.round(rating)));
+    const response=ownerReviewResponses.find(x=>String(x.review_id)===String(r.id));
+    const responseForm=status==="published"?`<div style="margin-top:14px;padding:14px;border:1px solid var(--shh-brand-line);border-radius:12px;background:#f8fafc;"><label for="ownerReviewResponse-${esc(r.id)}" style="display:block;font-size:11px;font-weight:800;margin-bottom:7px;">Your response to this student</label><textarea id="ownerReviewResponse-${esc(r.id)}" maxlength="1000" rows="3" style="width:100%;padding:10px;border:1px solid var(--shh-brand-line);border-radius:10px;font:inherit;font-size:12px;" placeholder="Write a helpful, professional response...">${esc(response?.response_text||"")}</textarea><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;"><small style="color:var(--shh-brand-muted);">5–1000 characters. Visible to students.</small><button class="btn primary" type="button" onclick="saveOwnerReviewResponse('${esc(r.id)}')">${response?"Update response":"Reply to student"}</button></div></div>`:'<div style="margin-top:12px;padding:10px;border-radius:10px;background:#fffbeb;color:#92400e;font-size:11px;">You can respond after this review is published by Admin.</div>';
+    return `<article class="review" style="margin-bottom:14px;padding:18px;border:1px solid var(--shh-brand-line);border-radius:16px;background:#fff;">
+      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;"><div><strong style="font-size:14px;">${esc(r.user_name||"Student")}</strong><div style="margin-top:4px;color:var(--shh-brand-muted);font-size:10px;">${esc(propertyName)} · Review #${esc(r.id)}</div></div><div>${formatStatus(status)}</div></div>
+      ${publishedText?`<div style="margin-top:13px;padding:13px;border-radius:12px;background:#f8fafc;"><div style="font-size:9px;font-weight:800;color:var(--shh-brand-muted);text-transform:uppercase;">Published student review</div><div style="margin-top:6px;color:#f59e0b;font-size:14px;">${stars}</div><p style="margin-top:7px;font-size:12px;line-height:1.7;color:#334155;white-space:pre-wrap;overflow-wrap:anywhere;">${esc(publishedText)}</p></div>`:""}
+      ${pendingText?`<div style="margin-top:12px;padding:13px;border-radius:12px;background:#fff7ed;border:1px solid #fed7aa;"><div style="font-size:9px;font-weight:800;color:#9a3412;text-transform:uppercase;">Student update · Awaiting Admin approval</div><p style="margin-top:7px;font-size:12px;line-height:1.7;color:#334155;white-space:pre-wrap;">${esc(pendingText)}</p></div>`:""}
+      <div style="margin-top:10px;color:#94a3b8;font-size:9px;">Submitted: ${esc(r.created_at?formatDate(r.created_at):"—")}</div>
+      ${responseForm}
+    </article>`;
+  }).join("");
 }
+async function saveOwnerReviewResponse(reviewId){
+  if(!currentUser)return;
+  const review=reviews.find(r=>String(r.id)===String(reviewId));
+  if(!review||String(review.status||"").toLowerCase()!=="published"){showToast("Only published student reviews can receive a response.");return}
+  const property=properties.find(p=>String(p.id)===String(review.property_id)&&String(p.table)===String(review.property_type));
+  if(!property){showToast("This review is not linked to a property you manage.");return}
+  const field=document.getElementById("ownerReviewResponse-"+reviewId);
+  const responseText=String(field?.value||"").trim();
+  if(responseText.length<5||responseText.length>1000){showToast("Response must be between 5 and 1000 characters.");return}
+  const existing=ownerReviewResponses.find(r=>String(r.review_id)===String(reviewId));
+  const payload={
+    review_id:review.id,
+    owner_id:currentUser.id,
+    property_id:String(review.property_id),
+    property_table:String(review.property_type),
+    response_text:responseText,
+    updated_at:new Date().toISOString()
+  };
+  try{
+    let result;
+    if(existing){
+      result=await db.from("owner_review_responses").update({response_text:responseText,updated_at:payload.updated_at})
+        .eq("review_id",review.id).eq("owner_id",currentUser.id);
+    }else{
+      result=await db.from("owner_review_responses").insert(payload);
+    }
+    if(result.error)throw result.error;
+    await loadReviews();
+    showToast(existing?"Owner response updated.":"Response sent to the student.");
+  }catch(error){
+    console.error("Owner review response:",error);
+    showToast(error.code==="23505"?"A response already exists. Refresh the reviews and update it.":(error.message||"Unable to save response."));
+  }
+}
+window.saveOwnerReviewResponse=saveOwnerReviewResponse;
 
 /* =========================================================
    AVAILABILITY
@@ -6468,217 +5869,37 @@ async function loadViews(){
 ========================================================= */
 
 async function loadRequests(){
-
-  const container =
-    document.getElementById(
-      "requestsContent"
-    );
-
-  const [
-    listingResult,
-    claimResult,
-    verificationResult
-  ] =
-    await Promise.all([
-
-      db
-        .from("listing_requests")
-        .select("*")
-        .eq(
-          "owner_id",
-          currentUser.id
-        )
-        .order(
-          "created_at",
-          {ascending:false}
-        ),
-
-      db
-        .from("claim_requests")
-        .select("*")
-        .eq(
-          "owner_id",
-          currentUser.id
-        )
-        .order(
-          "created_at",
-          {ascending:false}
-        ),
-
-      db
-        .from("verification_requests")
-        .select("*")
-        .eq(
-          "owner_id",
-          currentUser.id
-        )
-        .order(
-          "created_at",
-          {ascending:false}
-        )
-
-    ]);
-
-  const listings =
-    listingResult.data || [];
-
-  const claims =
-    claimResult.data || [];
-
-  const verifications =
-    verificationResult.data || [];
-
-  if(
-    !listings.length &&
-    !claims.length &&
-    !verifications.length
-  ){
-
-    container.innerHTML = `
-      <div class="empty">
-        <i class="fa-solid fa-inbox"></i>
-        <h3>No requests yet</h3>
-        <p>
-          Your requests will appear here.
-        </p>
-      </div>
-    `;
-
+  const container=document.getElementById("requestsContent");
+  if(!container)return;
+  container.innerHTML='<div class="empty">Loading your requests...</div>';
+  const [listingResult,historyResult,claimResult,verificationResult]=await Promise.all([
+    db.from("listing_requests").select("*").eq("owner_id",currentUser.id).order("created_at",{ascending:false}),
+    db.from("owner_listing_request_history").select("*").eq("owner_id",currentUser.id).order("processed_at",{ascending:false}),
+    db.from("claim_requests").select("*").eq("owner_id",currentUser.id).order("created_at",{ascending:false}),
+    db.from("verification_requests").select("*").eq("owner_id",currentUser.id).order("created_at",{ascending:false})
+  ]);
+  const failed=[listingResult,historyResult,claimResult,verificationResult].find(result=>result.error);
+  if(failed){
+    console.error("Owner requests:",failed.error);
+    container.innerHTML='<div class="empty">Requests could not be loaded. Please retry.</div>';
     return;
-
   }
-
-  container.innerHTML = `
-
-    ${
-      listings.length
-      ? `
-
-        <h3 style="
-          font-size:13px;
-          margin-bottom:10px;
-        ">
-          Listing Requests
-        </h3>
-
-        ${listings.map(r => `
-
-          <div class="activity-item">
-
-            <div class="activity-icon">
-              <i class="fa-solid fa-building"></i>
-            </div>
-
-            <div style="flex:1">
-
-              <strong>
-                ${esc(r.name || "Listing")}
-              </strong>
-
-              <small>
-                ${esc(r.category || "")}
-                •
-                ${esc(formatDate(r.created_at))}
-              </small>
-
-            </div>
-
-            ${formatStatus(r.status)}
-
-          </div>
-
-        `).join("")}
-
-      `
-      : ""
-    }
-
-    ${
-      claims.length
-      ? `
-
-        <h3 style="
-          font-size:13px;
-          margin:20px 0 10px;
-        ">
-          Claim Requests
-        </h3>
-
-        ${claims.map(r => `
-
-          <div class="activity-item">
-
-            <div class="activity-icon">
-              <i class="fa-solid fa-link"></i>
-            </div>
-
-            <div style="flex:1">
-
-              <strong>
-                Property #${esc(r.property_id)}
-              </strong>
-
-              <small>
-                ${esc(r.property_type || "")}
-                •
-                ${esc(formatDate(r.created_at))}
-              </small>
-
-            </div>
-
-            ${formatStatus(r.status)}
-
-          </div>
-
-        `).join("")}
-
-      `
-      : ""
-    }
-
-    ${
-      verifications.length
-      ? `
-
-        <h3 style="
-          font-size:13px;
-          margin:20px 0 10px;
-        ">
-          Verification Requests
-        </h3>
-
-        ${verifications.map(r => `
-
-          <div class="activity-item">
-
-            <div class="activity-icon">
-              <i class="fa-solid fa-shield-halved"></i>
-            </div>
-
-            <div style="flex:1">
-
-              <strong>
-                Property #${esc(r.property_id)}
-              </strong>
-
-              <small>
-                ${esc(formatDate(r.created_at))}
-              </small>
-
-            </div>
-
-            ${formatStatus(r.status)}
-
-          </div>
-
-        `).join("")}
-
-      `
-      : ""
-    }
-
+  const listings=listingResult.data||[],listingHistory=historyResult.data||[];
+  const claims=claimResult.data||[],verifications=verificationResult.data||[];
+  if(!listings.length&&!listingHistory.length&&!claims.length&&!verifications.length){
+    container.innerHTML='<div class="empty"><i class="fa-solid fa-inbox"></i><h3>No requests yet</h3><p>Your listing, claim and verification requests will appear here.</p></div>';
+    return;
+  }
+  const listingHistoryHtml=listingHistory.length?`<h3 style="font-size:13px;margin:20px 0 10px;">Processed Listing History</h3>${listingHistory.map(row=>{
+    const request=row.request_data||{};
+    return `<div class="activity-item"><div class="activity-icon"><i class="fa-solid fa-box-archive"></i></div><div style="flex:1"><strong>${esc(request.name||"Listing request")}</strong><small>${esc(request.category||"")} · Processed ${esc(formatDate(row.processed_at))}</small>${row.admin_note?`<small style="display:block;margin-top:5px;">Admin note: ${esc(row.admin_note)}</small>`:""}</div>${formatStatus(row.status)}</div>`;
+  }).join("")}`:"";
+  container.innerHTML=`
+    ${listings.length?`<h3 style="font-size:13px;margin-bottom:10px;">Listing Requests</h3>${listings.map(r=>`<div class="activity-item"><div class="activity-icon"><i class="fa-solid fa-building"></i></div><div style="flex:1"><strong>${esc(r.name||"Listing")}</strong><small>${esc(r.category||"")} · ${esc(formatDate(r.created_at))}</small>${r.admin_note?`<small style="display:block;margin-top:5px;">Admin note: ${esc(r.admin_note)}</small>`:""}</div>${formatStatus(r.status)}</div>`).join("")}`:""}
+    ${listingHistoryHtml}
+    ${claims.length?`<h3 style="font-size:13px;margin:20px 0 10px;">Claim Requests</h3>${claims.map(r=>`<div class="activity-item"><div class="activity-icon"><i class="fa-solid fa-link"></i></div><div style="flex:1"><strong>Property #${esc(r.property_id)}</strong><small>${esc(r.property_type||"")} · ${esc(formatDate(r.created_at))}</small>${r.admin_note?`<small style="display:block;margin-top:5px;">Admin note: ${esc(r.admin_note)}</small>`:""}</div>${formatStatus(r.status)}</div>`).join("")}`:""}
+    ${verifications.length?`<h3 style="font-size:13px;margin:20px 0 10px;">Verification Requests</h3>${verifications.map(r=>`<div class="activity-item"><div class="activity-icon"><i class="fa-solid fa-shield-halved"></i></div><div style="flex:1"><strong>Property #${esc(r.property_id)}</strong><small>${esc(formatDate(r.created_at))}</small>${r.admin_note?`<small style="display:block;margin-top:5px;">Admin note: ${esc(r.admin_note)}</small>`:""}</div>${formatStatus(r.status)}</div>`).join("")}`:""}
   `;
-
 }
 
 /* =========================================================
