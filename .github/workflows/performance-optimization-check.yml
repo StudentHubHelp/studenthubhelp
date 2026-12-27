@@ -68,6 +68,57 @@ jobs:
           for file in /tmp/global-search-*.js /tmp/explore-listings-*.js /tmp/property-details-*.js /tmp/owner-dashboard-*.js; do
             [ -f "$file" ] && node --check "$file"
           done
+      - name: Browser interaction and responsive viewport smoke tests
+        timeout-minutes: 12
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm init -y >/dev/null
+          npm install --no-save --no-package-lock playwright@1.55.0
+          npx playwright install --with-deps chromium
+          (python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/studenthubhelp-http.log 2>&1 & echo $! >/tmp/studenthubhelp-http.pid)
+          node <<'NODE'
+          const { chromium } = require('playwright');
+          (async () => {
+            const browser = await chromium.launch({ headless: true });
+            const routes = [
+              '/global-search.html',
+              '/explore-listings.html',
+              '/properties/hostel/bright-future-boys-hostel-near-allen-dhobiyon-ka-mohalla-sikar/'
+            ];
+            const viewports = [{width:375,height:812},{width:768,height:1024},{width:1440,height:900}];
+            const failures = [];
+            for (const route of routes) {
+              for (const viewport of viewports) {
+                const page = await browser.newPage({ viewport });
+                page.on('pageerror', error => failures.push(route+' ['+viewport.width+']: '+error.message));
+                const response = await page.goto('http://127.0.0.1:4173'+route, { waitUntil:'domcontentloaded', timeout:30000 });
+                if (!response || response.status() >= 400) failures.push(route+' ['+viewport.width+']: HTTP '+(response?.status() ?? 'no response'));
+                await page.waitForTimeout(1800);
+                const size = await page.evaluate(() => ({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,bodyWidth:document.body.scrollWidth}));
+                if (size.scrollWidth > size.width + 2 || size.bodyWidth > size.width + 2) failures.push(route+' ['+viewport.width+']: horizontal overflow '+JSON.stringify(size));
+                if (route === '/global-search.html' && viewport.width === 375) {
+                  await page.locator('#globalSearchInput').fill('Sikar');
+                  await page.locator('#globalSearchForm').evaluate(form => form.requestSubmit());
+                  await page.waitForFunction(() => document.querySelectorAll('#resultsGrid .result-card').length > 0 || (document.querySelector('#emptyState') && getComputedStyle(document.querySelector('#emptyState')).display !== 'none'), { timeout:20000 }).catch(() => failures.push('Global Search: no result or empty state after submitting a query'));
+                }
+                if (route === '/explore-listings.html' && viewport.width === 375) {
+                  await page.waitForFunction(() => document.querySelectorAll('#listingGrid .property-card').length > 0 || document.querySelector('#listingGrid .empty-state, #listingGrid .error-state'), { timeout:20000 }).catch(() => failures.push('Explore Listings: no cards or explicit empty/error state'));
+                }
+                if (route.startsWith('/properties/') && viewport.width === 375) {
+                  await page.waitForFunction(() => document.querySelector('#app')?.getAttribute('aria-busy') === 'false', { timeout:20000 }).catch(() => failures.push('Property Details: loading state did not resolve'));
+                }
+                await page.close();
+              }
+            }
+            await browser.close();
+            if (failures.length) {
+              console.error(failures.join('\n'));
+              process.exit(1);
+            }
+            console.log('Browser smoke tests passed: search interaction, listing states, property load, and 375/768/1440px overflow checks.');
+          })().catch(error => { console.error(error); process.exit(1); });
+          NODE
       - name: Build admin dashboard upload flows
         working-directory: admin
         run: |
