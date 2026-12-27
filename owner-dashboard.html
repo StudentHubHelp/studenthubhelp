@@ -1525,7 +1525,7 @@ textarea{
 }
 
 </style>
-  <link rel="stylesheet" href="mobile.css">
+  <link rel="stylesheet" href="assets/css/site-theme.css">
 
 <style id="owner-dashboard-sage-ui">
 /* Owner dashboard: single scoped Sage + Deep Forest theme. Visual-only. */
@@ -1898,6 +1898,7 @@ body:not(.student-dashboard):has(#section-overview) button:focus-visible,body:no
   </div>
 
 </aside>
+<div id="ownerSidebarOverlay" class="owner-sidebar-overlay" hidden aria-hidden="true"></div>
 
 <!-- ================= MAIN ================= -->
 
@@ -1907,7 +1908,7 @@ body:not(.student-dashboard):has(#section-overview) button:focus-visible,body:no
 
   <div style="display:flex;align-items:center">
 
-    <button class="mobile-menu" id="mobileMenu">
+    <button class="mobile-menu" id="mobileMenu" type="button" aria-label="Open dashboard menu" aria-controls="sidebar" aria-expanded="false">
       <i class="fa-solid fa-bars"></i>
     </button>
 
@@ -3207,13 +3208,7 @@ function showSection(section){
   if(section === "availability")
     renderAvailability();
 
-  if(window.innerWidth <= 1000){
-
-    document
-      .getElementById("sidebar")
-      .classList.remove("open");
-
-  }
+  closeOwnerMobileSidebar();
 
 }
 
@@ -3230,18 +3225,34 @@ document
 
   });
 
-document
-  .getElementById("mobileMenu")
-  .addEventListener(
-    "click",
-    () => {
+const ownerMobileMenuButton = document.getElementById("mobileMenu");
 
-      document
-        .getElementById("sidebar")
-        .classList.toggle("open");
+function setOwnerMobileSidebar(open){
+  const sidebar = document.getElementById("sidebar");
+  const overlay = document.getElementById("ownerSidebarOverlay");
+  const shouldOpen = Boolean(open) && window.matchMedia("(max-width: 1100px)").matches;
+  sidebar.classList.toggle("open", shouldOpen);
+  overlay.hidden = !shouldOpen;
+  overlay.setAttribute("aria-hidden", String(!shouldOpen));
+  ownerMobileMenuButton.setAttribute("aria-expanded", String(shouldOpen));
+  ownerMobileMenuButton.setAttribute("aria-label", shouldOpen ? "Close dashboard menu" : "Open dashboard menu");
+  document.body.classList.toggle("owner-sidebar-open", shouldOpen);
+}
 
-    }
-  );
+function closeOwnerMobileSidebar(){
+  setOwnerMobileSidebar(false);
+}
+
+ownerMobileMenuButton.addEventListener("click", () => {
+  setOwnerMobileSidebar(!document.getElementById("sidebar").classList.contains("open"));
+});
+document.getElementById("ownerSidebarOverlay").addEventListener("click", closeOwnerMobileSidebar);
+document.addEventListener("keydown", event => {
+  if(event.key === "Escape") closeOwnerMobileSidebar();
+});
+window.addEventListener("resize", () => {
+  if(window.innerWidth > 1100) closeOwnerMobileSidebar();
+});
 
 /* =========================================================
    AUTH
