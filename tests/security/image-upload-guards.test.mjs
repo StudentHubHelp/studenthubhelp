@@ -134,3 +134,11 @@ test("request body limits reject invalid configuration and allow an empty body",
   const empty = await readBoundedBody(null, 1024);
   assert.equal(empty.byteLength, 0);
 });
+
+
+test("Edge Function enforces the streamed request-body limit before multipart parsing", async () => {
+  const source = await readRepoFile("../../supabase/functions/secure-property-image-upload/index.ts");
+  assert.match(source, /readBoundedBody\(req\.body, MAX_MULTIPART_BODY_BYTES\)/);
+  assert.match(source, /body: requestBody/);
+  assert.doesNotMatch(source, /form = await req\.formData\(\)/);
+});
