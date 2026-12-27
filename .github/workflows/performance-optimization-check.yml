@@ -24,6 +24,7 @@ on:
       - "tests/security/**"
       - "scripts/smoke-test-edge-functions.mjs"
       - "docs/scaling-reliability-plan.md"
+      - "docs/public-listing-cache-invalidation.md"
       - ".github/workflows/performance-optimization-check.yml"
   push:
     branches: [main]
@@ -53,6 +54,7 @@ on:
       - "scripts/generate-top5-pages.mjs"
       - "properties/**"
       - "docs/scaling-reliability-plan.md"
+      - "docs/public-listing-cache-invalidation.md"
       - ".github/workflows/performance-optimization-check.yml"
   workflow_dispatch:
 
@@ -205,10 +207,11 @@ jobs:
           set -euo pipefail
           expected_property_title='Bright Future Boys Hostel | Hostel in Sikar | StudentHubHelp'
           for attempt in $(seq 1 60); do
-            search_html=$(curl -fsS https://studenthubhelp.in/global-search.html || true)
-            property_html=$(curl -fsS https://studenthubhelp.in/properties/hostel/bright-future-boys-hostel-near-allen-dhobiyon-ka-mohalla-sikar/ || true)
-            if printf '%s' "$search_html" | grep -q 'shh-card-image-placeholder' && printf '%s' "$property_html" | grep -Fq "<title>$expected_property_title</title>"; then
-              echo "GitHub Pages has published the Phase 6 search placeholders and property title."
+            search_html=$(curl -fsSL https://studenthubhelp.in/global-search.html || true)
+            property_html=$(curl -fsSL https://studenthubhelp.in/properties/hostel/bright-future-boys-hostel-near-allen-dhobiyon-ka-mohalla-sikar/ || true)
+            service_worker_js=$(curl -fsSL https://studenthubhelp.in/service-worker.js || true)
+            if printf '%s' "$search_html" | grep -q 'shh-card-image-placeholder' && printf '%s' "$property_html" | grep -Fq "<title>$expected_property_title</title>" && printf '%s' "$service_worker_js" | grep -q 'studenthubhelp-static-v8'; then
+              echo "GitHub Pages has published the Phase 6 property/search updates and Phase 7 Service Worker v8."
               exit 0
             fi
             sleep 10

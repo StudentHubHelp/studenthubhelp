@@ -12,3 +12,11 @@ The public listing Edge Function uses Upstash Redis for short-lived data caching
 - HTTP cache headers require revalidation; Redis remains the server-side cache.
 
 The version table is in the private schema, RLS-enabled, and not readable by anon/authenticated. The RPC returns no listing data or user information. No property table columns or existing RLS policies are changed.
+
+## Migration source and RPC permissions
+
+The production migration is tracked at `supabase/migrations/20261227065259_public_listing_cache_invalidation.sql`. It installs statement-level invalidation triggers for all five public listing tables. The `get_public_listing_cache_versions()` RPC is intentionally executable by anon/authenticated/service_role because it returns only the five integer version counters; the backing table remains in the private schema, RLS-enabled, with no direct table grants.
+
+## Offline shell privacy
+
+The root Service Worker is versioned as `studenthubhelp-static-v8`. Only `/` and `/index.html` may refresh the shared offline navigation shell. Auth, owner, student, partner, and other non-home navigations are never stored under the homepage cache key; when offline they receive a generic `no-store` response. The v8 install pre-caches `logo-optimized.webp` and the small PWA icon rather than the 1.77 MB `logo.png`, and activation removes the previous v7 cache.

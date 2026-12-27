@@ -1,10 +1,12 @@
 /* StudentHubHelp PWA service worker.
    Cache only public same-origin shell assets. Never cache Supabase, auth, account,
    or private API responses. The admin dashboard uses its own scoped service worker. */
-const CACHE_NAME = "studenthubhelp-static-v7";
+const CACHE_NAME = "studenthubhelp-static-v8";
 const OFFLINE_URL = "/index.html";
+const PUBLIC_OFFLINE_NAVIGATION_PATHS = new Set(["/", OFFLINE_URL]);
 const CACHE_FIRST_ASSETS = [
-  "/logo.png",
+  "/logo-optimized.webp",
+  "/icon-192x192.png",
   "/hostel-banner.png",
   "/tiffin-banner.png",
   "/cafe-banner.png",
@@ -108,18 +110,27 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (request.mode === "navigate") {
+    // Only the public homepage may populate the shared offline navigation shell.
+    // Dashboard and authentication pages must never be stored under OFFLINE_URL.
+    const isPublicHome = PUBLIC_OFFLINE_NAVIGATION_PATHS.has(url.pathname);
     event.respondWith(
-      fetch(request).then((response) => {
-        if (response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(OFFLINE_URL, copy));
+      fetch(request).then(async (response) => {
+        if (isPublicHome && response.ok && response.type === "basic") {
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put(OFFLINE_URL, response.clone());
         }
         return response;
       }).catch(async () => {
-        const cached = await caches.match(OFFLINE_URL);
+        const cached = isPublicHome ? await caches.match(OFFLINE_URL) : null;
         return cached || new Response(
-          "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>StudentHubHelp offline</title><body><h1>You're offline</h1><p>Reconnect to the internet to load live listings and account features.</p></body></html>",
-          { headers: { "Content-Type": "text/html; charset=utf-8" } }
+          "You are offline. Reconnect to load this page. The StudentHubHelp homepage may still be available offline.",
+          {
+            status: 503,
+            headers: {
+              "Content-Type": "text/plain; charset=utf-8",
+              "Cache-Control": "no-store"
+            }
+          }
         );
       })
     );
@@ -180,8 +191,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title || "StudentHubHelp", {
       body: data.body || "You have a new update.",
-      icon: "/logo.png",
-      badge: "/logo.png",
+      icon: "/icon-192x192.png",
+      badge: "/icon-192x192.png",
       data: { url: target }
     })
   );
