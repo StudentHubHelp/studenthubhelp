@@ -87,10 +87,10 @@ test("public Storage object listing is removed without making owner deletion unr
 
 test("owner and public Add Listing inline JavaScript parses", () => {
   for (const [filename, html] of [["owner-dashboard.html", owner], ["add-listing.html", addListing]]) {
-    const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+    const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
     for (const [index, match] of scripts.entries()) {
       const attributes = match[1] || "";
-      if (/\\bsrc\\s*=/.test(attributes) || /type\\s*=\\s*["']application\\/ld\\+json["']/i.test(attributes)) continue;
+      if (/\bsrc\s*=/.test(attributes) || /type\s*=\s*["']application\/ld\+json["']/i.test(attributes)) continue;
       assert.doesNotThrow(
         () => new Script(match[2], { filename: `${filename} inline script ${index + 1}` }),
         `${filename} inline script ${index + 1} must be syntactically valid`,
