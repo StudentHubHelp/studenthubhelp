@@ -57,6 +57,10 @@ test("category-specific listing data is validated and persisted", () => {
   assert.match(migration, /available_seats/);
   assert.match(migration, /total_beds/);
   assert.match(migration, /attach_admin_listing_request_assets/);
+  assert.match(migration, /pg_advisory_xact_lock\(18473921\)/);
+  assert.match(migration, /gen_random_uuid\(\)::text/);
+  assert.match(migration, /nextval\(pg_get_serial_sequence\('public\.bookstores', 'id'\)::regclass\)/);
+  assert.match(migration, /manual_listing_request_id/);
 });
 
 test("availability updates validate integer capacity and keep unsupported stock tracking disabled", () => {
