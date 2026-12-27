@@ -7,6 +7,7 @@ const REDIS_URL = (Deno.env.get("UPSTASH_REDIS_REST_URL") ?? "").replace(/\/+$/,
 const REDIS_TOKEN = Deno.env.get("UPSTASH_REDIS_REST_TOKEN") ?? "";
 const TTL_SECONDS = 120;
 const PAGE_SIZE = 500;
+const CACHE_KEY_PREFIX = "studenthubhelp:public-listings:v2";
 const CATEGORIES: Record<string, string> = {
   hostel: "hostels",
   tiffin: "tiffins",
@@ -24,6 +25,7 @@ const corsHeaders = {
 
 const redisCircuitBreaker = new CircuitBreaker({ failureThreshold: 3, resetTimeoutMs: 15000 });
 const supabaseCircuitBreaker = new CircuitBreaker({ failureThreshold: 3, resetTimeoutMs: 10000 });
+const cacheVersionCircuitBreaker = new CircuitBreaker({ failureThreshold: 3, resetTimeoutMs: 10000 });
 
 async function redisCommand(command: string[]) {
   if (!redisCircuitBreaker.canRequest()) {
@@ -86,10 +88,52 @@ async function fetchPublicRows(table: string) {
   return rows;
 }
 
-async function getCategoryRows(category: string) {
+async function fetchCacheVersions(): Promise<Record<string, number>> {
+  if (!cacheVersionCircuitBreaker.canRequest()) {
+    throw new Error("Cache version circuit breaker is open");
+  }
+  try {
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_public_listing_cache_versions`, {
+      method: "POST",
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${SUPABASE_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: "{}",
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!response.ok) throw new Error(`Cache version RPC HTTP ${response.status}`);
+    const payload: unknown = await response.json();
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      throw new Error("Unexpected cache version response");
+    }
+    const versions: Record<string, number> = {};
+    for (const category of Object.keys(CATEGORIES)) {
+      const version = Number((payload as Record<string, unknown>)[category]);
+      if (!Number.isSafeInteger(version) || version < 1) {
+        throw new Error(`Missing cache version for ${category}`);
+      }
+      versions[category] = version;
+    }
+    cacheVersionCircuitBreaker.recordSuccess();
+    return versions;
+  } catch (error) {
+    cacheVersionCircuitBreaker.recordFailure();
+    throw error;
+  }
+}
+
+async function getCategoryRows(category: string, version: number | null) {
   const table = CATEGORIES[category];
   if (!table) throw new Error("Unsupported category");
-  const key = `studenthubhelp:public-listings:v1:${category}`;
+
+  // If the version RPC is unavailable, bypass Redis rather than risk stale public listings.
+  if (version === null) {
+    return { rows: await fetchPublicRows(table), cache: "BYPASS" };
+  }
+
+  const key = `${CACHE_KEY_PREFIX}:${category}:v${version}`;
   try {
     const cached = await redisCommand(["GET", key]);
     if (typeof cached === "string") {
@@ -146,7 +190,16 @@ Deno.serve(async (req: Request) => {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-    const entries = await Promise.all(keys.map(async (key) => [key, await getCategoryRows(key)] as const));
+    let cacheVersions: Record<string, number> | null = null;
+    try {
+      cacheVersions = await fetchCacheVersions();
+    } catch (error) {
+      console.error("Cache version lookup failed; bypassing Redis for fresh data:", String(error));
+    }
+    const entries = await Promise.all(keys.map(async (key) => [
+      key,
+      await getCategoryRows(key, cacheVersions?.[key] ?? null),
+    ] as const));
     const listings: Record<string, unknown[]> = {};
     const cache: Record<string, string> = {};
     const pagination: Record<string, { page: number; pageSize: number; total: number; totalPages: number; hasMore: boolean }> = {};
@@ -174,7 +227,7 @@ Deno.serve(async (req: Request) => {
       headers: {
         ...corsHeaders,
         "Content-Type": "application/json; charset=utf-8",
-        "Cache-Control": "public, max-age=30, stale-while-revalidate=60",
+        "Cache-Control": "public, max-age=0, s-maxage=0, must-revalidate",
       },
     });
   } catch (error) {
