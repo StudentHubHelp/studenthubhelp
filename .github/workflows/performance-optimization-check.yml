@@ -100,13 +100,13 @@ jobs:
                 if (route === '/global-search.html' && viewport.width === 375) {
                   await page.locator('#globalSearchInput').fill('Sikar');
                   await page.locator('#globalSearchForm').evaluate(form => form.requestSubmit());
-                  await page.waitForFunction(() => document.querySelectorAll('#resultsGrid .result-card').length > 0 || (document.querySelector('#emptyState') && getComputedStyle(document.querySelector('#emptyState')).display !== 'none'), { timeout:20000 }).catch(() => failures.push('Global Search: no result or empty state after submitting a query'));
+                  await page.waitForFunction(() => document.querySelectorAll('#resultsGrid .result-card').length > 0 || (document.querySelector('#emptyState') && getComputedStyle(document.querySelector('#emptyState')).display !== 'none'), undefined, { timeout:20000 }).catch(() => failures.push('Global Search: no result or empty state after submitting a query'));
                 }
                 if (route === '/explore-listings.html' && viewport.width === 375) {
-                  await page.waitForFunction(() => document.querySelectorAll('#listingGrid .property-card').length > 0 || document.querySelector('#listingGrid .empty-state, #listingGrid .error-state'), { timeout:20000 }).catch(() => failures.push('Explore Listings: no cards or explicit empty/error state'));
+                  await page.waitForFunction(() => document.querySelectorAll('#listingGrid .property-card').length > 0 || document.querySelector('#listingGrid .empty-state, #listingGrid .error-state'), undefined, { timeout:20000 }).catch(() => failures.push('Explore Listings: no cards or explicit empty/error state'));
                 }
                 if (route.startsWith('/properties/') && viewport.width === 375) {
-                  await page.waitForFunction(() => document.querySelector('#app')?.getAttribute('aria-busy') === 'false', { timeout:20000 }).catch(() => failures.push('Property Details: loading state did not resolve'));
+                  await page.waitForFunction(() => document.querySelector('#app')?.getAttribute('aria-busy') === 'false', undefined, { timeout:20000 }).catch(() => failures.push('Property Details: loading state did not resolve'));
                 }
                 await page.close();
               }
