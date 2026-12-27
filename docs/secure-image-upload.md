@@ -24,7 +24,7 @@ The function requires a valid Supabase user JWT, checks the user's active profil
 
 ## Storage access
 
-The existing `property-images` bucket remains public because listing images are public assets. Existing objects and URLs are not rewritten. Authenticated direct INSERT policies are removed so clients cannot bypass byte-level validation; the Edge Function performs uploads with the service role only after its own authorization checks. Existing read, update, and delete policies are not changed by this migration.
+The existing `property-images` bucket remains public because listing images are public assets. Existing objects and URLs are not rewritten. Authenticated direct INSERT and UPDATE permissions are removed so clients cannot bypass byte-level validation; the Edge Function performs uploads with the service role only after its own authorization checks. Public SELECT remains enabled. Owner/admin DELETE policies remain available for existing gallery-removal flows.
 
 ## Applied migration tracking
 
@@ -38,4 +38,4 @@ The production Storage policy/bucket migration is recorded in Supabase as versio
 4. Test owner, admin, unauthorized, oversized, MIME-spoofed, malformed, and valid-image uploads.
 5. Verify existing public image URLs and gallery records remain accessible.
 
-The migration changes bucket upload configuration and two Storage INSERT policies only. It does not alter property tables, gallery schema, admin roles, or existing stored objects.
+The upload migration changes bucket upload configuration and two Storage INSERT policies. A follow-up migration removes two direct Storage UPDATE policies. Neither migration alters property tables, gallery schema, admin roles, or existing stored objects.

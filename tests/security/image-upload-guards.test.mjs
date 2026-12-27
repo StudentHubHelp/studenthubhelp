@@ -94,3 +94,10 @@ test("migration disables direct authenticated inserts and limits bucket uploads 
   assert.match(migration, /file_size_limit = 10485760/);
   assert.match(migration, /allowed_mime_types = array\['image\/webp'\]/);
 });
+
+
+test("follow-up migration removes owner and admin direct Storage UPDATE bypasses", async () => {
+  const migration = await readRepoFile("../../supabase/migrations/20261227072721_revoke_direct_property_image_updates.sql");
+  assert.match(migration, /drop policy if exists owner_update_property_images_active_owner/i);
+  assert.match(migration, /drop policy if exists master_admin_storage_update/i);
+});
