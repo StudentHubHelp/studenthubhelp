@@ -8,9 +8,10 @@ on:
       - "student-dashboard-ui.css"
       - "owner-dashboard-ui.css"
       - "student-dashboard.html"
-      - "js/booking-control.js"
-      - "js/booking-control.js"
       - "owner-dashboard.html"
+      - "assets/css/site-theme.css"
+      - "css/booking-pause.css"
+      - "js/booking-control.js"
       - "tests/dashboard-pro-smoke.test.mjs"
       - "tests/dashboard-pro-full-layout.test.mjs"
       - "tests/dashboard-security-regression.test.mjs"
@@ -22,10 +23,16 @@ on:
       - "dashboard-pro.css"
       - "dashboard-design-system.css"
       - "student-dashboard-ui.css"
+      - "owner-dashboard-ui.css"
       - "student-dashboard.html"
       - "owner-dashboard.html"
+      - "assets/css/site-theme.css"
+      - "css/booking-pause.css"
+      - "js/booking-control.js"
       - "tests/dashboard-pro-smoke.test.mjs"
       - "tests/dashboard-pro-full-layout.test.mjs"
+      - "tests/dashboard-security-regression.test.mjs"
+      - "supabase/functions/secure-property-image-upload/**"
       - ".github/workflows/dashboard-pro-smoke.yml"
 
 permissions:
@@ -41,9 +48,9 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - name: Run dashboard smoke tests
+      - name: Run dashboard, integration and security regression tests
         run: node --test tests/dashboard-pro-smoke.test.mjs tests/dashboard-pro-full-layout.test.mjs tests/dashboard-security-regression.test.mjs
-      - name: Verify Dashboard Pro assets on GitHub Pages production
+      - name: Verify complete dashboard deployment on GitHub Pages production
         if: github.event_name == 'push'
         shell: bash
         run: |
@@ -51,32 +58,78 @@ jobs:
           tmpdir=$(mktemp -d)
           trap 'rm -rf "$tmpdir"' EXIT
           user_agent='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+
           for attempt in $(seq 1 20); do
             student_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/student.html" -w '%{http_code}' https://studenthubhelp.in/student-dashboard.html || true)
             owner_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/owner.html" -w '%{http_code}' https://studenthubhelp.in/owner-dashboard.html || true)
-            css_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/dashboard-pro.css" -w '%{http_code}' https://studenthubhelp.in/dashboard-pro.css || true)
+            design_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/dashboard-design-system.css" -w '%{http_code}' https://studenthubhelp.in/dashboard-design-system.css || true)
+            shared_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/dashboard-pro.css" -w '%{http_code}' https://studenthubhelp.in/dashboard-pro.css || true)
+            site_theme_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/site-theme.css" -w '%{http_code}' https://studenthubhelp.in/assets/css/site-theme.css || true)
             student_ui_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/student-dashboard-ui.css" -w '%{http_code}' https://studenthubhelp.in/student-dashboard-ui.css || true)
             owner_ui_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/owner-dashboard-ui.css" -w '%{http_code}' https://studenthubhelp.in/owner-dashboard-ui.css || true)
-            student_ok=false
-            owner_ok=false
-            css_ok=false
+            pause_css_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/booking-pause.css" -w '%{http_code}' https://studenthubhelp.in/css/booking-pause.css || true)
+            booking_js_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/booking-control.js" -w '%{http_code}' https://studenthubhelp.in/js/booking-control.js || true)
+
+            student_links=false
+            owner_links=false
+            design_ok=false
+            shared_ok=false
+            site_theme_ok=false
             student_ui_ok=false
-            student_ui_link=false
             owner_ui_ok=false
-            owner_ui_link=false
-            grep -q 'href="dashboard-pro.css"' "$tmpdir/student.html" 2>/dev/null && student_ok=true
-            grep -q 'href="dashboard-pro.css"' "$tmpdir/owner.html" 2>/dev/null && owner_ok=true
-            grep -q 'href="student-dashboard-ui.css"' "$tmpdir/student.html" 2>/dev/null && student_ui_link=true
-            grep -q 'href="owner-dashboard-ui.css"' "$tmpdir/owner.html" 2>/dev/null && owner_ui_link=true
-            grep -q -- '--od4-forest:#0F3C2D' "$tmpdir/owner-dashboard-ui.css" 2>/dev/null && owner_ui_ok=true
-            grep -q -- '--dp-forest:#0F3C2D' "$tmpdir/dashboard-pro.css" 2>/dev/null && css_ok=true
+            pause_css_ok=false
+            booking_js_ok=false
+            isolated_pages=false
+            mobile_nav_ok=false
+            no_browser_secrets=false
+
+            for asset in dashboard-design-system.css dashboard-pro.css assets/css/site-theme.css student-dashboard-ui.css /css/booking-pause.css /js/booking-control.js; do
+              grep -Fq "$asset" "$tmpdir/student.html" 2>/dev/null || true
+            done
+            if grep -q 'href="dashboard-design-system.css"' "$tmpdir/student.html" &&
+               grep -q 'href="dashboard-pro.css"' "$tmpdir/student.html" &&
+               grep -q 'href="assets/css/site-theme.css"' "$tmpdir/student.html" &&
+               grep -q 'href="student-dashboard-ui.css"' "$tmpdir/student.html" &&
+               grep -q 'href="/css/booking-pause.css"' "$tmpdir/student.html" &&
+               grep -q 'src="/js/booking-control.js"' "$tmpdir/student.html"; then student_links=true; fi
+            if grep -q 'href="dashboard-design-system.css"' "$tmpdir/owner.html" &&
+               grep -q 'href="dashboard-pro.css"' "$tmpdir/owner.html" &&
+               grep -q 'href="assets/css/site-theme.css"' "$tmpdir/owner.html" &&
+               grep -q 'href="owner-dashboard-ui.css"' "$tmpdir/owner.html" &&
+               grep -q 'href="/css/booking-pause.css"' "$tmpdir/owner.html" &&
+               grep -q 'src="/js/booking-control.js"' "$tmpdir/owner.html"; then owner_links=true; fi
+
+            grep -q -- '--shh-ui-forest-900: #0F3C2D' "$tmpdir/dashboard-design-system.css" 2>/dev/null && design_ok=true
+            grep -q -- '--dp-forest:#0F3C2D' "$tmpdir/dashboard-pro.css" 2>/dev/null && shared_ok=true
+            grep -q -- '--shh-brand-primary: #0f3c2d' "$tmpdir/site-theme.css" 2>/dev/null && site_theme_ok=true
             grep -q -- '--sd3-forest: #0F3C2D' "$tmpdir/student-dashboard-ui.css" 2>/dev/null && student_ui_ok=true
-            echo "Attempt $attempt/20: student=$student_status ($student_ok), owner=$owner_status ($owner_ok), shared-css=$css_status ($css_ok), student-ui=$student_ui_status ($student_ui_ok), student-ui-link=$student_ui_link, owner-ui=$owner_ui_status ($owner_ui_ok), owner-ui-link=$owner_ui_link"
-            if [[ "$student_status" == "200" && "$owner_status" == "200" && "$css_status" == "200" && "$student_ui_status" == "200" && "$student_ok" == "true" && "$owner_ok" == "true" && "$css_ok" == "true" && "$student_ui_link" == "true" && "$student_ui_ok" == "true" && "$owner_ui_status" == "200" && "$owner_ui_link" == "true" && "$owner_ui_ok" == "true" ]]; then
-              echo "GitHub Pages production verified: both dashboards and their dedicated UI stylesheets are live."
+            grep -q -- '--od4-forest:#0F3C2D' "$tmpdir/owner-dashboard-ui.css" 2>/dev/null && owner_ui_ok=true
+            grep -q '.booking-paused-notice' "$tmpdir/booking-pause.css" 2>/dev/null && pause_css_ok=true
+            grep -q 'SHBookingControl' "$tmpdir/booking-control.js" 2>/dev/null && booking_js_ok=true
+            if ! grep -q 'href="mobile.css"' "$tmpdir/student.html" &&
+               ! grep -q 'href="mobile.css"' "$tmpdir/owner.html"; then isolated_pages=true; fi
+            if grep -q 'id="sidebarOverlay"' "$tmpdir/student.html" &&
+               grep -q 'id="ownerSidebarOverlay"' "$tmpdir/owner.html"; then mobile_nav_ok=true; fi
+            if ! grep -Eqi 'SUPABASE_SERVICE_ROLE_KEY|SUPABASE_SECRET_KEYS|service_role' "$tmpdir/student.html" "$tmpdir/owner.html"; then no_browser_secrets=true; fi
+
+            echo "Attempt $attempt/20: student=$student_status owner=$owner_status links(student=$student_links owner=$owner_links) design=$design_status/$design_ok shared=$shared_status/$shared_ok theme=$site_theme_status/$site_theme_ok student-ui=$student_ui_status/$student_ui_ok owner-ui=$owner_ui_status/$owner_ui_ok pause-css=$pause_css_status/$pause_css_ok booking-js=$booking_js_status/$booking_js_ok isolated=$isolated_pages mobile-nav=$mobile_nav_ok no-secrets=$no_browser_secrets"
+
+            if [[ "$student_status" == "200" && "$owner_status" == "200" &&
+                  "$design_status" == "200" && "$shared_status" == "200" &&
+                  "$site_theme_status" == "200" && "$student_ui_status" == "200" &&
+                  "$owner_ui_status" == "200" && "$pause_css_status" == "200" &&
+                  "$booking_js_status" == "200" && "$student_links" == "true" &&
+                  "$owner_links" == "true" && "$design_ok" == "true" &&
+                  "$shared_ok" == "true" && "$site_theme_ok" == "true" &&
+                  "$student_ui_ok" == "true" && "$owner_ui_ok" == "true" &&
+                  "$pause_css_ok" == "true" && "$booking_js_ok" == "true" &&
+                  "$isolated_pages" == "true" && "$mobile_nav_ok" == "true" &&
+                  "$no_browser_secrets" == "true" ]]; then
+              echo "GitHub Pages production verified: both dashboard pages, all shared/page-specific assets, booking pause controls, mobile navigation and browser secret checks passed."
               exit 0
             fi
             sleep 10
           done
-          echo "Dashboard Pro assets did not become verifiable on GitHub Pages production within 200 seconds."
+
+          echo "Dashboard deployment did not pass the complete production verification within 200 seconds."
           exit 1
