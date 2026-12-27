@@ -47,10 +47,10 @@ test("shared design is dashboard-scoped and responsive/accessibility aware", () 
 });
 
 test("student and owner dashboard titles remain descriptive and private", () => {
-  assert.match(student, /<title>Student Dashboard \\| StudentHubHelp<\\/title>/);
-  assert.match(owner, /<title>Owner Dashboard \\| StudentHubHelp<\\/title>/);
-  assert.match(student, /<meta name=["']robots["'] content=["']noindex,nofollow,noarchive["']/);
-  assert.match(owner, /<meta name=["']robots["'] content=["']noindex,nofollow,noarchive["']/);
-  assert.doesNotMatch(student.match(/<title>[\\s\\S]*?<\\/title>/)?.[0] || "", /best/i);
-  assert.doesNotMatch(owner.match(/<title>[\\s\\S]*?<\\/title>/)?.[0] || "", /best/i);
+  assert.ok(student.includes("<title>Student Dashboard | StudentHubHelp</title>"));
+  assert.ok(owner.includes("<title>Owner Dashboard | StudentHubHelp</title>"));
+  assert.ok(student.includes('<meta name="robots" content="noindex,nofollow,noarchive">'));
+  assert.ok(owner.includes('<meta name="robots" content="noindex,nofollow,noarchive">'));
+  assert.doesNotMatch(student.split("<title>")[1]?.split("</title>")[0] || "", /best/i);
+  assert.doesNotMatch(owner.split("<title>")[1]?.split("</title>")[0] || "", /best/i);
 });
