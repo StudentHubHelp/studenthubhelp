@@ -5232,7 +5232,8 @@ function renderReviews(){
     const propertyName=property?.name||"Property";
     const status=String(r.status||"pending").toLowerCase();
     const publishedText=clean(r.published_review_text)||(status==="published"?clean(r.review_text):"");
-    const pendingText=clean(r.pending_review_text);
+    const pendingText=clean(r.pending_review_text)||((status!=="published")?clean(r.review_text):"");
+    const pendingLabel=status==="rejected"?"Submitted review · Not approved":"${esc(pendingLabel)}";
     const rating=Number(r.rating)||0;
     const stars="★".repeat(Math.max(0,Math.min(5,Math.round(rating))))+"☆".repeat(Math.max(0,5-Math.round(rating)));
     const response=ownerReviewResponses.find(x=>String(x.review_id)===String(r.id));
