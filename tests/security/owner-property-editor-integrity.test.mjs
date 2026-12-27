@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const owner = await readFile(new URL("../../owner-dashboard.html", import.meta.url), "utf8");
 const migration = await readFile(
-  new URL("../../supabase/migrations/20261227150000_owner_property_editor_integrity.sql", import.meta.url),
+  new URL("../../supabase/migrations/20261227142857_owner_property_editor_integrity.sql", import.meta.url),
   "utf8",
 );
 
