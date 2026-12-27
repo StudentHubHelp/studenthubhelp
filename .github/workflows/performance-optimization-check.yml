@@ -12,6 +12,9 @@ on:
       - "admin/package.json"
       - "assets/css/site-header.css"
       - "supabase/functions/public-listings-cache/**"
+      - "supabase/functions/job-worker/**"
+      - "supabase/functions/brevo-unsubscribe-webhook/**"
+      - "supabase/migrations/**"
       - "tests/scalability/**"
       - "docs/scaling-reliability-plan.md"
       - ".github/workflows/performance-optimization-check.yml"
@@ -140,6 +143,8 @@ jobs:
       - name: Check Edge Function TypeScript source for syntax
         run: |
           npx --yes esbuild supabase/functions/public-listings-cache/index.ts --bundle --platform=browser --external:jsr:* --outfile=/tmp/public-listings-cache.js
+          npx --yes esbuild supabase/functions/job-worker/index.ts --bundle --platform=browser --external:jsr:* --external:npm:* --outfile=/tmp/job-worker.js
+          npx --yes esbuild supabase/functions/brevo-unsubscribe-webhook/index.ts --bundle --platform=browser --external:jsr:* --external:npm:* --outfile=/tmp/brevo-unsubscribe-webhook.js
       - name: Verify production Content-Encoding negotiation
         shell: bash
         run: |
