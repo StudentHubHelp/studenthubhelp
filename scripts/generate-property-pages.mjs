@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { buildPropertySeoTitle } from './property-seo-title.mjs';
 
 const ROOT = process.cwd();
 const BASE_URL = (process.env.BASE_URL || 'https://studenthubhelp.in').replace(/\/+$/, '');
@@ -204,9 +205,8 @@ function buildHtml({ type, slug, name, city, area, address, description, details
   })[type] || '/property-index.html';
   const propertyName = String(name || 'Property Details').replace(/\s+/g, ' ').trim();
   const titleCity = String(city || '').replace(/\s+/g, ' ').trim();
-  const titleCategory = categoryLabel.replace(/\s+/g, ' ').trim();
-  const title = [propertyName, titleCategory + (titleCity ? ' in ' + titleCity : ''), 'StudentHubHelp']
-    .filter(Boolean).join(' | ');
+  const titleCategory = ({ hostel: 'Hostel', tiffin: 'Tiffin', library: 'Library', cafe: 'Cafe', bookstore: 'Bookstore' })[type] || 'Student service';
+  const title = buildPropertySeoTitle(propertyName, titleCategory, titleCity);
 
   const locationText = [address, area, city].filter(Boolean).map(value => String(value).trim()).filter(Boolean).join(' · ');
   const sourceDescription = String(description || '').replace(/\s+/g, ' ').trim();
