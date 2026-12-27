@@ -392,6 +392,7 @@ DECLARE
   v_patch jsonb;
   v_request_id text;
   v_facilities jsonb;
+  v_next_public_id bigint;
 BEGIN
   IF current_setting('studenthubhelp.internal_auto_publish', true) = 'on' OR NOT public.is_admin() THEN
     RETURN NEW;
@@ -402,8 +403,14 @@ BEGIN
    WHERE id::text IN (NULLIF(v_json->>'id', ''), NULLIF(v_json->>'property_id', ''))
      AND lower(COALESCE(status, 'pending')) = 'pending'
    ORDER BY id DESC LIMIT 1;
-  IF NOT FOUND THEN RETURN NEW; END IF;
+  IF NOT FOUND THEN
+    IF TG_OP = 'INSERT' THEN
+      PERFORM set_config('studenthubhelp.manual_listing_request_id', '', true);
+    END IF;
+    RETURN NEW;
+  END IF;
 
+  PERFORM set_config('studenthubhelp.manual_listing_request_id', v_request.id::text, true);
   v_facilities := COALESCE(v_request.category_details->'Facilities', '[]'::jsonb);
   v_patch := jsonb_strip_nulls(jsonb_build_object(
     'name', COALESCE(NULLIF(v_json->>'name', ''), NULLIF(v_request.name, '')),
@@ -460,6 +467,27 @@ BEGIN
     ));
   END IF;
 
+  IF TG_OP = 'INSERT' THEN
+    PERFORM pg_advisory_xact_lock(18473921);
+    SELECT GREATEST(
+      COALESCE((SELECT max(property_id) FROM public.hostels), 0),
+      COALESCE((SELECT max(property_id) FROM public.tiffins), 0),
+      COALESCE((SELECT max(property_id) FROM public.libraries), 0),
+      COALESCE((SELECT max(property_id) FROM public.cafes), 0),
+      COALESCE((SELECT max(property_id) FROM public.bookstores), 0),
+      COALESCE((SELECT max(public_id) FROM public.public_id_registry), 0),
+      1000000000
+    ) + 1 INTO v_next_public_id;
+    v_patch := v_patch || jsonb_build_object('property_id', v_next_public_id);
+    IF TG_TABLE_NAME = 'bookstores' THEN
+      v_patch := v_patch || jsonb_build_object(
+        'id', nextval(pg_get_serial_sequence('public.bookstores', 'id')::regclass)
+      );
+    ELSE
+      v_patch := v_patch || jsonb_build_object('id', gen_random_uuid()::text);
+    END IF;
+  END IF;
+
   NEW := jsonb_populate_record(NEW, v_patch);
   RETURN NEW;
 END;
@@ -487,12 +515,16 @@ BEGIN
     RETURN NEW;
   END IF;
   v_json := to_jsonb(NEW);
-  v_request_id := COALESCE(NULLIF(v_json->>'id', ''), NULLIF(v_json->>'property_id', ''));
+  v_request_id := NULLIF(current_setting('studenthubhelp.manual_listing_request_id', true), '');
+  IF v_request_id IS NULL THEN RETURN NEW; END IF;
   SELECT * INTO v_request FROM public.listing_requests
-   WHERE id::text IN (NULLIF(v_json->>'id', ''), NULLIF(v_json->>'property_id', ''))
+   WHERE id::text = v_request_id
      AND lower(COALESCE(status, 'pending')) = 'pending'
    ORDER BY id DESC LIMIT 1;
-  IF NOT FOUND THEN RETURN NEW; END IF;
+  IF NOT FOUND THEN
+    PERFORM set_config('studenthubhelp.manual_listing_request_id', '', true);
+    RETURN NEW;
+  END IF;
 
   v_internal_property_id := NULLIF(v_json->>'id', '');
   v_public_property_id := NULLIF(v_json->>'property_id', '');
@@ -534,6 +566,7 @@ BEGIN
     END IF;
   END LOOP;
 
+  PERFORM set_config('studenthubhelp.manual_listing_request_id', '', true);
   RETURN NEW;
 END;
 $function$;
