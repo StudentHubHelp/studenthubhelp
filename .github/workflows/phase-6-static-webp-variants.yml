@@ -23,3 +23,14 @@ jobs:
           path: assets/optimized/**/*
           if-no-files-found: error
           retention-days: 7
+      - name: Commit only the verified delivery variants to this phase branch
+        run: |
+          git config user.name 'StudentHubHelp Performance Bot'
+          git config user.email 'actions@github.com'
+          git add assets/optimized/avif45/*.avif assets/optimized/q50/*.webp
+          if git diff --cached --quiet; then
+            echo 'Verified image variants are already committed.'
+            exit 0
+          fi
+          git commit -m 'perf: add optimized static banner variants [phase-6-generated]'
+          git push origin HEAD:${GITHUB_REF_NAME}
