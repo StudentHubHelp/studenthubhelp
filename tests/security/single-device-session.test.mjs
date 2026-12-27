@@ -43,7 +43,7 @@ test("service-role Owner image upload rejects revoked Auth sessions", () => {
 test("database guard uses auth.sessions and restrictive policies on every public RLS table", () => {
   assert.match(migration, /auth\.sessions/);
   assert.match(migration, /auth\.jwt\(\)\s*->>\s*'session_id'/);
-  assert.match(migration, /AS RESTRICTIVE FOR ALL TO authenticated/);
+  assert.match(migration, /as restrictive for all to authenticated/i);
   assert.match(migration, /sh_single_session_guard/);
   assert.match(migration, /claim-ownership-proofs/);
   assert.match(migration, /private\.is_current_student_owner_session\(\)/);
