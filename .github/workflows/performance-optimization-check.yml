@@ -196,9 +196,9 @@ jobs:
           }
           const headers = ['page','device','performance','accessibility','seo','fcp','lcp','tbt','cls'];
           const table = ['| '+headers.join(' | ')+' |','| '+headers.map(()=>'---').join(' | ')+' |',...rows.map(r=>'| '+headers.map(h=>r[h]).join(' | ')+' |')].join('\n');
-          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '# Lighthouse production baseline\n\nThese reports measure the currently deployed GitHub production site, not the unmerged PR branch. Times are milliseconds; CLS is unitless.\n\n'+table+'\n');
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '# Lighthouse PR branch results\n\nThese reports measure the unmerged PR branch served locally in the GitHub Actions runner. Times are milliseconds; CLS is unitless.\n\n'+table+'\n');
           NODE
-      - name: Upload Lighthouse baseline reports
+      - name: Upload PR branch Lighthouse reports
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: performance-lighthouse-pr
