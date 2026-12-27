@@ -49,5 +49,6 @@ test("student notifications update live, show unread state, and support mark-all
   assert.match(student, /table:"student_notifications"/);
   assert.match(student, /preferences_migrated/);
   assert.match(student, /function scheduleNotificationRefresh/);
+  assert.match(student, /select\("id",\{count:"exact",head:true\}\)/);
   assert.ok(student.includes('"Notifications, "+unread+" unread"'));
 });
