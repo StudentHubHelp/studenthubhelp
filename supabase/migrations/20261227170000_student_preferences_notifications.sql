@@ -17,7 +17,8 @@ create table public.student_preferences (
 
 alter table public.student_preferences enable row level security;
 revoke all privileges on table public.student_preferences from anon, authenticated;
-grant select, insert, update on table public.student_preferences to authenticated;
+grant select, insert on table public.student_preferences to authenticated;
+grant update (user_id, preferred_type, preferred_area, preferred_budget, updated_at) on table public.student_preferences to authenticated;
 
 create policy student_preferences_select_own
   on public.student_preferences for select to authenticated
