@@ -1,0 +1,29 @@
+name: Phase 6 static WebP image variants
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/optimize-static-images.mjs"
+      - ".github/workflows/phase-6-static-webp-variants.yml"
+jobs:
+  optimize:
+    if: github.head_ref == "perf/phase-6-static-webp-delivery"
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Generate optimized WebP variants without changing originals
+        run: |
+          npm install --no-save --no-package-lock sharp@0.34.5
+          node scripts/optimize-static-images.mjs
+      - name: Upload optimized image variants
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase-6-static-webp
+          path: assets/optimized/*.webp
+          if-no-files-found: error
+          retention-days: 7
