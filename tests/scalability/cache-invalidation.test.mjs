@@ -22,4 +22,6 @@ test("database invalidation covers inserts, updates and deletes for all public c
   assert.match(sql, /grant execute on function public\.get_public_listing_cache_versions\(\) to anon, authenticated/i);
   assert.match(sql, /alter table private\.public_listing_cache_versions enable row level security/i);
   assert.match(sql, /revoke all on table private\.public_listing_cache_versions from public, anon, authenticated/i);
+  assert.equal((sql.match(/for each statement execute function private\.bump_public_listing_cache_version\(\)/gi) || []).length, 5);
+  assert.doesNotMatch(sql, /for each row execute function private\.bump_public_listing_cache_version/gi);
 });
