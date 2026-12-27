@@ -19,6 +19,7 @@ on:
       - "supabase/migrations/**"
       - "tests/scalability/**"
       - "tests/security/**"
+      - "scripts/smoke-test-edge-functions.mjs"
       - "docs/scaling-reliability-plan.md"
       - ".github/workflows/performance-optimization-check.yml"
   workflow_dispatch:
@@ -44,6 +45,8 @@ jobs:
         run: |
           node --test tests/scalability/*.test.mjs tests/security/*.test.mjs
           node --check tests/scalability/load-test.mjs
+      - name: Smoke test deployed Supabase Edge Functions
+        run: node scripts/smoke-test-edge-functions.mjs
       - name: Extract and syntax-check inline application scripts
         shell: bash
         run: |
