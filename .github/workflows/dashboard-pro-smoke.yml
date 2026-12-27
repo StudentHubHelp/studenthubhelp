@@ -20,6 +20,7 @@ on:
       - "student-dashboard.html"
       - "owner-dashboard.html"
       - "tests/dashboard-pro-smoke.test.mjs"
+      - "tests/dashboard-pro-full-layout.test.mjs"
       - ".github/workflows/dashboard-pro-smoke.yml"
 
 permissions:
@@ -49,15 +50,19 @@ jobs:
             student_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/student.html" -w '%{http_code}' https://studenthubhelp.in/student-dashboard.html || true)
             owner_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/owner.html" -w '%{http_code}' https://studenthubhelp.in/owner-dashboard.html || true)
             css_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/dashboard-pro.css" -w '%{http_code}' https://studenthubhelp.in/dashboard-pro.css || true)
+            student_ui_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/student-dashboard-ui.css" -w '%{http_code}' https://studenthubhelp.in/student-dashboard-ui.css || true)
             student_ok=false
             owner_ok=false
             css_ok=false
+            student_ui_ok=false
             grep -q 'href="dashboard-pro.css"' "$tmpdir/student.html" 2>/dev/null && student_ok=true
             grep -q 'href="dashboard-pro.css"' "$tmpdir/owner.html" 2>/dev/null && owner_ok=true
+            grep -q 'href="student-dashboard-ui.css"' "$tmpdir/student.html" 2>/dev/null && student_ok=true
             grep -q -- '--dp-forest:#0F3C2D' "$tmpdir/dashboard-pro.css" 2>/dev/null && css_ok=true
-            echo "Attempt $attempt/20: student=$student_status ($student_ok), owner=$owner_status ($owner_ok), css=$css_status ($css_ok)"
-            if [[ "$student_status" == "200" && "$owner_status" == "200" && "$css_status" == "200" && "$student_ok" == "true" && "$owner_ok" == "true" && "$css_ok" == "true" ]]; then
-              echo "GitHub Pages production verified: both dashboards reference the live Dashboard Pro stylesheet."
+            grep -q -- '--sd3-forest: #0F3C2D' "$tmpdir/student-dashboard-ui.css" 2>/dev/null && student_ui_ok=true
+            echo "Attempt $attempt/20: student=$student_status ($student_ok), owner=$owner_status ($owner_ok), shared-css=$css_status ($css_ok), student-ui=$student_ui_status ($student_ui_ok)"
+            if [[ "$student_status" == "200" && "$owner_status" == "200" && "$css_status" == "200" && "$student_ui_status" == "200" && "$student_ok" == "true" && "$owner_ok" == "true" && "$css_ok" == "true" && "$student_ui_ok" == "true" ]]; then
+              echo "GitHub Pages production verified: both dashboards and the dedicated Student Dashboard stylesheet are live."
               exit 0
             fi
             sleep 10
