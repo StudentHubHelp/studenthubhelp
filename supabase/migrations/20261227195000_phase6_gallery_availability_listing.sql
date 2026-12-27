@@ -160,6 +160,170 @@ CREATE TRIGGER trg_owner_gallery_restore_main
 AFTER DELETE OR UPDATE ON public.owner_property_images FOR EACH ROW
 EXECUTE FUNCTION private.restore_owner_gallery_main_after_change();
 
+-- Safely read legacy JSON image arrays and backfill them into the owner gallery before sync triggers are enabled.
+CREATE OR REPLACE FUNCTION private.parse_listing_image_urls(p_images text)
+RETURNS text[] LANGUAGE plpgsql IMMUTABLE SET search_path = ''
+AS $function$
+DECLARE
+  v_images jsonb;
+BEGIN
+  IF p_images IS NULL OR btrim(p_images) = '' THEN RETURN ARRAY[]::text[]; END IF;
+  BEGIN
+    v_images := p_images::jsonb;
+  EXCEPTION WHEN others THEN
+    RETURN ARRAY[]::text[];
+  END;
+  IF jsonb_typeof(v_images) <> 'array' THEN RETURN ARRAY[]::text[]; END IF;
+  RETURN ARRAY(
+    SELECT NULLIF(btrim(value), '')
+    FROM jsonb_array_elements_text(v_images) AS item(value)
+    WHERE NULLIF(btrim(value), '') IS NOT NULL
+  );
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION private.parse_listing_image_urls(text) FROM PUBLIC, anon, authenticated;
+
+INSERT INTO public.owner_property_images
+  (property_id, property_table, owner_id, image_url, storage_path, image_type, sort_order, is_main)
+SELECT p.id::text, 'hostels', p.owner_id, imgs.url, NULL,
+       CASE WHEN imgs.rn = 1 THEN 'main' ELSE 'other' END,
+       (imgs.rn - 1)::integer, imgs.rn = 1
+FROM public.hostels p
+CROSS JOIN LATERAL (
+  SELECT url, row_number() OVER (ORDER BY first_ord, url) AS rn
+  FROM (
+    SELECT url, min(ord) AS first_ord
+    FROM (
+      SELECT g.image_url AS url, 0::bigint AS ord
+      FROM public.owner_property_images g
+      WHERE g.property_table = 'hostels' AND g.property_id = p.id::text AND g.is_main = true
+      UNION ALL
+      SELECT NULLIF(btrim(p.image), ''), 1::bigint
+      UNION ALL
+      SELECT u.url, u.ord + 1
+      FROM unnest(private.parse_listing_image_urls(p.images)) WITH ORDINALITY AS u(url, ord)
+    ) candidates
+    WHERE url IS NOT NULL AND length(url) < 2048 AND url NOT ILIKE 'data:%'
+    GROUP BY url
+  ) distinct_urls
+) imgs
+WHERE p.owner_id IS NOT NULL
+ORDER BY p.id, imgs.rn
+ON CONFLICT (property_table, property_id, image_url) DO NOTHING;
+
+INSERT INTO public.owner_property_images
+  (property_id, property_table, owner_id, image_url, storage_path, image_type, sort_order, is_main)
+SELECT p.id::text, 'tiffins', p.owner_id, imgs.url, NULL,
+       CASE WHEN imgs.rn = 1 THEN 'main' ELSE 'other' END,
+       (imgs.rn - 1)::integer, imgs.rn = 1
+FROM public.tiffins p
+CROSS JOIN LATERAL (
+  SELECT url, row_number() OVER (ORDER BY first_ord, url) AS rn
+  FROM (
+    SELECT url, min(ord) AS first_ord
+    FROM (
+      SELECT g.image_url AS url, 0::bigint AS ord
+      FROM public.owner_property_images g
+      WHERE g.property_table = 'tiffins' AND g.property_id = p.id::text AND g.is_main = true
+      UNION ALL
+      SELECT NULLIF(btrim(p.image), ''), 1::bigint
+      UNION ALL
+      SELECT u.url, u.ord + 1
+      FROM unnest(private.parse_listing_image_urls(p.images)) WITH ORDINALITY AS u(url, ord)
+    ) candidates
+    WHERE url IS NOT NULL AND length(url) < 2048 AND url NOT ILIKE 'data:%'
+    GROUP BY url
+  ) distinct_urls
+) imgs
+WHERE p.owner_id IS NOT NULL
+ORDER BY p.id, imgs.rn
+ON CONFLICT (property_table, property_id, image_url) DO NOTHING;
+
+INSERT INTO public.owner_property_images
+  (property_id, property_table, owner_id, image_url, storage_path, image_type, sort_order, is_main)
+SELECT p.id::text, 'libraries', p.owner_id, imgs.url, NULL,
+       CASE WHEN imgs.rn = 1 THEN 'main' ELSE 'other' END,
+       (imgs.rn - 1)::integer, imgs.rn = 1
+FROM public.libraries p
+CROSS JOIN LATERAL (
+  SELECT url, row_number() OVER (ORDER BY first_ord, url) AS rn
+  FROM (
+    SELECT url, min(ord) AS first_ord
+    FROM (
+      SELECT g.image_url AS url, 0::bigint AS ord
+      FROM public.owner_property_images g
+      WHERE g.property_table = 'libraries' AND g.property_id = p.id::text AND g.is_main = true
+      UNION ALL
+      SELECT NULLIF(btrim(p.image), ''), 1::bigint
+      UNION ALL
+      SELECT u.url, u.ord + 1
+      FROM unnest(private.parse_listing_image_urls(p.images)) WITH ORDINALITY AS u(url, ord)
+    ) candidates
+    WHERE url IS NOT NULL AND length(url) < 2048 AND url NOT ILIKE 'data:%'
+    GROUP BY url
+  ) distinct_urls
+) imgs
+WHERE p.owner_id IS NOT NULL
+ORDER BY p.id, imgs.rn
+ON CONFLICT (property_table, property_id, image_url) DO NOTHING;
+
+INSERT INTO public.owner_property_images
+  (property_id, property_table, owner_id, image_url, storage_path, image_type, sort_order, is_main)
+SELECT p.id::text, 'cafes', p.owner_id, imgs.url, NULL,
+       CASE WHEN imgs.rn = 1 THEN 'main' ELSE 'other' END,
+       (imgs.rn - 1)::integer, imgs.rn = 1
+FROM public.cafes p
+CROSS JOIN LATERAL (
+  SELECT url, row_number() OVER (ORDER BY first_ord, url) AS rn
+  FROM (
+    SELECT url, min(ord) AS first_ord
+    FROM (
+      SELECT g.image_url AS url, 0::bigint AS ord
+      FROM public.owner_property_images g
+      WHERE g.property_table = 'cafes' AND g.property_id = p.id::text AND g.is_main = true
+      UNION ALL
+      SELECT NULLIF(btrim(p.image), ''), 1::bigint
+      UNION ALL
+      SELECT u.url, u.ord + 1
+      FROM unnest(private.parse_listing_image_urls(p.images)) WITH ORDINALITY AS u(url, ord)
+    ) candidates
+    WHERE url IS NOT NULL AND length(url) < 2048 AND url NOT ILIKE 'data:%'
+    GROUP BY url
+  ) distinct_urls
+) imgs
+WHERE p.owner_id IS NOT NULL
+ORDER BY p.id, imgs.rn
+ON CONFLICT (property_table, property_id, image_url) DO NOTHING;
+
+INSERT INTO public.owner_property_images
+  (property_id, property_table, owner_id, image_url, storage_path, image_type, sort_order, is_main)
+SELECT p.id::text, 'bookstores', p.owner_id, imgs.url, NULL,
+       CASE WHEN imgs.rn = 1 THEN 'main' ELSE 'other' END,
+       (imgs.rn - 1)::integer, imgs.rn = 1
+FROM public.bookstores p
+CROSS JOIN LATERAL (
+  SELECT url, row_number() OVER (ORDER BY first_ord, url) AS rn
+  FROM (
+    SELECT url, min(ord) AS first_ord
+    FROM (
+      SELECT g.image_url AS url, 0::bigint AS ord
+      FROM public.owner_property_images g
+      WHERE g.property_table = 'bookstores' AND g.property_id = p.id::text AND g.is_main = true
+      UNION ALL
+      SELECT NULLIF(btrim(p.image), ''), 1::bigint
+      UNION ALL
+      SELECT u.url, u.ord + 1
+      FROM unnest(private.parse_listing_image_urls(p.images)) WITH ORDINALITY AS u(url, ord)
+    ) candidates
+    WHERE url IS NOT NULL AND length(url) < 2048 AND url NOT ILIKE 'data:%'
+    GROUP BY url
+  ) distinct_urls
+) imgs
+WHERE p.owner_id IS NOT NULL
+ORDER BY p.id, imgs.rn
+ON CONFLICT (property_table, property_id, image_url) DO NOTHING;
+
 DROP TRIGGER IF EXISTS trg_owner_gallery_sync_listing ON public.owner_property_images;
 CREATE TRIGGER trg_owner_gallery_sync_listing
 AFTER INSERT OR UPDATE OF is_main, sort_order, image_url, property_id, property_table, owner_id OR DELETE
