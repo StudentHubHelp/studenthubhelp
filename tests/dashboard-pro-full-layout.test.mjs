@@ -123,7 +123,7 @@ test("owner gallery uploads use the secure Edge Function and rollback orphaned a
 test("booking pause fails closed in the shared client control and remains enforced by backend contract", async () => {
   const bookingControl = await readFile(new URL("../js/booking-control.js", import.meta.url), "utf8");
   assert.match(bookingControl, /if \(!db \|\| typeof db\.from !== 'function'\) return false/);
-  assert.match(bookingControl, /Bookings are temporarily unavailable/); // exercised by the server-side DB trigger test suite
+  assert.match(bookingControl, /from\('booking_availability'\)/);
   assert.match(bookingControl, /catch \(error\)[\s\S]{0,220}return false/);
   assert.match(student, /refreshStudentBookingPause/);
   assert.match(owner, /refreshOwnerBookingPause/);
