@@ -38,11 +38,22 @@ jobs:
           set -euo pipefail
           tmpdir=$(mktemp -d)
           trap 'rm -rf "$tmpdir"' EXIT
-          for page in student-dashboard.html owner-dashboard.html; do
-            curl -fsSL --retry 12 --retry-delay 10 --retry-all-errors "https://studenthubhelp.in/$page" -o "$tmpdir/$page"
-            grep -q 'href="dashboard-pro.css"' "$tmpdir/$page"
-            echo "Verified production HTML reference: $page"
+          for attempt in $(seq 1 20); do
+            student_status=$(curl -sSL --connect-timeout 5 --max-time 20 -o "$tmpdir/student.html" -w '%{http_code}' https://studenthubhelp.in/student-dashboard.html || true)
+            owner_status=$(curl -sSL --connect-timeout 5 --max-time 20 -o "$tmpdir/owner.html" -w '%{http_code}' https://studenthubhelp.in/owner-dashboard.html || true)
+            css_status=$(curl -sSL --connect-timeout 5 --max-time 20 -o "$tmpdir/dashboard-pro.css" -w '%{http_code}' https://studenthubhelp.in/dashboard-pro.css || true)
+            student_ok=false
+            owner_ok=false
+            css_ok=false
+            grep -q 'href="dashboard-pro.css"' "$tmpdir/student.html" 2>/dev/null && student_ok=true
+            grep -q 'href="dashboard-pro.css"' "$tmpdir/owner.html" 2>/dev/null && owner_ok=true
+            grep -q -- '--shh-dp-green:#0F3C2D' "$tmpdir/dashboard-pro.css" 2>/dev/null && css_ok=true
+            echo "Attempt $attempt/20: student=$student_status ($student_ok), owner=$owner_status ($owner_ok), css=$css_status ($css_ok)"
+            if [[ "$student_status" == "200" && "$owner_status" == "200" && "$css_status" == "200" && "$student_ok" == "true" && "$owner_ok" == "true" && "$css_ok" == "true" ]]; then
+              echo "GitHub Pages production verified: both dashboards reference the live Dashboard Pro stylesheet."
+              exit 0
+            fi
+            sleep 10
           done
-          curl -fsSL --retry 12 --retry-delay 10 --retry-all-errors https://studenthubhelp.in/dashboard-pro.css -o "$tmpdir/dashboard-pro.css"
-          grep -q -- '--shh-dp-green:#0F3C2D' "$tmpdir/dashboard-pro.css"
-          echo "Verified production Dashboard Pro stylesheet is live."
+          echo "Dashboard Pro assets did not become verifiable on GitHub Pages production within 200 seconds."
+          exit 1
