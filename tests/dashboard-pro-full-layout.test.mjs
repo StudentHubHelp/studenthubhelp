@@ -14,7 +14,7 @@ test("both dashboard pages opt into the shared design layer", () => {
 });
 
 test("shared design layer contains the full layout and responsive system", () => {
-  for (const token of ["--shh-dp-green", ".sidebar", ".topbar", ".welcome", ".stat", ".card", "max-width:767px", "focus-visible", "prefers-reduced-motion"]) {
+  for (const token of ["--dp-forest", ".sidebar", ".topbar", ".welcome", ".stat", ".card", "max-width:767px", "focus-visible", "prefers-reduced-motion"]) {
     assert.ok(css.includes(token), `Missing design token or layout rule: ${token}`);
   }
   assert.match(css, /body\.student-dashboard/);
