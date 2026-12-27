@@ -14,7 +14,7 @@ test("public listing cache keys include the database-maintained category version
 });
 
 test("database invalidation covers inserts, updates and deletes for all public categories", async () => {
-  const sql = await read("../../supabase/migrations/20261227070000_public_listing_cache_invalidation.sql");
+  const sql = await read("../../supabase/migrations/20261227065259_public_listing_cache_invalidation.sql");
   for (const table of ["hostels", "tiffins", "libraries", "cafes", "bookstores"]) {
     assert.match(sql, new RegExp(`after insert or update or delete on public\\.${table}`, "i"));
   }
