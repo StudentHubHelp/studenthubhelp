@@ -11,6 +11,8 @@ test("property details uses a CSS category placeholder instead of a category-ban
   assert.match(match[0], /PHOTO NOT PROVIDED/);
   assert.match(match[0], /category-banner-mark/);
   assert.doesNotMatch(match[0], /<img|cfg\.banner/);
+  assert.match(source, /category-banner\.compact \.category-banner-copy\{display:flex/);
+  assert.match(source, /category-banner\.compact \.category-banner-copy small\{display:block/);
 });
 
 test("global search requests no category banner when a listing has no real image", async () => {
@@ -24,6 +26,10 @@ test("global search requests no category banner when a listing has no real image
   assert.match(cardFunction[0], /const imageMarkup=image\?/);
   assert.match(cardFunction[0], /this\.remove\(\)/);
   assert.doesNotMatch(cardFunction[0], /hostel-banner\.png|tiffin-banner\.png|library-banner\.png|cafe-banner\.png|bookstore-banner\.png/);
+  assert.match(cardFunction[0], /shh-card-image-placeholder/);
+  assert.match(cardFunction[0], /Photo not provided/);
+  assert.match(cardFunction[0], /this\.nextElementSibling\.hidden=false/);
+  assert.match(source, /var\(--shh-brand-primary-deep\)/);
 });
 
 test("Top 5 cards use lightweight placeholders for listings without photos", async () => {
@@ -32,5 +38,7 @@ test("Top 5 cards use lightweight placeholders for listings without photos", asy
   assert.match(source, /property-image-placeholder/);
   assert.match(source, /imageMarkup \+ '<\/a>'/);
   assert.doesNotMatch(source, /firstImage\(row\) \|\| category\.banner/);
+  assert.match(source, /var\(--green\)/);
+  assert.match(source, /background:rgba\(5,25,18,\.76\)/);
   assert.match(source, /loading="lazy" decoding="async" width="640" height="420"/);
 });
