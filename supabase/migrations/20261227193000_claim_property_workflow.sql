@@ -85,6 +85,7 @@ declare
   v_lookup text;
   v_property record;
   v_claim_id bigint;
+  v_name_matches integer := 0;
   v_proof_type text := lower(btrim(coalesce(p_proof_type, '')));
   v_proof_path text := btrim(coalesce(p_proof_path, ''));
 begin
@@ -158,7 +159,21 @@ begin
   end if;
 
   if not found then
-    raise exception 'No matching property was found for the supplied URL';
+    execute format(
+      'select count(*) from public.%I where lower(btrim(coalesce(name, ''''))) = lower(btrim($1))',
+      v_table
+    ) into v_name_matches using p_property_name;
+
+    if v_name_matches = 1 then
+      execute format(
+        'select id::text as id, name, owner_id from public.%I where lower(btrim(coalesce(name, ''''))) = lower(btrim($1)) limit 1',
+        v_table
+      ) into v_property using p_property_name;
+    elsif v_name_matches > 1 then
+      raise exception 'The property name is not unique in this category; please contact support';
+    else
+      raise exception 'No matching property was found for the supplied URL and property name';
+    end if;
   end if;
 
   if v_property.owner_id is not null then
