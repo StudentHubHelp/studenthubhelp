@@ -135,8 +135,6 @@ select cron.schedule(
   $cleanup$ delete from private.studenthubhelp_job_idempotency where created_at < now() - interval '90 days'; $cleanup$
 );
 
--- The worker authenticates with a 256-bit Vault secret; JWT verification is
--- disabled only for this function because it performs this custom check.
 select cron.schedule(
   'studenthubhelp-job-worker',
   '* * * * *',
