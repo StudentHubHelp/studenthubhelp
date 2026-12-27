@@ -28,6 +28,10 @@ test("Owner replies are separate from Student reviews and restricted to owned pu
   assert.doesNotMatch(owner, /function saveOwnerReview\(/);
   assert.doesNotMatch(owner, /onclick="saveOwnerReview\(\)"/);
   assert.match(student, /from\("owner_review_responses"\)/);
+  assert.match(owner, /font-size:16px;[^`]*Write a helpful/);
+  assert.match(owner, /color:#b45309;font-size:14px;" role="img" aria-label=/);
+  assert.match(owner, /color:var\(--shh-brand-muted\);font-size:9px;">Submitted:/);
+  assert.match(student, /role="img" aria-label="\$\{Math\.round\(rating\)\} out of 5 stars"/);
 });
 
 test("Student support requests and status transitions have private history", () => {
