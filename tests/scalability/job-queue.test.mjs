@@ -14,7 +14,7 @@ test("Brevo webhook enqueues events and retains a synchronous compatibility fall
 });
 
 test("queue migration is durable, service-role-only, scheduled, and has retry/DLQ support", async () => {
-  const sql = await read("supabase/migrations/20261227053500_durable_brevo_unsubscribe_queue.sql");
+  const sql = await read("supabase/migrations/20261227055117_durable_brevo_unsubscribe_queue.sql");
   assert.match(sql, /create extension if not exists pgmq/i);
   assert.match(sql, /pgmq\.create\('studenthubhelp_jobs'\)/i);
   assert.match(sql, /grant execute on function public\.read_studenthubhelp_jobs[\s\S]*to service_role/i);
