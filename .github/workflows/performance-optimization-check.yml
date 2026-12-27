@@ -179,6 +179,7 @@ jobs:
               for (const viewport of viewports) {
                 const context = await browser.newContext({ viewport, javaScriptEnabled:false });
                 const page = await context.newPage();
+                await page.route(/^https:/, route => route.abort());
                 const response = await page.goto('http://127.0.0.1:4173'+route.path, { waitUntil:'domcontentloaded', timeout:30000 });
                 await page.waitForTimeout(400);
                 if (!response || response.status() >= 400) failures.push(route.path+' ['+viewport.width+']: HTTP '+(response?.status() ?? 'no response'));
