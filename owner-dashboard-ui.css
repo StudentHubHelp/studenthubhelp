@@ -677,3 +677,36 @@ body.owner-dashboard:has(#section-overview) textarea:focus-visible {
     transition-duration:.01ms!important;
   }
 }
+
+
+/* Phase 6 mobile navigation, safe-area and touch accessibility. */
+body.owner-sidebar-open { overflow:hidden!important; }
+body.owner-dashboard .owner-sidebar-overlay {
+  position:fixed;
+  inset:0;
+  z-index:1090;
+  background:rgba(5,24,17,.58);
+  -webkit-backdrop-filter:blur(3px);
+  backdrop-filter:blur(3px);
+  opacity:1;
+  transition:opacity .2s ease;
+}
+body.owner-dashboard .owner-sidebar-overlay[hidden] { display:none!important; }
+@media(max-width:1100px) {
+  body.owner-dashboard .sidebar { z-index:1100!important; }
+  body.owner-dashboard .mobile-menu {
+    min-width:44px!important;
+    min-height:44px!important;
+    width:44px!important;
+    height:44px!important;
+    touch-action:manipulation;
+  }
+}
+@media(max-width:700px) {
+  body.owner-dashboard input,
+  body.owner-dashboard select,
+  body.owner-dashboard textarea { font-size:16px!important; }
+}
+@media(prefers-reduced-motion:reduce) {
+  body.owner-dashboard .owner-sidebar-overlay { transition:none!important; }
+}
