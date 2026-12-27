@@ -8,6 +8,7 @@ on:
       - "property-details.html"
       - "owner-dashboard.html"
       - "performance.js"
+      - "chatbot/chatbot.js"
       - "service-worker.js"
       - "add-listing.html"
       - "admin/src/components/PlatformControlViews.tsx"
@@ -225,6 +226,9 @@ jobs:
           explore = Path("explore-listings.html").read_text(encoding="utf-8")
           search = Path("global-search.html").read_text(encoding="utf-8")
           property_page = Path("property-details.html").read_text(encoding="utf-8")
+          chatbot = Path("chatbot/chatbot.js").read_text(encoding="utf-8")
+          assert 'src="/logo-optimized.webp"' in chatbot, "Chatbot launcher and panel must use the optimized WebP logo"
+          assert 'src="/logo.png"' not in chatbot, "Chatbot must not download the oversized original PNG logo"
           assert '<img src="/logo-optimized.webp"' in explore, "Explore header must use optimized WebP logo"
           assert "https://studenthubhelp.in/logo-optimized.webp" in search, "Global Search fallback must use optimized WebP logo"
           assert "fetchpriority=\"'+(compact?'low':'high')+'\"" in property_page, "Property hero banner must prioritize the LCP image"
