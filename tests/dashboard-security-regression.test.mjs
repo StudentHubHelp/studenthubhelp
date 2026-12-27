@@ -77,7 +77,7 @@ test("dashboard clients do not contain service-role secrets and enforce role che
   assert.ok(student.includes('role==="admin"'));
   assert.ok(student.includes('role==="owner"'));
   assert.ok(owner.includes('role !== "owner" || status !== "active"'));
-  assert.ok(owner.includes('await db.auth.signOut()'));
+  assert.ok(owner.includes('await db.auth.signOut({scope:"local"})'));
 });
 
 test("student dashboard escapes rendered data and safely handles corrupt or unavailable local storage", () => {
