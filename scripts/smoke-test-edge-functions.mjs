@@ -13,27 +13,37 @@ const commonHeaders = {
   Origin: "https://studenthubhelp.in",
 };
 
-const cacheUrl = new URL(`${url}/functions/v1/public-listings-cache`);
-cacheUrl.searchParams.set("category", "hostel");
-cacheUrl.searchParams.set("page", "1");
-cacheUrl.searchParams.set("page_size", "25");
+const categories = ["hostel", "tiffin", "library", "cafe", "bookstore"];
 
-const firstResponse = await fetch(cacheUrl, {
-  headers: commonHeaders,
-  signal: AbortSignal.timeout(15000),
-});
-assert.equal(firstResponse.status, 200, `Public listing cache first request returned HTTP ${firstResponse.status}`);
-const first = await firstResponse.json();
-assert.equal(first.schemaVersion, 1);
-assert.ok(Array.isArray(first.listings?.hostel));
+for (const category of categories) {
+  const cacheUrl = new URL(url + "/functions/v1/public-listings-cache");
+  cacheUrl.searchParams.set("category", category);
+  cacheUrl.searchParams.set("page", "1");
+  cacheUrl.searchParams.set("page_size", "25");
 
-const secondResponse = await fetch(cacheUrl, {
-  headers: commonHeaders,
-  signal: AbortSignal.timeout(15000),
-});
-assert.equal(secondResponse.status, 200, `Public listing cache second request returned HTTP ${secondResponse.status}`);
-const second = await secondResponse.json();
-assert.equal(second.cache?.hostel, "HIT", "Second request must be served from Upstash Redis");
+  const firstResponse = await fetch(cacheUrl, {
+    headers: commonHeaders,
+    signal: AbortSignal.timeout(15000),
+  });
+  assert.equal(firstResponse.status, 200, category + " cache first request returned HTTP " + firstResponse.status);
+  const first = await firstResponse.json();
+  assert.equal(first.schemaVersion, 1);
+  assert.ok(Array.isArray(first.listings?.[category]), category + " listings must be an array");
+  assert.equal(first.pagination?.page, 1);
+  assert.equal(first.pagination?.page_size, 25);
+  assert.ok(
+    ["MISS", "HIT"].includes(first.cache?.[category]),
+    category + " first request must use Redis rather than bypassing it",
+  );
+
+  const secondResponse = await fetch(cacheUrl, {
+    headers: commonHeaders,
+    signal: AbortSignal.timeout(15000),
+  });
+  assert.equal(secondResponse.status, 200, category + " cache second request returned HTTP " + secondResponse.status);
+  const second = await secondResponse.json();
+  assert.equal(second.cache?.[category], "HIT", category + " second request must be served from Upstash Redis");
+}
 
 const uploadForm = new FormData();
 uploadForm.set("scope", "listing");
@@ -49,4 +59,4 @@ assert.ok(
   `Anonymous upload must be rejected before processing; got HTTP ${uploadResponse.status}`,
 );
 
-process.stdout.write("Live Edge Function smoke tests passed: public cache MISS/HIT path and anonymous upload rejection.\n");
+process.stdout.write("Live Edge Function smoke tests passed: all five category caches MISS/HIT and anonymous upload rejection.\n");
