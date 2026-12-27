@@ -49,3 +49,22 @@ test("shared design tokens and typography are consistent across dashboards", () 
   assert.ok(student.includes("Noto+Sans+Devanagari"));
   assert.ok(owner.includes("Noto+Sans+Devanagari"));
 });
+
+
+test("student dashboard loads its dedicated screen redesign after the shared layer", async () => {
+  const studentUi = await readFile(new URL("../student-dashboard-ui.css", import.meta.url), "utf8");
+  assert.ok(student.includes("student-dashboard-ui.css"));
+  assert.ok(student.indexOf("dashboard-pro.css") < student.indexOf("student-dashboard-ui.css"));
+  assert.ok(!student.includes("student-dashboard-mint-theme"));
+  for (const token of [".hero", ".overview-search-field", ".overview-categories", ".overview-category", ".stat", ".toolbar", ".property-grid", "#section-profile", "#section-support", ".bottom-nav", "prefers-reduced-motion"]) {
+    assert.ok(studentUi.includes(token), "Missing student screen styling: " + token);
+  }
+  assert.ok(studentUi.includes("body.student-dashboard"));
+});
+
+test("student compare card image markup is closed and all student screens stay wired", () => {
+  assert.ok(!student.includes('decoding="async"<h3'));
+  for (const token of ["showSection('explore')", "renderSaved()", "renderCompare()", "renderNotifications()", "refreshStudentBookingPause", "student_bookings", "saveProfileBtn"]) {
+    assert.ok(student.includes(token), "Missing student dashboard workflow: " + token);
+  }
+});
