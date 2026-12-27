@@ -4,12 +4,53 @@ import path from "node:path";
 
 const CATEGORY = "(hostel|tiffin|library|cafe|bookstore)";
 const BANNER = CATEGORY + "-banner\\.png";
+const categories = ["hostel", "tiffin", "library", "cafe", "bookstore"];
+
+function insideImageSet(source, index) {
+  const stack = [];
+  for (let i = 0; i < index; i++) {
+    if (source[i] === "(") {
+      const functionName = source.slice(0, i).match(/([a-z-]+)\s*$/i)?.[1]?.toLowerCase() || "";
+      stack.push(functionName);
+    } else if (source[i] === ")") {
+      stack.pop();
+    }
+  }
+  return stack.includes("image-set");
+}
+
+function replaceOutsideImageSet(source, regex, build) {
+  return source.replace(regex, (...args) => {
+    const offset = args[args.length - 2];
+    if (insideImageSet(source, offset)) return args[0];
+    return build(...args.slice(0, -2));
+  });
+}
+
+function flattenGeneratedImageSets(value) {
+  let output = value;
+  for (const category of categories) {
+    const avif = '/assets/optimized/avif45/' + category + '-banner.avif';
+    const webp = '/assets/optimized/q50/' + category + '-banner.webp';
+    const png = '/' + category + '-banner.png';
+    const good = 'image-set(url("' + avif + '") type("image/avif"), url("' + webp + '") type("image/webp"), url("' + png + '") type("image/png"))';
+    const bad = 'image-set(url("' + avif + '") type("image/avif"), url("' + webp + '") type("image/webp"), image-set(url("' + avif + '") type("image/avif"), url("' + webp + '") type("image/webp"), url("' + png + '") type("image/png")) type("image/png"))';
+    output = output.split(bad).join(good);
+
+    const heroWebp = '/' + category + 'herobanner.webp';
+    const heroJpg = category + 'herobanner.jpg';
+    const goodHero = 'image-set(url("' + heroWebp + '") type("image/webp"), url("' + heroJpg + '") type("image/jpeg"))';
+    const badHero = 'image-set(url("' + heroWebp + '") type("image/webp"), image-set(url("' + heroWebp + '") type("image/webp"), url("' + heroJpg + '") type("image/jpeg")) type("image/jpeg"))';
+    output = output.split(badHero).join(goodHero);
+  }
+  return output;
+}
 
 function applyCss(value) {
-  let output = value;
-  output = output.replace(new RegExp("url\\(([\"']?)(/?)" + BANNER + "\\1\\)", "gi"), (_match, _quote, _slash, category) =>
+  let output = flattenGeneratedImageSets(value);
+  output = replaceOutsideImageSet(output, new RegExp("url\\(([\"']?)(/?)" + BANNER + "\\1\\)", "gi"), (_match, _quote, _slash, category) =>
     'image-set(url("/assets/optimized/avif45/' + category + '-banner.avif") type("image/avif"), url("/assets/optimized/q50/' + category + '-banner.webp") type("image/webp"), url("/' + category + '-banner.png") type("image/png"))');
-  output = output.replace(/url\((["']?)(hostel|tiffin|library|cafe|bookstore)herobanner\.jpg\1\)/gi, (_match, _quote, category) =>
+  output = replaceOutsideImageSet(output, /url\((["']?)(hostel|tiffin|library|cafe|bookstore)herobanner\.jpg\1\)/gi, (_match, _quote, category) =>
     'image-set(url("/' + category + 'herobanner.webp") type("image/webp"), url("' + category + 'herobanner.jpg") type("image/jpeg"))');
   return output;
 }
@@ -30,6 +71,7 @@ function applyScript(value) {
   output = output.replace(new RegExp("([\"'])(/?)" + BANNER + "\\1", "gi"), (_match, quote, _slash, category) =>
     quote + "/assets/optimized/q50/" + category + "-banner.webp" + quote);
   output = output.replace(/this\.src\s*=\s*(['"])\/?logo\.png\1/gi, "this.src='/logo-optimized.webp'");
+  output = output.replace(/\|\|\s*(['"])\/?logo\.png\1/gi, "||'/logo-optimized.webp'");
   return output;
 }
 
@@ -57,11 +99,6 @@ for (const file of tracked) {
     output = output.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, (block) => {
       const openingTag = block.slice(0, block.indexOf(">"));
       return /application\/ld\+json/i.test(openingTag) ? block : applyScript(block);
-    });
-    output = output.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, (block) => {
-      const next = applyCss(block);
-      if (next !== block) heroRefs++;
-      return next;
     });
     output = applyCss(output);
   } else if (extension === ".css") {
