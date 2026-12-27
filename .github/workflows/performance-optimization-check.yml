@@ -147,29 +147,12 @@ jobs:
             echo "$line"
             echo "$line" >> "$GITHUB_STEP_SUMMARY"
           done
-      - name: Lighthouse mobile/tablet/desktop on PR branch
+      - name: Lighthouse mobile/tablet/desktop baseline on GitHub production
         timeout-minutes: 20
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p lighthouse-results
-          openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/studenthubhelp-local.key -out /tmp/studenthubhelp-local.crt -days 1 -subj "/CN=studenthubhelp.in" -addext "subjectAltName=DNS:studenthubhelp.in"
-          echo "127.0.0.1 studenthubhelp.in" | sudo tee -a /etc/hosts >/dev/null
-          cat >/tmp/studenthubhelp-https.py <<'PY'
-          from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
-          import ssl
-          server = ThreadingHTTPServer(("0.0.0.0", 443), SimpleHTTPRequestHandler)
-          context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-          context.load_cert_chain("/tmp/studenthubhelp-local.crt", "/tmp/studenthubhelp-local.key")
-          server.socket = context.wrap_socket(server.socket, server_side=True)
-          server.serve_forever()
-          PY
-          sudo -b python3 /tmp/studenthubhelp-https.py >/tmp/studenthubhelp-lighthouse-https.log 2>&1 </dev/null
-          for attempt in $(seq 1 30); do
-            if curl -kfsS https://studenthubhelp.in/ >/dev/null; then break; fi
-            sleep 0.5
-          done
-          curl -kfsS https://studenthubhelp.in/ >/dev/null
           pages=(
             "global-search.html"
             "explore-listings.html"
@@ -178,19 +161,19 @@ jobs:
           for page in "${pages[@]}"; do
             slug=$(printf '%s' "$page" | tr '/.' '--')
             npx --yes lighthouse@12 "https://studenthubhelp.in/$page" \
-              --chrome-flags="--headless --no-sandbox --ignore-certificate-errors" \
+              --chrome-flags="--headless --no-sandbox" \
               --form-factor=mobile --screenEmulation.mobile=true \
               --screenEmulation.width=412 --screenEmulation.height=823 \
               --screenEmulation.deviceScaleFactor=1.75 --throttling-method=simulate \
               --output=json --output-path="lighthouse-results/$slug-mobile.json"
             npx --yes lighthouse@12 "https://studenthubhelp.in/$page" \
-              --chrome-flags="--headless --no-sandbox --ignore-certificate-errors" \
+              --chrome-flags="--headless --no-sandbox" \
               --form-factor=mobile --screenEmulation.mobile=true \
               --screenEmulation.width=768 --screenEmulation.height=1024 \
               --screenEmulation.deviceScaleFactor=1 --throttling-method=simulate \
               --output=json --output-path="lighthouse-results/$slug-tablet.json"
             npx --yes lighthouse@12 "https://studenthubhelp.in/$page" \
-              --chrome-flags="--headless --no-sandbox --ignore-certificate-errors" --preset=desktop \
+              --chrome-flags="--headless --no-sandbox" --preset=desktop \
               --output=json --output-path="lighthouse-results/$slug-desktop.json"
           done
           node <<'NODE'
@@ -207,12 +190,12 @@ jobs:
           }
           const headers = ['page','device','performance','accessibility','seo','fcp','lcp','tbt','cls'];
           const table = ['| '+headers.join(' | ')+' |','| '+headers.map(()=>'---').join(' | ')+' |',...rows.map(r=>'| '+headers.map(h=>r[h]).join(' | ')+' |')].join('\n');
-          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '# Lighthouse PR branch results\n\nThese reports measure the unmerged PR branch served locally in the GitHub Actions runner. Times are milliseconds; CLS is unitless.\n\n'+table+'\n');
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '# Lighthouse production baseline\n\nThese reports measure the currently deployed GitHub production site, not the unmerged PR branch. Times are milliseconds; CLS is unitless.\n\n'+table+'\n');
           NODE
-      - name: Upload PR branch Lighthouse reports
+      - name: Upload Lighthouse baseline reports
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: performance-lighthouse-pr
+          name: performance-lighthouse-baseline
           path: lighthouse-results/*.json
           retention-days: 14
       - name: Verify image discovery and WebP references
