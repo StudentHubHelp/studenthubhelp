@@ -75,6 +75,23 @@ Deno.serve(async (req: Request) => {
     return json(413, { ok: false, error: "too_many_events" });
   }
 
+  const { data: queued, error: queueError } = await db.rpc(
+    "enqueue_brevo_unsubscribe_events",
+    { p_events: events },
+  );
+  const queueSummary = Array.isArray(queued) ? queued[0] : queued;
+  if (!queueError && queueSummary && Number.isInteger(queueSummary.enqueued)) {
+    return json(202, {
+      ok: true,
+      queued: true,
+      received: queueSummary.enqueued,
+      ignored: queueSummary.ignored ?? 0,
+    });
+  }
+
+  // Safe compatibility fallback while the queue migration is not deployed
+  // or if queue enqueueing is temporarily unavailable.
+  if (queueError) console.error("Brevo queue enqueue failed; using synchronous fallback:", queueError.message);
   let received = 0;
   let updated = 0;
   let ignored = 0;

@@ -12,6 +12,11 @@ on:
       - "admin/package.json"
       - "assets/css/site-header.css"
       - "supabase/functions/public-listings-cache/**"
+      - "supabase/functions/job-worker/**"
+      - "supabase/functions/brevo-unsubscribe-webhook/**"
+      - "supabase/migrations/**"
+      - "tests/scalability/**"
+      - "docs/scaling-reliability-plan.md"
       - ".github/workflows/performance-optimization-check.yml"
   workflow_dispatch:
 
@@ -32,6 +37,10 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
+      - name: Run scaling and reliability unit tests
+        run: |
+          node --test tests/scalability/*.test.mjs
+          node --check tests/scalability/load-test.mjs
       - name: Extract and syntax-check inline application scripts
         shell: bash
         run: |
@@ -134,6 +143,8 @@ jobs:
       - name: Check Edge Function TypeScript source for syntax
         run: |
           npx --yes esbuild supabase/functions/public-listings-cache/index.ts --bundle --platform=browser --external:jsr:* --outfile=/tmp/public-listings-cache.js
+          npx --yes esbuild supabase/functions/job-worker/index.ts --bundle --platform=browser --external:jsr:* --external:npm:* --outfile=/tmp/job-worker.js
+          npx --yes esbuild supabase/functions/brevo-unsubscribe-webhook/index.ts --bundle --platform=browser --external:jsr:* --external:npm:* --outfile=/tmp/brevo-unsubscribe-webhook.js
       - name: Verify production Content-Encoding negotiation
         shell: bash
         run: |

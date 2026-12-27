@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { CircuitBreaker } from "./circuit-breaker.mjs";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
@@ -21,19 +22,32 @@ const corsHeaders = {
   "Vary": "Origin",
 };
 
+const redisCircuitBreaker = new CircuitBreaker({ failureThreshold: 3, resetTimeoutMs: 15000 });
+const supabaseCircuitBreaker = new CircuitBreaker({ failureThreshold: 3, resetTimeoutMs: 10000 });
+
 async function redisCommand(command: string[]) {
-  const response = await fetch(REDIS_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${REDIS_TOKEN}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(command),
-  });
-  if (!response.ok) throw new Error(`Redis HTTP ${response.status}`);
-  const payload = await response.json();
-  if (payload.error) throw new Error(String(payload.error));
-  return payload.result;
+  if (!redisCircuitBreaker.canRequest()) {
+    throw new Error("Redis circuit breaker is open; using Supabase fallback");
+  }
+  try {
+    const response = await fetch(REDIS_URL, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${REDIS_TOKEN}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(command),
+      signal: AbortSignal.timeout(1500),
+    });
+    if (!response.ok) throw new Error(`Redis HTTP ${response.status}`);
+    const payload = await response.json();
+    if (payload.error) throw new Error(String(payload.error));
+    redisCircuitBreaker.recordSuccess();
+    return payload.result;
+  } catch (error) {
+    redisCircuitBreaker.recordFailure();
+    throw error;
+  }
 }
 
 async function fetchPublicRows(table: string) {
@@ -43,18 +57,28 @@ async function fetchPublicRows(table: string) {
     url.searchParams.set("select", "*");
     url.searchParams.set("status", "eq.active");
     url.searchParams.set("order", "created_at.desc,id.asc");
-    const response = await fetch(url, {
-      headers: {
-        apikey: SUPABASE_KEY,
-        Authorization: `Bearer ${SUPABASE_KEY}`,
-        Range: `${offset}-${offset + PAGE_SIZE - 1}`,
-        "Range-Unit": "items",
-      },
-    });
-    if (!response.ok) throw new Error(`Supabase ${table} HTTP ${response.status}`);
-    const batch = await response.json();
-    if (!Array.isArray(batch)) throw new Error(`Unexpected ${table} response`);
-    rows.push(...batch);
+    if (!supabaseCircuitBreaker.canRequest()) {
+      throw new Error("Supabase circuit breaker is open; retry after the cooldown");
+    }
+    try {
+      const response = await fetch(url, {
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${SUPABASE_KEY}`,
+          Range: `${offset}-${offset + PAGE_SIZE - 1}`,
+          "Range-Unit": "items",
+        },
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!response.ok) throw new Error(`Supabase ${table} HTTP ${response.status}`);
+      const batch = await response.json();
+      if (!Array.isArray(batch)) throw new Error(`Unexpected ${table} response`);
+      supabaseCircuitBreaker.recordSuccess();
+      rows.push(...batch);
+    } catch (error) {
+      supabaseCircuitBreaker.recordFailure();
+      throw error;
+    }
     if (batch.length < PAGE_SIZE) break;
   }
   return rows;
