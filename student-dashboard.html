@@ -473,6 +473,13 @@
             </div>
           </div>
         </div>
+        <div class="card p-6 mt-5" id="supportHistoryCard">
+          <div class="flex items-center justify-between gap-3 flex-wrap">
+            <div><h3 class="font-black text-xl">My Support Requests</h3><p class="text-sm muted-readable mt-1">Your submitted queries, current status and admin updates.</p></div>
+            <button type="button" class="btn btn-secondary" onclick="loadSupportHistory()">Refresh</button>
+          </div>
+          <div id="supportHistoryList" class="space-y-3 mt-4"><div class="empty">Your support requests will appear here.</div></div>
+        </div>
       </section>   </div>
   </main>
 </div>
@@ -527,8 +534,9 @@ function parseStoredObject(raw){
 
 let savedKeys=new Set();
 let compareKeys=new Set();
+let studentReviewResponses=[];
 let preferences={};
-let realtimeChannel=null,realtimeRefreshTimer=null,notificationRefreshTimer=null,logoutInProgress=false;
+let realtimeChannel=null,realtimeRefreshTimer=null,notificationRefreshTimer=null,supportHistoryRefreshTimer=null,logoutInProgress=false;
 
 const sectionTitles={overview:"Overview",explore:"Explore Properties",saved:"Saved Properties",compare:"Compare Properties",profile:"My Profile",bookings:"My Bookings",reviews:"My Reviews",notifications:"Notifications",support:"Help & Support"};
 const propertyTables=["hostels","tiffins","cafes","libraries","bookstores"];
@@ -691,7 +699,7 @@ function showSection(section){
   if(section==="saved")renderSaved();
   if(section==="compare")renderCompare();
   if(section==="notifications")renderNotifications();
-  if(section==="support"){if($("supportName"))$("supportName").value=currentProfile?.full_name||"";if($("supportEmail"))$("supportEmail").value=currentProfile?.email||currentUser?.email||"";if($("supportPhone"))$("supportPhone").value=currentProfile?.phone||"";}
+  if(section==="support"){if($("supportName"))$("supportName").value=currentProfile?.full_name||"";if($("supportEmail"))$("supportEmail").value=currentProfile?.email||currentUser?.email||"";if($("supportPhone"))$("supportPhone").value=currentProfile?.phone||"";loadSupportHistory();}
   window.scrollTo({top:0,behavior:window.matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
 }
 window.showSection=showSection;
@@ -952,26 +960,46 @@ async function submitReview(){
     if(existingError)throw existingError;if(existing){showToast("You have already submitted a review for this property.");return}
     const {error}=await supabaseClient.from("reviews").insert({property_id:propertyId,property_type:propertyType,user_id:currentUser.id,student_id:currentUser.id,user_name:currentProfile?.full_name||currentUser.email||"Student",rating,review_text:reviewText,status:"pending"});
     if(error)throw error;closeReviewModal();showToast("Review submitted successfully. It is pending admin approval.");await loadReviews()
-  }catch(e){console.error(e);showToast(e.message||"Failed to submit review.")}
+  }catch(e){console.error(e);showToast(e.code==="23505"?"You have already submitted a review for this property.":(e.message||"Failed to submit review."))}
   finally{if(btn){btn.disabled=false;btn.textContent="Submit Review"}}
 }
 window.submitReview=submitReview;
 
 async function loadReviews(){
-  const {data,error}=await supabaseClient.from("reviews").select("id,property_id,property_type,user_id,user_name,rating,review_text,status,created_at,student_id,published_review_text,pending_review_text,pending_rating").eq("student_id",currentUser.id).order("created_at",{ascending:false});
-  if(error){console.error(error);$("reviewsList").innerHTML=`<div class="card p-8 text-center">⚠️ Unable to load reviews.<div class="text-sm muted-readable mt-2">${escapeHtml(error.message)}</div></div>`;return}
-  const reviews=data||[];$("reviewCount").textContent=reviews.length;renderReviews(reviews)
+  const {data,error}=await supabaseClient.from("reviews")
+    .select("id,property_id,property_type,user_id,user_name,rating,review_text,status,created_at,student_id,published_review_text,pending_review_text,pending_rating")
+    .eq("student_id",currentUser.id)
+    .order("created_at",{ascending:false});
+  if(error){
+    console.error(error);studentReviewResponses=[];
+    $("reviewsList").innerHTML=`<div class="card p-8 text-center">⚠️ Unable to load reviews.<div class="text-sm muted-readable mt-2">${escapeHtml(error.message)}</div></div>`;
+    return;
+  }
+  const reviews=data||[];
+  if(reviews.length){
+    const {data:responses,error:responseError}=await supabaseClient.from("owner_review_responses")
+      .select("review_id,response_text,updated_at")
+      .in("review_id",reviews.map(r=>r.id));
+    if(responseError){console.warn("Owner review responses:",responseError.message);studentReviewResponses=[];}
+    else studentReviewResponses=responses||[];
+  }else studentReviewResponses=[];
+  $("reviewCount").textContent=reviews.length;
+  renderReviews(reviews);
 }
 function renderReviews(reviews){
-  const list=$("reviewsList");if(!reviews.length){list.innerHTML='<div class="card"><div class="empty"><div class="text-3xl">★</div><div class="font-black mt-3 text-readable">No reviews yet</div><div class="text-sm mt-2">Reviews you submit will appear here.</div></div></div>';return}
+  const list=$("reviewsList");
+  if(!reviews.length){list.innerHTML='<div class="card"><div class="empty"><div class="text-3xl">★</div><div class="font-black mt-3 text-readable">No reviews yet</div><div class="text-sm mt-2">Reviews you submit will appear here.</div></div></div>';return}
   list.innerHTML=reviews.map(r=>{
-    const s=String(r.status||"").toLowerCase(),rating=Number((s==="pending"&&r.pending_rating!=null)?r.pending_rating:r.rating||0),txt=(s==="published"&&r.published_review_text)?r.published_review_text:(s==="pending"&&r.pending_review_text)?r.pending_review_text:(r.published_review_text||r.pending_review_text||r.review_text||"");
+    const s=String(r.status||"").toLowerCase();
+    const rating=Number((s==="pending"&&r.pending_rating!=null)?r.pending_rating:r.rating||0);
+    const txt=(s==="published"&&r.published_review_text)?r.published_review_text:(s==="pending"&&r.pending_review_text)?r.pending_review_text:(r.published_review_text||r.pending_review_text||r.review_text||"");
     const normalizedType=normalizeCategoryType(r.property_type);
     const prop=allExploreProperties.find(p=>String(p.id)===String(r.property_id)&&(!normalizedType||p.table===normalizedType));
-    return `<div class="review p-5"><div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4"><div><div class="rating text-lg">${"★".repeat(Math.max(0,Math.min(5,rating)))}${"☆".repeat(Math.max(0,5-rating))}</div><div class="font-black mt-2">${escapeHtml(prop?getPropertyName(prop):"Property")}</div><div class="text-xs muted-readable mt-1">${escapeHtml(String(r.property_type||"Property").replace(/[-_]/g," "))}</div></div><div class="text-right text-xs muted-readable">${formatDate(r.created_at)}<div class="mt-2">${r.status?statusBadge(r.status):""}</div></div></div><div class="mt-4 leading-7 text-readable nowrap-safe">${escapeHtml(txt)}</div></div>`
-  }).join("")
+    const ownerResponse=studentReviewResponses.find(response=>String(response.review_id)===String(r.id));
+    const responseHtml=ownerResponse?`<div class="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4"><div class="font-black text-sm">Property owner response</div><p class="text-sm mt-2 whitespace-pre-wrap">${escapeHtml(ownerResponse.response_text)}</p><div class="text-xs muted-readable mt-2">Updated ${formatDate(ownerResponse.updated_at)}</div></div>`:"";
+    return `<div class="review p-5"><div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4"><div><div class="rating text-lg">${"★".repeat(Math.max(0,Math.min(5,rating)))}${"☆".repeat(Math.max(0,5-rating))}</div><div class="font-black mt-2">${escapeHtml(prop?getPropertyName(prop):"Property")}</div><div class="text-xs muted-readable mt-1">${escapeHtml(String(r.property_type||"Property").replace(/[-_]/g," "))}</div></div><div class="text-right text-xs muted-readable">${formatDate(r.created_at)}<div class="mt-2">${r.status?statusBadge(r.status):""}</div></div></div><div class="mt-4 leading-7 text-readable nowrap-safe">${escapeHtml(txt)}</div>${responseHtml}</div>`;
+  }).join("");
 }
-
 function parseBudget(v){const n=Number(String(v||"").replace(/[^0-9.]/g,""));return Number.isFinite(n)&&n>0?n:null}
 function preferenceCategoryMatches(p){const target=normalizeCategoryType(preferences.type);return target&&p.table===target?45:0}
 function recommendationPreferenceScore(p){let score=0;score+=preferenceCategoryMatches(p);const area=String(preferences.area||"").toLowerCase().trim();const hay=getSearchText(p);if(area&&hay.includes(area))score+=40;const budget=parseBudget(preferences.budget),price=parseBudget(getPrice(p));if(budget&&price){if(price<=budget)score+=30;else if(price<=budget*1.15)score+=12}return score}
@@ -1062,7 +1090,8 @@ async function submitSupportQuery(e){
       status:"open"
     });
     if(error)throw error;
-    let emailNotice="Admin will review it.";
+    await loadSupportHistory();
+     let emailNotice="Admin will review it.";
     try{
       const {data:{session}}=await supabaseClient.auth.getSession();
       if(!session?.access_token)throw new Error("Session unavailable");
@@ -1088,6 +1117,42 @@ async function submitSupportQuery(e){
   }finally{btn.disabled=false;btn.textContent="Submit Query"}
 }
 window.submitSupportQuery=submitSupportQuery;
+async function loadSupportHistory(){
+  const list=$("supportHistoryList");
+  if(!list||!currentUser)return;
+  list.innerHTML='<div class="empty">Loading support requests...</div>';
+  const {data:reports,error}=await supabaseClient.from("property_reports")
+    .select("id,reason,status,admin_note,created_at,updated_at")
+    .eq("reporter_id",currentUser.id)
+    .order("created_at",{ascending:false})
+    .limit(50);
+  if(error){
+    console.error("Support history:",error);
+    list.innerHTML='<div class="empty">Support history could not be loaded. Please retry.</div>';
+    return;
+  }
+  const rows=reports||[];
+  let events=[];
+  if(rows.length){
+    const {data:history,error:historyError}=await supabaseClient.from("property_report_status_history")
+      .select("report_id,from_status,to_status,admin_note,changed_at")
+      .in("report_id",rows.map(r=>r.id))
+      .order("changed_at",{ascending:true});
+    if(historyError)console.warn("Support status history:",historyError.message);
+    else events=history||[];
+  }
+  if(!rows.length){
+    list.innerHTML='<div class="empty"><div class="text-2xl">✉️</div><div class="font-black mt-2">No support requests yet</div><div class="text-sm mt-1">Your submitted queries and updates will appear here.</div></div>';
+    return;
+  }
+  list.innerHTML=rows.map(report=>{
+    const timeline=events.filter(event=>String(event.report_id)===String(report.id));
+    const timelineHtml=timeline.map(event=>`<div class="flex gap-3 text-xs mt-2"><span class="text-emerald-600">●</span><div><strong>${escapeHtml(event.from_status||"Submitted")} → ${escapeHtml(event.to_status)}</strong><div class="muted-readable mt-1">${formatDate(event.changed_at)}</div>${event.admin_note?`<p class="mt-1">${escapeHtml(event.admin_note)}</p>`:""}</div></div>`).join("");
+    return `<article class="rounded-2xl border border-[var(--shh-brand-line)] p-4"><div class="flex items-start justify-between gap-3 flex-wrap"><div><h4 class="font-black">${escapeHtml(report.reason||"Support request")}</h4><p class="text-xs muted-readable mt-1">Request #${escapeHtml(report.id)} · Submitted ${formatDate(report.created_at)}</p></div>${statusBadge(report.status||"open")}</div>${report.admin_note?`<div class="mt-3 rounded-xl bg-emerald-50 p-3 text-sm"><strong>Admin update</strong><p class="mt-1">${escapeHtml(report.admin_note)}</p></div>`:""}${timelineHtml?`<div class="mt-3 border-t border-[var(--shh-brand-line)] pt-3"><div class="text-xs font-black">Status history</div>${timelineHtml}</div>`:""}</article>`;
+  }).join("");
+}
+function scheduleSupportHistoryRefresh(){clearTimeout(supportHistoryRefreshTimer);supportHistoryRefreshTimer=setTimeout(()=>loadSupportHistory(),250)}
+window.loadSupportHistory=loadSupportHistory;
 
 async function logout(){
   if(logoutInProgress)return;logoutInProgress=true;$("logoutBtn").disabled=true;
@@ -1108,6 +1173,8 @@ function subscribeRealtime(){
     .on("postgres_changes",{event:"*",schema:"public",table:"student_saved_properties",filter:"user_id=eq."+currentUser.id},refreshStudentCollectionsFromCloud)
     .on("postgres_changes",{event:"*",schema:"public",table:"student_property_comparisons",filter:"user_id=eq."+currentUser.id},refreshStudentCollectionsFromCloud)
     .on("postgres_changes",{event:"*",schema:"public",table:"student_notifications",filter:"user_id=eq."+currentUser.id},scheduleNotificationRefresh)
+    .on("postgres_changes",{event:"*",schema:"public",table:"property_reports",filter:"reporter_id=eq."+currentUser.id},scheduleSupportHistoryRefresh)
+    .on("postgres_changes",{event:"*",schema:"public",table:"property_report_status_history",filter:"reporter_id=eq."+currentUser.id},scheduleSupportHistoryRefresh)
     .on("postgres_changes",{event:"UPDATE",schema:"public",table:"profiles",filter:"id=eq."+currentUser.id},async()=>{if(await loadAccount())scheduleDashboardRefresh()})
     .subscribe()
 }
