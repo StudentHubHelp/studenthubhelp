@@ -53,7 +53,7 @@ jobs:
       - run: node --check tests/scalability/load-test.mjs
 
   live-readonly-load:
-    if: github.event_name == 'workflow_dispatch' && inputs.target_url != ''
+    if: (github.event_name == 'workflow_dispatch' && inputs.target_url != '') || (github.event_name == 'pull_request' && github.head_ref == 'phase1-load-validation')
     needs: unit
     runs-on: ubuntu-24.04
     steps:
@@ -63,9 +63,10 @@ jobs:
           node-version: 22
       - name: Validate bounded inputs and run read-only GET test
         env:
-          LOAD_TEST_URL: ${{ inputs.target_url }}
-          LOAD_TEST_CONCURRENCY: ${{ inputs.concurrency }}
-          LOAD_TEST_REQUESTS: ${{ inputs.requests }}
+          LOAD_TEST_URL: ${{ github.event_name == 'workflow_dispatch' && inputs.target_url || 'https://studenthubhelp.in/global-search.html' }}
+          LOAD_TEST_CONCURRENCY: ${{ github.event_name == 'workflow_dispatch' && inputs.concurrency || '5' }}
+          LOAD_TEST_REQUESTS: ${{ github.event_name == 'workflow_dispatch' && inputs.requests || '50' }}
+          LOAD_TEST_TIMEOUT_MS: "10000"
         run: |
           node -e "const u=new URL(process.env.LOAD_TEST_URL); if(u.protocol!=='https:' || !['studenthubhelp.in','www.studenthubhelp.in','idurlccrarznnnqixxsd.supabase.co'].includes(u.hostname)) process.exit(1); const c=+process.env.LOAD_TEST_CONCURRENCY,n=+process.env.LOAD_TEST_REQUESTS; if(!Number.isInteger(c)||c<1||c>25||!Number.isInteger(n)||n<1||n>250) process.exit(1)"
           node tests/scalability/load-test.mjs
