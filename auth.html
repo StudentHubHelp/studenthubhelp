@@ -2587,6 +2587,19 @@ async function route(user){
 
     }
 
+    // Student and Owner accounts keep only the session that just signed in.
+    // Supabase removes the other sessions from auth.sessions; database guards
+    // reject their already-issued JWTs immediately.
+    if(currentRole==="student" || currentRole==="owner"){
+      try{
+        const {error:otherSessionsError}=await db.auth.signOut({scope:"others"});
+        if(otherSessionsError)throw otherSessionsError;
+      }catch(sessionError){
+        await db.auth.signOut({scope:"local"}).catch(()=>{});
+        throw new Error("Single-device security could not be confirmed. Please sign in again.");
+      }
+    }
+
     const metadata =
       user.user_metadata || {};
 
@@ -3715,34 +3728,24 @@ function setupAuth(){
         !resetMode()
       ){
 
-        try{
+        // Leave the Auth callback before making further Auth/API calls.
+        // This avoids holding the client's internal Auth lock during routing.
+        setTimeout(async ()=>{
+          try{
+            loading(
+              true,
+              "Checking your account..."
+            );
 
-          loading(
-            true,
-            "Checking your account..."
-          );
+            await route(session.user);
 
-          await route(
-            session.user
-          );
-
-        }catch(error){
-
-          loading(false);
-
-          clearStoredUser();
-
-          await db.auth
-            .signOut({
-              scope:"local"
-            })
-            .catch(()=>{});
-
-          msg(
-            friendlyError(error)
-          );
-
-        }
+          }catch(error){
+            loading(false);
+            clearStoredUser();
+            await db.auth.signOut({scope:"local"}).catch(()=>{});
+            msg(friendlyError(error));
+          }
+        },0);
 
       }
 
