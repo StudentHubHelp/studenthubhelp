@@ -57,6 +57,9 @@ function applyCss(value) {
 
 function applyImageMarkup(tag) {
   let output = tag;
+  output = output.replace(/loading="lazy\\s+decoding="async"/gi, 'loading="lazy" decoding="async"');
+  output = output.replace(/decoding="async"(?=\\s*<(?:strong|span|div|h[1-6]|p|a)\\b)/gi, 'decoding="async">');
+  output = output.replace(/decoding="async"(?=[A-Za-z])/gi, 'decoding="async">');
   output = output.replace(/(\bsrc\s*=\s*["'])\/?logo\.png(?:\?[^"']*)?(["'])/i, '$1/logo-optimized.webp$2');
   output = output.replace(new RegExp("(\\bsrc\\s*=\\s*[\"'])(/?)" + BANNER + "([\"'])", "i"), (_match, prefix, _slash, category, suffix) =>
     prefix + "/assets/optimized/q50/" + category + "-banner.webp" + suffix);
