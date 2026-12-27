@@ -34,13 +34,13 @@ async function redisCommand(command: string[]) {
     const response = await fetch(REDIS_URL, {
       method: "POST",
       headers: {
-        Authorization: \`Bearer \${REDIS_TOKEN}\`,
+        Authorization: `Bearer ${REDIS_TOKEN}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify(command),
       signal: AbortSignal.timeout(1500),
     });
-    if (!response.ok) throw new Error(\`Redis HTTP \${response.status}\`);
+    if (!response.ok) throw new Error(`Redis HTTP ${response.status}`);
     const payload = await response.json();
     if (payload.error) throw new Error(String(payload.error));
     redisCircuitBreaker.recordSuccess();
@@ -54,7 +54,7 @@ async function redisCommand(command: string[]) {
 async function fetchPublicRows(table: string) {
   const rows: Record<string, unknown>[] = [];
   for (let offset = 0; ; offset += PAGE_SIZE) {
-    const url = new URL(\`\${SUPABASE_URL}/rest/v1/\${table}\`);
+    const url = new URL(`${SUPABASE_URL}/rest/v1/${table}`);
     url.searchParams.set("select", "*");
     url.searchParams.set("status", "eq.active");
     url.searchParams.set("order", "created_at.desc,id.asc");
@@ -66,15 +66,15 @@ async function fetchPublicRows(table: string) {
       const response = await fetch(url, {
         headers: {
           apikey: SUPABASE_KEY,
-          Authorization: \`Bearer \${SUPABASE_KEY}\`,
-          Range: \`\${offset}-\${offset + PAGE_SIZE - 1}\`,
+          Authorization: `Bearer ${SUPABASE_KEY}`,
+          Range: `${offset}-${offset + PAGE_SIZE - 1}`,
           "Range-Unit": "items",
         },
         signal: AbortSignal.timeout(5000),
       });
-      if (!response.ok) throw new Error(\`Supabase \${table} HTTP \${response.status}\`);
+      if (!response.ok) throw new Error(`Supabase ${table} HTTP ${response.status}`);
       const payload: unknown = await response.json();
-      if (!Array.isArray(payload)) throw new Error(\`Unexpected \${table} response\`);
+      if (!Array.isArray(payload)) throw new Error(`Unexpected ${table} response`);
       batch = payload as Record<string, unknown>[];
       supabaseCircuitBreaker.recordSuccess();
     } catch (error) {
@@ -92,17 +92,17 @@ async function fetchCacheVersions(): Promise<Record<string, number>> {
     throw new Error("Cache version circuit breaker is open");
   }
   try {
-    const response = await fetch(\`\${SUPABASE_URL}/rest/v1/rpc/get_public_listing_cache_versions\`, {
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_public_listing_cache_versions`, {
       method: "POST",
       headers: {
         apikey: SUPABASE_KEY,
-        Authorization: \`Bearer \${SUPABASE_KEY}\`,
+        Authorization: `Bearer ${SUPABASE_KEY}`,
         "Content-Type": "application/json",
       },
       body: "{}",
       signal: AbortSignal.timeout(3000),
     });
-    if (!response.ok) throw new Error(\`Cache version RPC HTTP \${response.status}\`);
+    if (!response.ok) throw new Error(`Cache version RPC HTTP ${response.status}`);
     const payload: unknown = await response.json();
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
       throw new Error("Unexpected cache version response");
@@ -111,7 +111,7 @@ async function fetchCacheVersions(): Promise<Record<string, number>> {
     for (const category of Object.keys(CATEGORIES)) {
       const version = Number((payload as Record<string, unknown>)[category]);
       if (!Number.isSafeInteger(version) || version < 1) {
-        throw new Error(\`Missing cache version for \${category}\`);
+        throw new Error(`Missing cache version for ${category}`);
       }
       versions[category] = version;
     }
@@ -132,7 +132,7 @@ async function getCategoryRows(category: string, version: number | null) {
     return { rows: await fetchPublicRows(table), cache: "BYPASS" };
   }
 
-  const key = \`\${CACHE_KEY_PREFIX}:\${category}:v\${version}\`;
+  const key = `${CACHE_KEY_PREFIX}:${category}:v${version}`;
   try {
     const cached = await redisCommand(["GET", key]);
     if (typeof cached === "string") {
