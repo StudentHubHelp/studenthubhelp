@@ -29,8 +29,8 @@ for (const category of categories) {
   const first = await firstResponse.json();
   assert.equal(first.schemaVersion, 1);
   assert.ok(Array.isArray(first.listings?.[category]), category + " listings must be an array");
-  assert.equal(first.pagination?.page, 1);
-  assert.equal(first.pagination?.page_size, 25);
+  assert.equal(first.pagination?.[category]?.page, 1);
+  assert.equal(first.pagination?.[category]?.pageSize, 25);
   assert.ok(
     ["MISS", "HIT"].includes(first.cache?.[category]),
     category + " first request must use Redis rather than bypassing it",
