@@ -160,13 +160,13 @@ begin
 
   if not found then
     execute format(
-      'select count(*) from public.%I where lower(btrim(coalesce(name, ''''))) = lower(btrim($1))',
+      $sql$select count(*) from public.%I where lower(btrim(coalesce(name, ''))) = lower(btrim($1))$sql$,
       v_table
     ) into v_name_matches using p_property_name;
 
     if v_name_matches = 1 then
       execute format(
-        'select id::text as id, name, owner_id from public.%I where lower(btrim(coalesce(name, ''''))) = lower(btrim($1)) limit 1',
+        $sql$select id::text as id, name, owner_id from public.%I where lower(btrim(coalesce(name, ''))) = lower(btrim($1)) limit 1$sql$,
         v_table
       ) into v_property using p_property_name;
     elsif v_name_matches > 1 then
@@ -298,13 +298,13 @@ begin
   end if;
 
   execute format(
-    'update public.%I
+    $sql$update public.%I
        set owner_id = $1,
-           owner_name = coalesce(nullif($2, ''''), owner_name),
-           email = coalesce(nullif($3, ''''), email),
+           owner_name = coalesce(nullif($2, ''), owner_name),
+           email = coalesce(nullif($3, ''), email),
            updated_at = now()
      where id::text = $4
-       and owner_id is null',
+       and owner_id is null$sql$,
     v_table
   )
   using v_claim.owner_id, v_claim.owner_name, v_claim.owner_email, v_claim.property_id;
