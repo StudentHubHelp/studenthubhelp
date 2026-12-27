@@ -129,6 +129,18 @@ Deno.serve(async (req: Request) => {
     return json(503, { error: "authorization_unavailable" }, origin);
   }
   const role = activeRole(profile);
+
+  // Service-role storage writes bypass RLS, so explicitly verify that an
+  // Owner's JWT still maps to a live Supabase Auth session before proceeding.
+  if (role === "owner") {
+    const { data: sessionActive, error: sessionError } = await userClient.rpc(
+      "validate_dashboard_session",
+    );
+    if (sessionError || sessionActive !== true) {
+      return json(401, { error: "session_revoked" }, origin);
+    }
+  }
+
   const scopeAuthorization = authorizeUploadScope(scope, role);
   if (!scopeAuthorization.allowed) {
     return json(scopeAuthorization.status, { error: scopeAuthorization.error }, origin);
