@@ -132,7 +132,7 @@ function renderCard(row, category, index, options = {}) {
   const href = propertyUrl(row, category);
   const image = firstImage(row);
   const imageMarkup = image
-    ? '<img src="' + esc(image) + '" alt="' + esc(row.name + ' in ' + (area || 'India')) + '" loading="lazy" decoding="async" width="640" height="420">'
+    ? '<img src="' + esc(image) + '" alt="' + esc(row.name) + '" loading="lazy" decoding="async" width="640" height="420">'
     : '<div class="property-image-placeholder" role="img" aria-label="' + esc(row.name + ', photo not provided') + '"><span class="property-image-placeholder-icon">' + esc(category.icon) + '</span><span class="property-image-placeholder-label">Photo not provided</span></div>';
   const verified = row.verified === true;
   const area = displayLocation(row);
