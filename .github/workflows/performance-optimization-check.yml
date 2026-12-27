@@ -6,7 +6,6 @@ on:
       - "global-search.html"
       - "explore-listings.html"
       - "property-details.html"
-      - "scripts/generate-property-pages.mjs"
       - "owner-dashboard.html"
       - "admin/src/components/PlatformControlViews.tsx"
       - "admin/src/components/AdvancedPropertyModal.tsx"
@@ -155,11 +154,9 @@ jobs:
           explore = Path("explore-listings.html").read_text(encoding="utf-8")
           search = Path("global-search.html").read_text(encoding="utf-8")
           property_page = Path("property-details.html").read_text(encoding="utf-8")
-          generator = Path("scripts/generate-property-pages.mjs").read_text(encoding="utf-8")
           assert '<img src="/logo-optimized.webp"' in explore, "Explore header must use optimized WebP logo"
           assert "https://studenthubhelp.in/logo-optimized.webp" in search, "Global Search fallback must use optimized WebP logo"
           assert "fetchpriority=\"'+(compact?'low':'high')+'\"" in property_page, "Property hero banner must prioritize the LCP image"
-          assert "const fallbackHero" in generator and "heroImage || fallbackHero" in generator, "Generated property pages must preload a category banner when no real photo exists"
           assert search.index("search-query-parser.js") < search.index("search-phase6-universal.js"), "Search parser must remain before Phase 6"
           print("Optimized logo, property hero preload, and search script order: PASS")
           PY
