@@ -8,7 +8,7 @@ const read = path => readFile(new URL(path, root), "utf8");
 test("Brevo webhook enqueues events and retains a synchronous compatibility fallback", async () => {
   const source = await read("supabase/functions/brevo-unsubscribe-webhook/index.ts");
   assert.match(source, /enqueue_brevo_unsubscribe_events/);
-  assert.match(source, /status: 202/);
+  assert.match(source, /json\(202,/);
   assert.match(source, /synchronous fallback/);
   assert.match(source, /\.eq\("status", "subscribed"\)/);
 });
