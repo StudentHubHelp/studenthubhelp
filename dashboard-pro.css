@@ -1,113 +1,173 @@
-/* StudentHubHelp Dashboard Pro — shared visual layer. Scoped to Student and Owner dashboards only. */
+/* StudentHubHelp Dashboard Pro — visual system v2
+   Scoped exclusively to Student and Owner dashboards. */
 :root{
-  --shh-dp-green:#0F3C2D;
-  --shh-dp-green-deep:#092C21;
-  --shh-dp-green-soft:#EAF3ED;
-  --shh-dp-amber:#F5B942;
-  --shh-dp-canvas:#F5F7F5;
-  --shh-dp-card:#FFFFFF;
-  --shh-dp-ink:#17251E;
-  --shh-dp-muted:#718078;
-  --shh-dp-line:#E4EBE6;
-  --shh-dp-shadow:0 8px 26px rgba(15,60,45,.055);
-  --shh-dp-radius:18px;
+ --dp-forest:#0F3C2D;--dp-forest-deep:#092C21;--dp-forest-mid:#195640;
+ --dp-amber:#F5B942;--dp-mint:#EAF3ED;--dp-canvas:#F3F6F3;
+ --dp-white:#fff;--dp-ink:#17251E;--dp-muted:#718078;--dp-line:#E2EAE4;
+ --dp-shadow:0 12px 32px rgba(15,60,45,.075);--dp-shadow-hover:0 20px 44px rgba(15,60,45,.13);
+ --dp-radius:20px;
 }
-body.student-dashboard:has(#section-overview),
-body:not(.student-dashboard):has(#section-overview){
-  background:var(--shh-dp-canvas)!important;
-  color:var(--shh-dp-ink)!important;
+body.student-dashboard,body.owner-dashboard{
+ background:var(--dp-canvas)!important;color:var(--dp-ink)!important;
+ font-family:"Plus Jakarta Sans",Inter,ui-sans-serif,system-ui,sans-serif!important;
 }
-body.student-dashboard:has(#section-overview) .sidebar,
-body:not(.student-dashboard):has(#section-overview) .sidebar{
-  background:linear-gradient(180deg,var(--shh-dp-green) 0%,var(--shh-dp-green-deep) 100%)!important;
-  color:#fff!important;border-right:1px solid rgba(255,255,255,.10)!important;
-  box-shadow:8px 0 28px rgba(9,44,33,.10)!important;
+body.student-dashboard *,body.owner-dashboard *{scrollbar-color:#B7C9BD transparent}
+body.student-dashboard .sidebar,body.owner-dashboard .sidebar{
+ background:linear-gradient(155deg,#104A35 0%,var(--dp-forest-deep) 78%)!important;
+ color:#F4FAF6!important;border:0!important;box-shadow:14px 0 38px rgba(9,44,33,.13)!important;
 }
-body.student-dashboard:has(#section-overview) .sidebar .text-white,
-body.student-dashboard:has(#section-overview) .sidebar .text-white\/60,
-body.student-dashboard:has(#section-overview) .sidebar .text-white\/50,
-body:not(.student-dashboard):has(#section-overview) .brand h2,
-body:not(.student-dashboard):has(#section-overview) .brand small,
-body:not(.student-dashboard):has(#section-overview) .owner-name{color:#fff!important}
-body.student-dashboard:has(#section-overview) .sidebar .text-black\/60,
-body.student-dashboard:has(#section-overview) .sidebar .text-black\/50,
-body.student-dashboard:has(#section-overview) .sidebar .text-black{color:#D8E8DE!important}
-body.student-dashboard:has(#section-overview) .sidebar .border-b,
-body.student-dashboard:has(#section-overview) .sidebar .border-t{border-color:rgba(255,255,255,.14)!important}
-body.student-dashboard:has(#section-overview) .nav-item,
-body:not(.student-dashboard):has(#section-overview) .nav-btn{
-  color:#E4EEE8!important;background:transparent!important;border:1px solid transparent!important;
-  border-radius:12px!important;transition:background .18s ease,color .18s ease,transform .18s ease!important;
+body.student-dashboard .sidebar{width:270px!important}
+body.owner-dashboard .sidebar{width:270px!important}
+body.student-dashboard .sidebar>div:first-child,body.owner-dashboard .brand{
+ padding:25px 22px!important;border-bottom:1px solid rgba(255,255,255,.13)!important;
 }
-body.student-dashboard:has(#section-overview) .nav-item:hover,
-body:not(.student-dashboard):has(#section-overview) .nav-btn:hover{
-  color:#fff!important;background:rgba(255,255,255,.10)!important;
+body.student-dashboard .sidebar .text-black\/60,body.student-dashboard .sidebar .text-black\/50,
+body.student-dashboard .sidebar .text-black,body.owner-dashboard .owner-label,body.owner-dashboard .owner-role,
+body.owner-dashboard .nav-title{color:#B9D0C1!important}
+body.student-dashboard .sidebar .border-pink-200{border-color:rgba(255,255,255,.14)!important}
+body.student-dashboard .nav-item,body.owner-dashboard .nav-btn,body.owner-dashboard .logout{
+ display:flex!important;align-items:center!important;gap:12px!important;width:100%!important;
+ min-height:46px!important;padding:11px 13px!important;margin-bottom:5px!important;
+ border:1px solid transparent!important;border-radius:13px!important;background:transparent!important;
+ color:#E3EEE7!important;font-size:13px!important;font-weight:650!important;text-align:left!important;
+ transition:background .22s ease,color .22s ease,transform .22s ease,box-shadow .22s ease!important;
 }
-body.student-dashboard:has(#section-overview) .nav-item.active,
-body:not(.student-dashboard):has(#section-overview) .nav-btn.active{
-  color:var(--shh-dp-green)!important;background:#E4F0E8!important;border-color:#D2E5D8!important;
-  box-shadow:inset 3px 0 0 var(--shh-dp-amber)!important;
+body.student-dashboard .nav-item:hover,body.owner-dashboard .nav-btn:hover,body.owner-dashboard .logout:hover{
+ background:rgba(255,255,255,.10)!important;color:#fff!important;transform:translateX(3px)!important;
 }
-body.student-dashboard:has(#section-overview) .sidebar .badge{background:var(--shh-dp-amber)!important;color:#26352D!important}
-body.student-dashboard:has(#section-overview) .main-shell,
-body.student-dashboard:has(#section-overview) .main-content,
-body:not(.student-dashboard):has(#section-overview) .main,
-body:not(.student-dashboard):has(#section-overview) .content{background:transparent!important}
-body.student-dashboard:has(#section-overview) .topbar,
-body:not(.student-dashboard):has(#section-overview) .topbar{
-  background:rgba(255,255,255,.94)!important;border-bottom:1px solid var(--shh-dp-line)!important;
-  box-shadow:0 4px 18px rgba(15,60,45,.035)!important;backdrop-filter:blur(16px)!important;
+body.student-dashboard .nav-item.active,body.owner-dashboard .nav-btn.active{
+ color:#123D2E!important;background:linear-gradient(105deg,#F7FBF8,#E8F2EB)!important;
+ border-color:rgba(255,255,255,.22)!important;box-shadow:inset 3px 0 var(--dp-amber),0 5px 14px rgba(0,0,0,.08)!important;
 }
-body.student-dashboard:has(#section-overview) .card,
-body.student-dashboard:has(#section-overview) .stat,
-body.student-dashboard:has(#section-overview) .service,
-body.student-dashboard:has(#section-overview) .property,
-body.student-dashboard:has(#section-overview) .booking,
-body.student-dashboard:has(#section-overview) .review,
-body.student-dashboard:has(#section-overview) .compare-card,
-body:not(.student-dashboard):has(#section-overview) .stat,
-body:not(.student-dashboard):has(#section-overview) .property-card,
-body:not(.student-dashboard):has(#section-overview) .panel,
-body:not(.student-dashboard):has(#section-overview) .card{
-  background:var(--shh-dp-card)!important;border:1px solid var(--shh-dp-line)!important;
-  border-radius:var(--shh-dp-radius)!important;box-shadow:var(--shh-dp-shadow)!important;
+body.student-dashboard .sidebar .badge{background:var(--dp-amber)!important;color:#24352B!important}
+body.owner-dashboard .owner-box{
+ margin:18px 15px!important;padding:16px!important;border:1px solid rgba(255,255,255,.15)!important;
+ border-radius:16px!important;background:linear-gradient(135deg,rgba(255,255,255,.11),rgba(255,255,255,.035))!important;
 }
-body.student-dashboard:has(#section-overview) .btn-primary,
-body.student-dashboard:has(#section-overview) .btn-accent,
-body:not(.student-dashboard):has(#section-overview) .top-add-btn{
-  background:var(--shh-dp-green)!important;color:#fff!important;border-color:var(--shh-dp-green)!important;
+body.owner-dashboard .sidebar-bottom{padding:14px!important;border-top:1px solid rgba(255,255,255,.13)!important}
+body.student-dashboard .main-shell,body.owner-dashboard .main{min-width:0!important;background:var(--dp-canvas)!important}
+body.student-dashboard .topbar,body.owner-dashboard .topbar{
+ min-height:76px!important;background:rgba(255,255,255,.88)!important;
+ border:0!important;border-bottom:1px solid var(--dp-line)!important;
+ box-shadow:0 5px 22px rgba(15,60,45,.045)!important;backdrop-filter:blur(18px)!important;
 }
-body.student-dashboard:has(#section-overview) .btn-primary:hover,
-body.student-dashboard:has(#section-overview) .btn-accent:hover,
-body:not(.student-dashboard):has(#section-overview) .top-add-btn:hover{background:var(--shh-dp-green-deep)!important}
-body.student-dashboard:has(#section-overview) .input,
-body:not(.student-dashboard):has(#section-overview) input,
-body:not(.student-dashboard):has(#section-overview) select,
-body:not(.student-dashboard):has(#section-overview) textarea{
-  border-color:var(--shh-dp-line)!important;border-radius:12px!important;
+body.student-dashboard .main-content,body.owner-dashboard .content{
+ max-width:1600px!important;margin:0 auto!important;padding:clamp(18px,3vw,38px)!important;
 }
-body.student-dashboard:has(#section-overview) button:focus-visible,
-body.student-dashboard:has(#section-overview) a:focus-visible,
-body:not(.student-dashboard):has(#section-overview) button:focus-visible,
-body:not(.student-dashboard):has(#section-overview) a:focus-visible,
-body:not(.student-dashboard):has(#section-overview) input:focus-visible,
-body:not(.student-dashboard):has(#section-overview) select:focus-visible,
-body:not(.student-dashboard):has(#section-overview) textarea:focus-visible{
-  outline:3px solid rgba(245,185,66,.8)!important;outline-offset:2px!important;
+body.student-dashboard .hero,body.owner-dashboard .welcome{
+ position:relative!important;isolation:isolate!important;overflow:hidden!important;
+ border:1px solid rgba(255,255,255,.8)!important;border-radius:26px!important;
+ padding:clamp(25px,3.4vw,42px)!important;
+ background:linear-gradient(118deg,#E3F0E7 0%,#F5F4E9 55%,#FFF7E7 100%)!important;
+ box-shadow:var(--dp-shadow)!important;
 }
-body.student-dashboard:has(#section-overview) .bottom-nav{
-  border:1px solid var(--shh-dp-line)!important;box-shadow:0 12px 34px rgba(15,60,45,.12)!important;
+body.student-dashboard .hero:before,body.owner-dashboard .welcome:before{
+ content:"";position:absolute;z-index:-1;width:360px;height:360px;right:-110px;top:-190px;
+ border-radius:50%;background:radial-gradient(circle,rgba(245,185,66,.32),rgba(245,185,66,0) 68%);
+ animation:dpGlow 8s ease-in-out infinite alternate;
 }
+body.student-dashboard .hero:after,body.owner-dashboard .welcome:after{
+ content:"";position:absolute;z-index:-1;width:240px;height:240px;right:17%;bottom:-190px;
+ border-radius:50%;background:radial-gradient(circle,rgba(31,157,99,.19),rgba(31,157,99,0) 70%);
+}
+body.student-dashboard .hero h2,body.owner-dashboard .welcome h2{
+ color:#123D2E!important;letter-spacing:-.045em!important;line-height:1.13!important;
+}
+body.student-dashboard .card,body.student-dashboard .stat,body.student-dashboard .service,
+body.student-dashboard .property,body.student-dashboard .booking,body.student-dashboard .review,
+body.student-dashboard .compare-card,body.owner-dashboard .card,body.owner-dashboard .stat,
+body.owner-dashboard .property-card,body.owner-dashboard .panel{
+ background:var(--dp-white)!important;border:1px solid var(--dp-line)!important;
+ border-radius:var(--dp-radius)!important;box-shadow:var(--dp-shadow)!important;
+ transition:transform .24s cubic-bezier(.2,.75,.25,1),box-shadow .24s ease,border-color .24s ease!important;
+}
+body.student-dashboard .card:hover,body.student-dashboard .stat:hover,body.student-dashboard .service:hover,
+body.student-dashboard .property:hover,body.student-dashboard .compare-card:hover,
+body.owner-dashboard .card:hover,body.owner-dashboard .stat:hover,body.owner-dashboard .property-card:hover{
+ transform:translateY(-4px)!important;box-shadow:var(--dp-shadow-hover)!important;border-color:#C9DCCF!important;
+}
+body.student-dashboard .stat,body.owner-dashboard .stat{position:relative!important;overflow:hidden!important;padding:21px!important;min-height:116px!important}
+body.student-dashboard .stat:before,body.owner-dashboard .stat:before{
+ content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(var(--dp-amber),#E6A72B);
+}
+body.student-dashboard .stat>div:nth-child(2),body.owner-dashboard .stat-value{
+ color:var(--dp-forest)!important;font-variant-numeric:tabular-nums!important;letter-spacing:-.04em!important;
+}
+body.student-dashboard .overview-search-field{
+ border:1px solid #DCE7DF!important;border-radius:16px!important;background:#fff!important;
+ box-shadow:0 7px 22px rgba(15,60,45,.055)!important;transition:box-shadow .2s ease,border-color .2s ease!important;
+}
+body.student-dashboard .overview-search-field:focus-within{border-color:#85AD93!important;box-shadow:0 0 0 4px rgba(31,157,99,.10)!important}
+body.student-dashboard .overview-category{
+ background:#fff!important;border:1px solid var(--dp-line)!important;border-radius:17px!important;
+ min-height:104px!important;box-shadow:0 6px 18px rgba(15,60,45,.05)!important;
+ transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease!important;
+}
+body.student-dashboard .overview-category:hover{transform:translateY(-5px)!important;box-shadow:var(--dp-shadow-hover)!important;border-color:#BFD7C6!important}
+body.student-dashboard .overview-category>span{
+ background:linear-gradient(145deg,#EAF3ED,#F8F6E9)!important;color:var(--dp-forest)!important;
+ box-shadow:inset 0 0 0 1px rgba(15,60,45,.04)!important;
+}
+body.student-dashboard .service{border-radius:16px!important}
+body.student-dashboard .btn-primary,body.student-dashboard .btn-accent,
+body.owner-dashboard .btn.primary,body.owner-dashboard .top-add-btn{
+ background:linear-gradient(125deg,#15563D,#0F3C2D)!important;color:#fff!important;
+ border:1px solid #0F3C2D!important;border-radius:12px!important;font-weight:750!important;
+ box-shadow:0 7px 17px rgba(15,60,45,.16)!important;
+ transition:transform .2s ease,box-shadow .2s ease,filter .2s ease!important;
+}
+body.student-dashboard .btn-primary:hover,body.student-dashboard .btn-accent:hover,
+body.owner-dashboard .btn.primary:hover,body.owner-dashboard .top-add-btn:hover{
+ transform:translateY(-2px)!important;box-shadow:0 11px 22px rgba(15,60,45,.22)!important;filter:brightness(1.05);
+}
+body.student-dashboard .btn-secondary,body.owner-dashboard .btn.secondary{
+ border:1px solid var(--dp-line)!important;border-radius:12px!important;background:#fff!important;color:var(--dp-forest)!important;
+}
+body.student-dashboard input,body.student-dashboard select,body.student-dashboard textarea,
+body.owner-dashboard input,body.owner-dashboard select,body.owner-dashboard textarea{
+ border:1px solid #DCE5DE!important;border-radius:12px!important;background:#fff!important;min-height:44px;
+ transition:border-color .18s ease,box-shadow .18s ease!important;
+}
+body.student-dashboard textarea,body.owner-dashboard textarea{min-height:120px!important;resize:vertical!important;line-height:1.55!important}
+body.student-dashboard input:focus,body.student-dashboard select:focus,body.student-dashboard textarea:focus,
+body.owner-dashboard input:focus,body.owner-dashboard select:focus,body.owner-dashboard textarea:focus{
+ outline:0!important;border-color:#85AD93!important;box-shadow:0 0 0 4px rgba(31,157,99,.10)!important;
+}
+body.student-dashboard button:focus-visible,body.student-dashboard a:focus-visible,
+body.owner-dashboard button:focus-visible,body.owner-dashboard a:focus-visible{
+ outline:3px solid rgba(245,185,66,.85)!important;outline-offset:3px!important;
+}
+body.student-dashboard section[id^="section-"]:not(.hidden){animation:dpSectionIn .38s cubic-bezier(.2,.75,.25,1) both}
+body.owner-dashboard .section.active{animation:dpSectionIn .38s cubic-bezier(.2,.75,.25,1) both}
+body.student-dashboard .stat,body.owner-dashboard .stat{animation:dpRise .55s both}
+body.student-dashboard .stat:nth-child(2),body.owner-dashboard .stat:nth-child(2){animation-delay:.05s}
+body.student-dashboard .stat:nth-child(3),body.owner-dashboard .stat:nth-child(3){animation-delay:.10s}
+body.student-dashboard .stat:nth-child(4),body.owner-dashboard .stat:nth-child(4){animation-delay:.15s}
+body.student-dashboard .bottom-nav{border:1px solid var(--dp-line)!important;box-shadow:0 12px 34px rgba(15,60,45,.13)!important;backdrop-filter:blur(16px)!important}
+body.owner-dashboard .top-title h1{font-weight:800!important;letter-spacing:-.035em!important;color:var(--dp-forest)!important}
+body.owner-dashboard .live{border-radius:999px!important}
+body.owner-dashboard .live .dot{animation:dpPulse 1.8s ease-in-out infinite}
+@keyframes dpSectionIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes dpRise{from{opacity:0;transform:translateY(13px)}to{opacity:1;transform:translateY(0)}}
+@keyframes dpGlow{from{transform:translate3d(0,0,0) scale(.92)}to{transform:translate3d(-18px,16px,0) scale(1.12)}}
+@keyframes dpPulse{0%,100%{box-shadow:0 0 0 0 rgba(31,157,99,.25)}50%{box-shadow:0 0 0 6px rgba(31,157,99,0)}}
 @media(max-width:1023px){
-  body:not(.student-dashboard):has(#section-overview) .main{margin-left:0!important}
+ body.owner-dashboard .sidebar{position:fixed!important;z-index:1000!important;left:0!important;top:0!important;bottom:0!important;transform:translateX(-105%);transition:transform .25s ease!important}
+ body.owner-dashboard .sidebar.open{transform:translateX(0)!important}
+ body.owner-dashboard .main{margin-left:0!important;width:100%!important}
+ body.owner-dashboard .mobile-menu{display:grid!important;place-items:center!important;margin-right:12px!important}
 }
 @media(max-width:767px){
-  body.student-dashboard:has(#section-overview) .main-content{padding:16px!important}
-  body.student-dashboard:has(#section-overview) .hero,
-  body:not(.student-dashboard):has(#section-overview) .welcome{border-radius:18px!important}
-  body.student-dashboard:has(#section-overview) .overview-categories{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ body.student-dashboard .main-content,body.owner-dashboard .content{padding:15px!important}
+ body.student-dashboard .hero,body.owner-dashboard .welcome{padding:22px!important;border-radius:19px!important}
+ body.student-dashboard .overview-categories{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:11px!important}
+ body.student-dashboard .overview-category{min-height:92px!important}
+ body.owner-dashboard .stats{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+ body.owner-dashboard .grid2{grid-template-columns:1fr!important}
+ body.student-dashboard .topbar,body.owner-dashboard .topbar{min-height:66px!important;padding-inline:14px!important}
+ body.owner-dashboard .top-title h1{font-size:18px!important}
+ body.owner-dashboard .top-actions .live{display:none!important}
 }
 @media(prefers-reduced-motion:reduce){
-  body.student-dashboard:has(#section-overview) *,
-  body:not(.student-dashboard):has(#section-overview) *{scroll-behavior:auto!important;animation:none!important;transition:none!important}
+ body.student-dashboard *,body.owner-dashboard *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
