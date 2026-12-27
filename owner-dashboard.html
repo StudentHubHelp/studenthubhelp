@@ -4058,7 +4058,7 @@ function buildPropertyEditor(p){
       ])}
       ${inputField("Monthly Rent","monthly_rent",p.monthly_rent,"number")}
       ${inputField("Security Deposit","security_deposit",p.security_deposit,"number")}
-      ${inputField("Room Types","room_types",p.room_types)}
+      ${textareaField("Room Types (comma separated)","room_types",Array.isArray(p.room_types) ? p.room_types.join(", ") : p.room_types)}
       ${inputField("Room Sharing","room_sharing",p.room_sharing)}
       ${inputField("Total Beds","total_beds",p.total_beds,"number")}
       ${inputField("Available Beds","available_beds",p.available_beds,"number")}
@@ -4152,7 +4152,7 @@ function buildPropertyEditor(p){
     specific = `
       ${inputField("Categories","categories",p.categories)}
       ${inputField("Classes","classes",p.classes)}
-      ${inputField("Competitive Books","competitive_books",p.competitive_books)}
+      ${bool("Competitive Books","competitive_books",p.competitive_books)}
       ${bool("Stationery","stationery",p.stationery)}
       ${bool("Second Hand Books","second_hand_books",p.second_hand_books)}
       ${bool("Book Rental","book_rental",p.book_rental)}
@@ -4250,26 +4250,82 @@ async function saveProperty(key){
     "subscription_available","custom_meal","ac","delivery","takeaway",
     "online_order","upi_payment","open_24_hours","charging_point",
     "locker","newspaper","separate_cabin","girls_section",
-    "boys_section","power_backup","water","cctv","stationery",
+    "boys_section","power_backup","water","cctv","stationery","competitive_books",
     "second_hand_books","book_rental","exam_books","school_books",
     "college_books","ncert_books","photocopy","printing","lamination",
     "spiral_binding","notes_available"
   ];
+  const arrayFields = ["room_types"];
+  const integerFields = ["total_beds","available_beds","seating_capacity","available_seats"];
+  const nonNegativeFields = numericFields.filter(field => field !== "latitude" && field !== "longitude");
+  let validationError = "";
 
   editor.querySelectorAll("[data-field]").forEach(el => {
     const field = el.dataset.field;
     let value = el.value;
 
     if(numericFields.includes(field)){
-      value = value === "" ? null : Number(value);
+      if(value === ""){
+        value = null;
+      }else{
+        const parsed = Number(value);
+        if(!Number.isFinite(parsed)){
+          validationError = field + " must be a valid number.";
+          el.focus();
+          return;
+        }
+        if(integerFields.includes(field) && !Number.isInteger(parsed)){
+          validationError = field + " must be a whole number.";
+          el.focus();
+          return;
+        }
+        if(nonNegativeFields.includes(field) && parsed < 0){
+          validationError = field + " cannot be negative.";
+          el.focus();
+          return;
+        }
+        if(field === "latitude" && (parsed < -90 || parsed > 90)){
+          validationError = "Latitude must be between -90 and 90.";
+          el.focus();
+          return;
+        }
+        if(field === "longitude" && (parsed < -180 || parsed > 180)){
+          validationError = "Longitude must be between -180 and 180.";
+          el.focus();
+          return;
+        }
+        value = parsed;
+      }
     }else if(booleanFields.includes(field)){
       value = value === "" ? null : value === "true";
+    }else if(arrayFields.includes(field)){
+      const entries = value.split(/[,;\\n]/).map(item => item.trim()).filter(Boolean);
+      const unique = new Map();
+      entries.forEach(item => {
+        const normalized = item.toLocaleLowerCase();
+        if(!unique.has(normalized)) unique.set(normalized,item);
+      });
+      value = unique.size ? [...unique.values()] : null;
     }else{
       value = value === "" ? null : value.trim();
     }
 
     payload[field] = value;
   });
+
+  if(validationError){
+    showToast(validationError,"error");
+    return;
+  }
+
+  if(payload.total_beds != null && payload.available_beds != null && payload.available_beds > payload.total_beds){
+    showToast("Available beds cannot exceed total beds.","error");
+    return;
+  }
+  if(payload.seating_capacity != null && payload.available_seats != null && payload.available_seats > payload.seating_capacity){
+    showToast("Available seats cannot exceed seating capacity.","error");
+    return;
+  }
 
   delete payload.id;
   delete payload.owner_id;
@@ -4279,15 +4335,17 @@ async function saveProperty(key){
   delete payload.images;
   delete payload.slug;
 
-  const { error } = await db
+  const { data: updated, error } = await db
     .from(p.table)
     .update(payload)
     .eq("id",p.id)
-    .eq("owner_id",currentUser.id);
+    .eq("owner_id",currentUser.id)
+    .select("id")
+    .maybeSingle();
 
-  if(error){
-    console.error(error);
-    showToast("Could not save property: " + error.message,"error");
+  if(error || !updated){
+    console.error("Property update failed:",error);
+    showToast("Could not save property: " + (error?.message || "No matching owned property was updated."),"error");
     return;
   }
 
