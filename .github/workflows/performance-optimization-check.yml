@@ -180,9 +180,14 @@ jobs:
                 const context = await browser.newContext({ viewport, javaScriptEnabled:false });
                 const page = await context.newPage();
                 await page.route(/^https:/, route => route.abort());
-                const response = await page.goto('http://127.0.0.1:4173'+route.path, { waitUntil:'domcontentloaded', timeout:30000 });
-                await page.waitForTimeout(400);
+                const response = await page.goto('http://127.0.0.1:4173'+route.path, { waitUntil:'commit', timeout:10000 });
                 if (!response || response.status() >= 400) failures.push(route.path+' ['+viewport.width+']: HTTP '+(response?.status() ?? 'no response'));
+                await page.waitForSelector('body.'+route.bodyClass, { timeout:10000 });
+                const requiredStyles = ['dashboard-design-system.css','dashboard-pro.css','assets/css/site-theme.css',route.pageCss];
+                await page.waitForFunction(assets => {
+                  const loaded = Array.from(document.styleSheets).map(sheet => sheet.href || '');
+                  return assets.every(asset => loaded.some(href => href.endsWith(asset)));
+                }, requiredStyles, { timeout:10000 });
                 const layout = await page.evaluate(() => ({
                   width: innerWidth,
                   scrollWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
