@@ -68,3 +68,23 @@ test("student compare card image markup is closed and all student screens stay w
     assert.ok(student.includes(token), "Missing student dashboard workflow: " + token);
   }
 });
+
+
+test("owner dashboard loads its dedicated screen redesign after the shared layer", async () => {
+  const ownerUi = await readFile(new URL("../owner-dashboard-ui.css", import.meta.url), "utf8");
+  assert.ok(owner.includes('href="owner-dashboard-ui.css"'));
+  assert.ok(owner.indexOf("dashboard-pro.css") < owner.indexOf("owner-dashboard-ui.css"));
+  assert.ok(ownerUi.includes("body.owner-dashboard:has(#section-overview)"));
+  for (const token of [".sidebar", ".topbar", ".welcome", "#ownerQuickLinks", "#ownerPromo", ".stats", ".stat", ".grid2", ".property-grid", ".gallery", ".upload-box", ".form-grid", ".table-wrap", ".booking-paused-notice", "prefers-reduced-motion"]) {
+    assert.ok(ownerUi.includes(token), "Missing owner screen styling: " + token);
+  }
+});
+
+test("owner dashboard workflows, safeguards and all sections remain wired", () => {
+  for (const id of ["overview","properties","manage","gallery","bookings","availability","reviews","verification","add-listing","claim","requests","profile"]) {
+    assert.ok(owner.includes('id="section-' + id + '"'), "Missing owner section: " + id);
+  }
+  for (const token of ["auth.getSession()", "refreshOwnerBookingPause", "verification_requests", "uploadGalleryFiles", "booking-control.js", "ownerOverviewBookingPaused", "ownerBookingsPaused"]) {
+    assert.ok(owner.includes(token), "Missing owner workflow safeguard: " + token);
+  }
+});
