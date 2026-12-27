@@ -36,9 +36,12 @@ test("owner auth, role/status routing, property, gallery and verification workfl
 });
 
 test("shared design is dashboard-scoped and responsive/accessibility aware", () => {
-  assert.match(design, /body\.student-dashboard/);
-  assert.match(design, /body\\.owner-dashboard/);\n  assert.match(design, /@keyframes dpSectionIn/);\n  assert.match(design, /@keyframes dpGlow/);\n  assert.match(design, /@keyframes dpPulse/);
-  assert.match(design, /@media\(max-width:767px\)/);
+  assert.match(design, /body\\.student-dashboard/);
+  assert.match(design, /body\\.owner-dashboard/);
+  assert.match(design, /@keyframes dpSectionIn/);
+  assert.match(design, /@keyframes dpGlow/);
+  assert.match(design, /@keyframes dpPulse/);
+  assert.match(design, /@media\\(max-width:767px\\)/);
   assert.match(design, /prefers-reduced-motion/);
   assert.match(design, /focus-visible/);
 });
