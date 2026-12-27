@@ -50,3 +50,47 @@ test("builds UUID-only WebP paths and rejects path traversal", () => {
   assert.throws(() => buildImageObjectPath(userId, "owner-gallery", "hostels", "../other", objectId), /invalid_property_reference/);
   assert.throws(() => buildImageObjectPath(userId, "listing", null, null, "not-random"), /invalid_object_id/);
 });
+
+import { readFile } from "node:fs/promises";
+
+const readRepoFile = (path) => readFile(new URL(path, import.meta.url), "utf8");
+
+test("Edge Function authenticates users and authorizes active owner/admin uploads", async () => {
+  const source = await readRepoFile("../../supabase/functions/secure-property-image-upload/index.ts");
+  assert.match(source, /auth\.getUser\(\)/);
+  assert.match(source, /activeRole\(profile\)/);
+  assert.match(source, /role !== "admin"/);
+  assert.match(source, /role !== "owner"/);
+  assert.match(source, /\.eq\("owner_id", user\.id\)/);
+});
+
+test("server decodes with pixel limits and always re-encodes to WebP", async () => {
+  const source = await readRepoFile("../../supabase/functions/secure-property-image-upload/index.ts");
+  assert.match(source, /MAX_IMAGE_BYTES/);
+  assert.match(source, /Image\.decode\(inputBytes, \{ maxPixels: MAX_IMAGE_PIXELS, threads: 1 \}\)/);
+  assert.match(source, /encodeWebP\(\{ quality: 82/);
+  assert.match(source, /contentType: "image\/webp"/);
+  assert.match(source, /crypto\.randomUUID\(\)/);
+});
+
+test("all known browser upload routes use the secure Edge Function, not direct Storage uploads", async () => {
+  const paths = [
+    "../../add-listing.html",
+    "../../owner-dashboard.html",
+    "../../admin/src/components/AdvancedPropertyModal.tsx",
+    "../../admin/src/components/PlatformControlViews.tsx",
+  ];
+  for (const path of paths) {
+    const source = await readRepoFile(path);
+    assert.match(source, /secure-property-image-upload/, path);
+    assert.doesNotMatch(source, /storage\.from\(["']property-images["']\)\.upload/, path);
+  }
+});
+
+test("migration disables direct authenticated inserts and limits bucket uploads to WebP", async () => {
+  const migration = await readRepoFile("../../supabase/migrations/20261227100000_secure_property_image_upload.sql");
+  assert.match(migration, /drop policy if exists owner_upload_property_images_active_owner/i);
+  assert.match(migration, /drop policy if exists master_admin_storage_insert/i);
+  assert.match(migration, /file_size_limit = 10485760/);
+  assert.match(migration, /allowed_mime_types = array\['image\/webp'\]/);
+});
