@@ -528,7 +528,7 @@ function parseStoredObject(raw){
 let savedKeys=new Set();
 let compareKeys=new Set();
 let preferences={};
-let realtimeChannel=null,realtimeRefreshTimer=null,logoutInProgress=false;
+let realtimeChannel=null,realtimeRefreshTimer=null,notificationRefreshTimer=null,logoutInProgress=false;
 
 const sectionTitles={overview:"Overview",explore:"Explore Properties",saved:"Saved Properties",compare:"Compare Properties",profile:"My Profile",bookings:"My Bookings",reviews:"My Reviews",notifications:"Notifications",support:"Help & Support"};
 const propertyTables=["hostels","tiffins","cafes","libraries","bookstores"];
@@ -901,11 +901,16 @@ $("saveProfileBtn").addEventListener("click",async()=>{
     const {data,error}=await supabaseClient.from("profiles").update({full_name:fullName,phone:phone||null,address:address||null}).eq("id",currentUser.id).select("id,full_name,phone,email,address,role").single();
     if(error)throw error;
     currentProfile=data;
-    await saveStudentPreferences({
-      type:$("prefType").value,
-      area:$("prefArea").value.trim(),
-      budget:$("prefBudget").value.trim()
-    });
+    try{
+      await saveStudentPreferences({
+        type:$("prefType").value,
+        area:$("prefArea").value.trim(),
+        budget:$("prefBudget").value.trim()
+      });
+    }catch(preferenceError){
+      renderProfile();
+      throw new Error("Profile details were saved, but preferences were not: "+preferenceError.message);
+    }
     renderProfile();showToast("Profile and preferences updated successfully.")
   }catch(e){console.error(e);showToast(e.message||"Profile could not be updated.")}
   finally{button.disabled=false;button.textContent="Save Profile"}
@@ -993,6 +998,8 @@ async function renderNotifications(){
   }
   const rows=data||[],unread=rows.filter(row=>!row.read_at).length;
   $("notificationDot").classList.toggle("hidden",unread===0);
+  const notificationBell=document.querySelector('[data-section="notifications"][aria-label="Notifications"]');
+  if(notificationBell)notificationBell.setAttribute("aria-label",unread?"Notifications, "+unread+" unread":"Notifications");
   $("notificationSummary").textContent=unread?unread+" unread notification"+(unread===1?"":"s"):"You are all caught up.";
   $("markAllNotificationsReadBtn").disabled=unread===0;
   if(!rows.length){
@@ -1032,6 +1039,7 @@ async function markAllStudentNotificationsRead(){
   showToast("All notifications marked as read.");
 }
 window.markAllStudentNotificationsRead=markAllStudentNotificationsRead;
+function scheduleNotificationRefresh(){clearTimeout(notificationRefreshTimer);notificationRefreshTimer=setTimeout(()=>renderNotifications(),200)}
 async function submitSupportQuery(e){
   e.preventDefault();
   if(!currentUser){showToast("Please login again.");return}
@@ -1092,7 +1100,7 @@ function subscribeRealtime(){
     .on("postgres_changes",{event:"*",schema:"public",table:"reviews",filter:"student_id=eq."+currentUser.id},scheduleDashboardRefresh)
     .on("postgres_changes",{event:"*",schema:"public",table:"student_saved_properties",filter:"user_id=eq."+currentUser.id},refreshStudentCollectionsFromCloud)
     .on("postgres_changes",{event:"*",schema:"public",table:"student_property_comparisons",filter:"user_id=eq."+currentUser.id},refreshStudentCollectionsFromCloud)
-    .on("postgres_changes",{event:"*",schema:"public",table:"student_notifications",filter:"user_id=eq."+currentUser.id},renderNotifications)
+    .on("postgres_changes",{event:"*",schema:"public",table:"student_notifications",filter:"user_id=eq."+currentUser.id},scheduleNotificationRefresh)
     .on("postgres_changes",{event:"UPDATE",schema:"public",table:"profiles",filter:"id=eq."+currentUser.id},async()=>{if(await loadAccount())scheduleDashboardRefresh()})
     .subscribe()
 }
