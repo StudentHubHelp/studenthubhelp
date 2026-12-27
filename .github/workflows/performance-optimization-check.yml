@@ -169,6 +169,7 @@ jobs:
             echo "$line" >> "$GITHUB_STEP_SUMMARY"
           done
       - name: Lighthouse mobile/tablet/desktop baseline on GitHub production
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         timeout-minutes: 20
         shell: bash
         run: |
@@ -214,6 +215,7 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '# Lighthouse production baseline\n\nThese reports measure the currently deployed GitHub production site, not the unmerged PR branch. Times are milliseconds; CLS is unitless.\n\n'+table+'\n');
           NODE
       - name: Upload Lighthouse baseline reports
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: performance-lighthouse-baseline
