@@ -3161,6 +3161,34 @@ window.addEventListener("resize", () => {
    AUTH
 ========================================================= */
 
+let ownerSessionMonitor=null,ownerSessionCheckRunning=false;
+async function validateOwnerDashboardSession(failClosed=true){
+  if(ownerSessionCheckRunning)return true;
+  ownerSessionCheckRunning=true;
+  try{
+    const {data:active,error}=await db.rpc("validate_dashboard_session");
+    if(error){
+      console.error("Owner session validation:",error);
+      if(!failClosed)return true;
+    }else if(active===true){
+      return true;
+    }
+    await db.auth.signOut({scope:"local"}).catch(()=>{});
+    window.location.replace("auth.html");
+    return false;
+  }finally{
+    ownerSessionCheckRunning=false;
+  }
+}
+function startOwnerSessionMonitor(){
+  if(ownerSessionMonitor)clearInterval(ownerSessionMonitor);
+  ownerSessionMonitor=setInterval(()=>validateOwnerDashboardSession(false),10000);
+  window.addEventListener("focus",()=>validateOwnerDashboardSession(false));
+  document.addEventListener("visibilitychange",()=>{
+    if(!document.hidden)validateOwnerDashboardSession(false);
+  });
+}
+
 async function checkAuth(){
 
   const {data,error} = await db.auth.getSession();
@@ -3186,7 +3214,7 @@ async function checkAuth(){
   if(profileError){
     console.error("Owner role check:",profileError);
     showToast("Unable to verify owner access. Please try again.","error");
-    await db.auth.signOut();
+    await db.auth.signOut({scope:"local"});
     window.location.replace("auth.html");
     return false;
   }
@@ -3205,10 +3233,12 @@ async function checkAuth(){
   }
 
   if(role !== "owner" || status !== "active"){
-    await db.auth.signOut();
+    await db.auth.signOut({scope:"local"});
     window.location.replace("auth.html");
     return false;
   }
+
+  if(!await validateOwnerDashboardSession(true))return false;
 
   currentProfile = profile;
   const claimEmailInput=document.getElementById("claimEmail");
@@ -5906,7 +5936,7 @@ document
       const button = document.getElementById("logoutBtn");
       if(button) button.disabled = true;
       try {
-        const {error} = await db.auth.signOut();
+        const {error} = await db.auth.signOut({scope:"local"});
         if(error) throw error;
         window.location.replace("auth.html");
       } catch(error) {
@@ -6152,6 +6182,8 @@ async function init(){
 
   if(!authenticated)
     return;
+
+  startOwnerSessionMonitor();
 
   await Promise.all([
     loadProfile(),
