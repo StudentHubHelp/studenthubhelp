@@ -166,11 +166,11 @@ function propUrl(row){
   return new URL('properties/'+encodeURIComponent(row.type)+'/'+encodeURIComponent(propertySlug)+'/',BASE).href;
 }
 const CATEGORY_BANNERS = {
-  hostel: '/hostel-banner.png',
-  tiffin: '/tiffin-banner.png',
-  library: '/library-banner.png',
-  cafe: '/cafe-banner.png',
-  bookstore: '/bookstore-banner.png'
+  hostel: '/assets/optimized/q50/hostel-banner.webp',
+  tiffin: '/assets/optimized/q50/tiffin-banner.webp',
+  library: '/assets/optimized/q50/library-banner.webp',
+  cafe: '/assets/optimized/q50/cafe-banner.webp',
+  bookstore: '/assets/optimized/q50/bookstore-banner.webp'
 };
 function firstImageUrl(record) {
   const keys = ['images', 'image', 'image_urls', 'gallery_images', 'gallery', 'photos', 'image_url', 'photo_url', 'property_images'];
@@ -308,7 +308,7 @@ function titleForCoaching(coach,city){
 function card(row,depth,options={}){
   const href=rel(depth,propUrl(row));
   const bits=[row.area,row.city,row.address].filter(Boolean);
-  const banner=rel(depth,new URL(CATEGORY_BANNERS[row.type]||'/hostel-banner.png',BASE).href);
+  const banner=rel(depth,new URL(CATEGORY_BANNERS[row.type]||'/assets/optimized/q50/hostel-banner.webp',BASE).href);
   const image=firstImageUrl(row)||banner;
   const status=row.verified===true?'<span class="badge">✓ Verified</span>':'<span class="badge">Active · Details Provided</span>';
   const details=options.details?[

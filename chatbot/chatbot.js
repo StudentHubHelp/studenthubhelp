@@ -7,11 +7,11 @@ const CFG = {
   url:'https://idurlccrarznnnqixxsd.supabase.co',
   anon:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlkdXJsY2NyYXJ6bm5ucWl4eHNkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc5ODY3NTgsImV4cCI6MjEwMzU2Mjc1OH0.pq_rza98twL-SETqm_6TGNzsPCkVJxwjocFUeLB1yMA',
   categories:{
-    hostel:{table:'hostels',label:'Hostel / PG',icon:'🏠',banner:'/hostel-banner.png',aliases:['hostel','hostals','hostal','pg','paying guest','accommodation','room','rooms','हॉस्टल','पीजी']},
-    tiffin:{table:'tiffins',label:'Tiffin / Mess',icon:'🍱',banner:'/tiffin-banner.png',aliases:['tiffin','tifin','mess','dabba','food service','meal','टिफिन','मेस']},
-    library:{table:'libraries',label:'Library',icon:'📚',banner:'/library-banner.png',aliases:['library','libraries','reading room','study room','self study','लाइब्रेरी','पुस्तकालय']},
-    cafe:{table:'cafes',label:'Cafe',icon:'☕',banner:'/cafe-banner.png',aliases:['cafe','cafes','café','coffee shop','कैफे','कॉफी']},
-    bookstore:{table:'bookstores',label:'Book Store',icon:'📖',banner:'/bookstore-banner.png',aliases:['bookstore','book store','book shop','bookshop','stationery','books','किताब','स्टेशनरी']}
+    hostel:{table:'hostels',label:'Hostel / PG',icon:'🏠',banner:'/assets/optimized/q50/hostel-banner.webp',aliases:['hostel','hostals','hostal','pg','paying guest','accommodation','room','rooms','हॉस्टल','पीजी']},
+    tiffin:{table:'tiffins',label:'Tiffin / Mess',icon:'🍱',banner:'/assets/optimized/q50/tiffin-banner.webp',aliases:['tiffin','tifin','mess','dabba','food service','meal','टिफिन','मेस']},
+    library:{table:'libraries',label:'Library',icon:'📚',banner:'/assets/optimized/q50/library-banner.webp',aliases:['library','libraries','reading room','study room','self study','लाइब्रेरी','पुस्तकालय']},
+    cafe:{table:'cafes',label:'Cafe',icon:'☕',banner:'/assets/optimized/q50/cafe-banner.webp',aliases:['cafe','cafes','café','coffee shop','कैफे','कॉफी']},
+    bookstore:{table:'bookstores',label:'Book Store',icon:'📖',banner:'/assets/optimized/q50/bookstore-banner.webp',aliases:['bookstore','book store','book shop','bookshop','stationery','books','किताब','स्टेशनरी']}
   },
   contactEmail:'support@studenthubhelp.in',
   instagram:'https://www.instagram.com/studenthubhelp/',

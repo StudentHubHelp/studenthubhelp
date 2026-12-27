@@ -371,16 +371,18 @@
   }
 
   const CATEGORY_BANNERS = {
-    hostel: { path: '/hostel-banner.png', label: 'HOSTEL & PG', icon: '⌂', title: 'A place to call home' },
-    tiffin: { path: '/tiffin-banner.png', label: 'TIFFIN & MESS', icon: '◒', title: 'Everyday meals, nearby' },
-    library: { path: '/library-banner.png', label: 'LIBRARY', icon: '▤', title: 'Space to focus' },
-    cafe: { path: '/cafe-banner.png', label: 'CAFE', icon: '☕', title: 'Your student hangout' },
-    bookstore: { path: '/bookstore-banner.png', label: 'BOOKSTORE', icon: '▣', title: 'Books & essentials' }
+    hostel: { path: '/hostel-banner.png', avif: '/assets/optimized/avif45/hostel-banner.avif', webp: '/assets/optimized/q50/hostel-banner.webp', label: 'HOSTEL & PG', icon: '⌂', title: 'A place to call home' },
+    tiffin: { path: '/tiffin-banner.png', avif: '/assets/optimized/avif45/tiffin-banner.avif', webp: '/assets/optimized/q50/tiffin-banner.webp', label: 'TIFFIN & MESS', icon: '◒', title: 'Everyday meals, nearby' },
+    library: { path: '/library-banner.png', avif: '/assets/optimized/avif45/library-banner.avif', webp: '/assets/optimized/q50/library-banner.webp', label: 'LIBRARY', icon: '▤', title: 'Space to focus' },
+    cafe: { path: '/cafe-banner.png', avif: '/assets/optimized/avif45/cafe-banner.avif', webp: '/assets/optimized/q50/cafe-banner.webp', label: 'CAFE', icon: '☕', title: 'Your student hangout' },
+    bookstore: { path: '/bookstore-banner.png', avif: '/assets/optimized/avif45/bookstore-banner.avif', webp: '/assets/optimized/q50/bookstore-banner.webp', label: 'BOOKSTORE', icon: '▣', title: 'Books & essentials' }
   };
   const categoryBannerMarkup = (source) => {
     const banner = CATEGORY_BANNERS[source.key] || CATEGORY_BANNERS.hostel;
-    const imageLayer = "linear-gradient(90deg, rgba(5, 25, 18, .72), rgba(5, 25, 18, .18)), url('" + banner.path + "')";
-    return '<div class="listing-category-banner listing-category-banner--' + esc(source.key) + '" role="img" aria-label="' + esc(banner.label + ' category banner') + '" style="background-image:' + imageLayer + ';background-size:cover;background-position:center;background-repeat:no-repeat">' +
+    const overlay = "linear-gradient(90deg, rgba(5, 25, 18, .72), rgba(5, 25, 18, .18))";
+    const imageLayer = overlay + ", url('" + banner.path + "')";
+    const modernImageLayer = overlay + ", image-set(url('" + banner.avif + "') type('image/avif'), url('" + banner.webp + "') type('image/webp'), url('" + banner.path + "') type('image/png'))";
+    return '<div class="listing-category-banner listing-category-banner--' + esc(source.key) + '" role="img" aria-label="' + esc(banner.label + ' category banner') + '" style="background-image:' + imageLayer + ';background-image:' + modernImageLayer + ';background-size:cover;background-position:center;background-repeat:no-repeat">' +
       '<span class="category-banner-icon" aria-hidden="true">' + banner.icon + '</span>' +
       '<span class="category-banner-copy"><strong>' + esc(banner.title) + '</strong><small>' + esc(banner.label) + ' · STUDENTHUBHELP</small></span>' +
       '<span class="category-banner-orbit" aria-hidden="true"></span></div>';
