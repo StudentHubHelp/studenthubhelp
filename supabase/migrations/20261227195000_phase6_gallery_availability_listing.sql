@@ -658,7 +658,7 @@ begin
  update public.listing_requests set status='approved',admin_note='Auto approved: all mandatory automated checks passed. Verification remains admin-only.',updated_at=now() where id=p_request_id;
  return jsonb_build_object('request_id',p_request_id,'property_table',target_table,'property_id',new_property_id,'id',new_id,'status','approved','city',resolved_city,'slug',new_slug,'verified',false);
 end;
-$function$
+$function$;
 
 
 COMMENT ON COLUMN public.listing_requests.image_paths IS
