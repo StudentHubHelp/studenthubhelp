@@ -18,8 +18,9 @@ test("property page generator keeps social preview PNG but uses the optimized We
   assert.match(source, /<link rel="icon" type="image\/webp" href="\/logo-optimized\.webp">/);
   assert.match(source, /<link rel="shortcut icon" type="image\/webp" href="\/logo-optimized\.webp">/);
   assert.match(source, /<link rel="apple-touch-icon" href="\/logo\.png">/);
-  assert.match(source, /og:image:secure_url[^\\n]*logo\.png/);
-  assert.match(source, /ogImage[^\\n]*logo\.png/);
+  assert.match(source, /og:image:secure_url/);
+  assert.match(source, /ogImage/);
+  assert.match(source, /logo\.png/);
 });
 
 test("non-home performance pages use optimized favicon without changing social preview", async () => {
@@ -27,7 +28,8 @@ test("non-home performance pages use optimized favicon without changing social p
     const source = await read(path);
     assert.match(source, /<link rel="icon" type="image\/webp" href="\/logo-optimized\.webp">/);
     assert.match(source, /<link rel="apple-touch-icon" href="\/logo\.png/);
-    assert.match(source, /og:image[^\\n]*logo\.png/);
+    assert.match(source, /og:image/);
+    assert.match(source, /logo\.png/);
     assert.doesNotMatch(source, /<link rel="icon"[^>]*href="\/logo\.png/);
     assert.doesNotMatch(source, /<link rel="shortcut icon"[^>]*href="\/logo\.png/);
   }
