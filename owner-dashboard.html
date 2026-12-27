@@ -6130,7 +6130,22 @@ window.closeModal =
    INITIALIZATION
 ========================================================= */
 
+async function logoutOnRefresh(){
+  const navigation=performance.getEntriesByType("navigation")[0];
+  if(navigation?.type!=="reload")return false;
+  try{
+    const {error}=await db.auth.signOut({scope:"local"});
+    if(error)console.error("Owner refresh logout:",error);
+  }catch(error){
+    console.error("Owner refresh logout:",error);
+  }
+  window.location.replace("auth.html");
+  return true;
+}
+
 async function init(){
+
+  if(await logoutOnRefresh())return;
 
   const authenticated =
     await checkAuth();
