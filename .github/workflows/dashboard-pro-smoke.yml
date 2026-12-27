@@ -55,13 +55,14 @@ jobs:
             owner_ok=false
             css_ok=false
             student_ui_ok=false
+            student_ui_link=false
             grep -q 'href="dashboard-pro.css"' "$tmpdir/student.html" 2>/dev/null && student_ok=true
             grep -q 'href="dashboard-pro.css"' "$tmpdir/owner.html" 2>/dev/null && owner_ok=true
-            grep -q 'href="student-dashboard-ui.css"' "$tmpdir/student.html" 2>/dev/null && student_ok=true
+            grep -q 'href="student-dashboard-ui.css"' "$tmpdir/student.html" 2>/dev/null && student_ui_link=true
             grep -q -- '--dp-forest:#0F3C2D' "$tmpdir/dashboard-pro.css" 2>/dev/null && css_ok=true
             grep -q -- '--sd3-forest: #0F3C2D' "$tmpdir/student-dashboard-ui.css" 2>/dev/null && student_ui_ok=true
-            echo "Attempt $attempt/20: student=$student_status ($student_ok), owner=$owner_status ($owner_ok), shared-css=$css_status ($css_ok), student-ui=$student_ui_status ($student_ui_ok)"
-            if [[ "$student_status" == "200" && "$owner_status" == "200" && "$css_status" == "200" && "$student_ui_status" == "200" && "$student_ok" == "true" && "$owner_ok" == "true" && "$css_ok" == "true" && "$student_ui_ok" == "true" ]]; then
+            echo "Attempt $attempt/20: student=$student_status ($student_ok), owner=$owner_status ($owner_ok), shared-css=$css_status ($css_ok), student-ui=$student_ui_status ($student_ui_ok), student-ui-link=$student_ui_link"
+            if [[ "$student_status" == "200" && "$owner_status" == "200" && "$css_status" == "200" && "$student_ui_status" == "200" && "$student_ok" == "true" && "$owner_ok" == "true" && "$css_ok" == "true" && "$student_ui_link" == "true" && "$student_ui_ok" == "true" ]]; then
               echo "GitHub Pages production verified: both dashboards and the dedicated Student Dashboard stylesheet are live."
               exit 0
             fi
