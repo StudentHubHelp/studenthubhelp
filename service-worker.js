@@ -1,16 +1,41 @@
 /* StudentHubHelp PWA service worker.
-   Offline shell caching is limited to the public homepage and existing logo.
-   Supabase/API/auth data is never cached.
-   Background/periodic sync refresh only the public shell.
-   Push events display notifications when a configured push service sends them. */
-const CACHE_NAME = "studenthubhelp-static-v6";
+   Cache only public same-origin shell assets. Never cache Supabase, auth, account,
+   or private API responses. The admin dashboard uses its own scoped service worker. */
+const CACHE_NAME = "studenthubhelp-static-v7";
 const OFFLINE_URL = "/index.html";
-const STATIC_ASSETS = [OFFLINE_URL, "/logo.png", "/hostel-banner.png", "/tiffin-banner.png", "/cafe-banner.png", "/library-banner.png", "/bookstore-banner.png"];
+const CACHE_FIRST_ASSETS = [
+  "/logo.png",
+  "/hostel-banner.png",
+  "/tiffin-banner.png",
+  "/cafe-banner.png",
+  "/library-banner.png",
+  "/bookstore-banner.png",
+  "/assets/css/site-header.css",
+  "/assets/css/site-theme.css",
+  "/assets/css/homepage.css",
+  "/assets/css/resources.css",
+  "/assets/premium-location.css",
+  "/assets/sikar-premium.css",
+  "/chatbot/chatbot.css",
+];
+const NETWORK_FIRST_ASSETS = [
+  "/performance.js",
+  "/js/site-header.js",
+  "/js/homepage.js",
+  "/js/homepage-global-search.js",
+  "/js/smart-search-experience.js",
+  "/js/nearby-search.js",
+  "/js/finder-power-search.js",
+  "/js/finder-mobile-nav.js",
+  "/js/booking-control.js",
+  "/chatbot/chatbot.js",
+];
+const STATIC_ASSETS = [OFFLINE_URL, ...CACHE_FIRST_ASSETS, ...NETWORK_FIRST_ASSETS];
 const SYNC_TAG = "studenthubhelp-refresh-shell";
 
 async function refreshPublicShell() {
   const cache = await caches.open(CACHE_NAME);
-  for (const asset of STATIC_ASSETS) {
+  await Promise.all(STATIC_ASSETS.map(async (asset) => {
     try {
       const response = await fetch(asset, { cache: "no-cache" });
       if (response.ok && response.type === "basic") {
@@ -19,20 +44,20 @@ async function refreshPublicShell() {
     } catch (_) {
       // Keep the last cached copy when the network is unavailable.
     }
-  }
+  }));
 }
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then(async (cache) => {
-        // Cache individually so a missing optional asset does not break worker install.
-        for (const asset of STATIC_ASSETS) {
+        // Cache individually so one missing optional asset does not break worker install.
+        await Promise.all(STATIC_ASSETS.map(async (asset) => {
           try {
             const response = await fetch(asset);
-            if (response.ok) await cache.put(asset, response);
+            if (response.ok && response.type === "basic") await cache.put(asset, response);
           } catch (_) {}
-        }
+        }));
       })
       .then(() => self.skipWaiting())
   );
@@ -54,9 +79,12 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
 
+  // The admin dashboard has its own, more specific service-worker scope.
+  if (url.pathname.startsWith("/admin/")) return;
+
   // Never cache Supabase, authentication, functions, or API responses.
   if (url.pathname.startsWith("/rest/") || url.pathname.startsWith("/auth/") ||
-      url.pathname.startsWith("/functions/")) return;
+      url.pathname.startsWith("/functions/") || url.pathname.startsWith("/api/")) return;
 
   // Public listing snapshots are network-first, with offline cache fallback.
   if (url.pathname === "/data/public-listings.json") {
@@ -98,10 +126,35 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (STATIC_ASSETS.includes(url.pathname)) {
-    event.respondWith(
-      caches.match(request).then((cached) => cached || fetch(request))
-    );
+  // Keep public images and CSS cache-first for fast repeat visits.
+  if (CACHE_FIRST_ASSETS.includes(url.pathname)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const cached = await cache.match(url.pathname);
+      if (cached) return cached;
+      const response = await fetch(request);
+      if (response.ok && response.type === "basic") {
+        await cache.put(url.pathname, response.clone());
+      }
+      return response;
+    })());
+    return;
+  }
+
+  // JavaScript is network-first to avoid pinning a visitor to stale application code.
+  if (NETWORK_FIRST_ASSETS.includes(url.pathname)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const response = await fetch(request, { cache: "no-cache" });
+        if (response.ok && response.type === "basic") {
+          await cache.put(url.pathname, response.clone());
+        }
+        return response;
+      } catch (_) {
+        return (await cache.match(url.pathname)) || Response.error();
+      }
+    })());
   }
 });
 
