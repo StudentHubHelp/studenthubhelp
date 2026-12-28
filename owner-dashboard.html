@@ -4279,6 +4279,10 @@ async function saveProperty(key){
     showToast("Available beds cannot exceed total beds.","error");
     return;
   }
+  if((payload.total_beds == null) !== (payload.available_beds == null)){showToast("Enter both total beds and available beds, or leave both blank.","error");return;}
+  if((payload.seating_capacity == null) !== (payload.available_seats == null) && ["libraries","cafes"].includes(p.table)){showToast("Enter both seating capacity and available seats, or leave both blank.","error");return;}
+  if((payload.daily_meal_capacity == null) !== (payload.available_meal_slots == null) && p.table==="tiffins"){showToast("Enter both daily meal capacity and available meal slots, or leave both blank.","error");return;}
+  if((payload.total_stock == null) !== (payload.available_stock == null) && p.table==="bookstores"){showToast("Enter both total stock and available stock, or leave both blank.","error");return;}
   if(payload.seating_capacity != null && payload.available_seats != null && payload.available_seats > payload.seating_capacity){
     showToast("Available seats cannot exceed seating capacity.","error"); return;
   }
