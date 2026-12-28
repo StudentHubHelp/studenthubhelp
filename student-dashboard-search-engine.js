@@ -5,12 +5,12 @@
       const raw = String(value ?? '');
       const normalized = window.normalizeLocationText
         ? window.normalizeLocationText(raw)
-        : raw.normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^\\p{L}\\p{N}₹]+/gu,' ').replace(/\\s+/g,' ').trim();
+        : raw.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}₹]+/gu,' ').replace(/\s+/g,' ').trim();
       return normalized;
     };
     window.ranked = function(rows, query) {
       const q = norm(query);
-      const tokens = q.split(/\\s+/).filter(Boolean);
+      const tokens = q.split(/\s+/).filter(Boolean);
       return (Array.isArray(rows) ? rows : []).map(row => {
         const name = norm(row.name || row.property_name || row.title || row.service_name || '');
         const location = norm([row.area,row.city,row.address,row.locality,row.location,row.landmark,row.nearby_coaching].filter(Boolean).join(' '));
