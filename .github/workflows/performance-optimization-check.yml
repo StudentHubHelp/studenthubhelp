@@ -374,7 +374,9 @@ jobs:
           assert 'this.nextElementSibling.hidden=false' in search, "Broken listing images must reveal the placeholder"
           assert "fetchpriority=\"'+(index===0?'high':'low')+'\"" in property_page, "Real property hero photos must retain high priority"
           category_fallback = property_page.split("function categoryBanner", 1)[1].split("\n", 1)[0]
-          assert "PHOTO NOT PROVIDED" in category_fallback and "<img" not in category_fallback and "cfg.banner" not in category_fallback, "Missing-photo property galleries must use a CSS placeholder"
+          assert "<img" in category_fallback and "category-banner-image" in category_fallback, "Missing-photo property galleries must render the category banner image"
+          assert ".gallery-fallback>.category-banner::before" in property_page and "background-size:cover" in property_page, "Category banner must fill unused hero width with a matching backdrop"
+          assert "object-fit:contain" in property_page, "Category banner artwork must remain uncropped"
           assert search.index("search-query-parser.js") < search.index("search-phase6-universal.js"), "Search parser must remain before Phase 6"
           print("Optimized logo, accessible image fallbacks, property hero priority, and search script order: PASS")
           PY
