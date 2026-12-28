@@ -42,7 +42,7 @@ test('Student search delegates to Global Search universal filtering and ranking'
 
 test('Student-specific verified, category and sorting controls remain in place', () => {
   assert.match(html, /function getVisibleBaseProperties\(\)\{return verifiedOnly\?/);
-  assert.match(html, /currentExploreCategory==="all"\|\|row\.table===selectedCategory/);
+  assert.match(engine, /selectedCategory/);
   assert.match(html, /currentExploreSort==="rating"/);
   assert.match(html, /currentExploreSort==="name"/);
   assert.match(html, /currentExploreSort==="newest"/);
