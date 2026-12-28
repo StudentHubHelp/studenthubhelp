@@ -48,3 +48,12 @@ test('Student-specific verified, category and sorting controls remain in place',
   assert.match(html, /currentExploreSort==="newest"/);
   assert.match(html, /function clearExploreFilters\(\)[\s\S]*?verifiedOnly=true/);
 });
+
+test('Both Student searchbars provide accessible keyboard-operable suggestions', () => {
+  assert.match(engine, /attachSuggestions\('overviewSearchInput','handleOverviewSearch'\)/);
+  assert.match(engine, /attachSuggestions\('exploreSearchInput','handleExploreSearch'\)/);
+  assert.match(engine, /aria-autocomplete/);
+  assert.match(engine, /ArrowDown/);
+  assert.match(engine, /event\.key === 'Escape'/);
+  assert.match(engine, /slice\(0,6\)/);
+});
