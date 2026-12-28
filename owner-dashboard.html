@@ -1771,7 +1771,7 @@ body:not(.student-dashboard):has(#section-overview) button:focus-visible,body:no
 <link rel="stylesheet" href="/css/booking-pause.css">
 <script src="/js/booking-control.js"></script>
 
-  <link rel="stylesheet" href="mobile.css">
+  <!-- Responsive behavior is provided by owner-dashboard-ui.css. -->
 </head>
 
 <body class="owner-dashboard">
@@ -1885,6 +1885,8 @@ body:not(.student-dashboard):has(#section-overview) button:focus-visible,body:no
 <header class="topbar">
 
   <div style="display:flex;align-items:center">
+
+    <button class="mobile-menu" id="ownerMobileMenuButton" type="button" aria-label="Open dashboard menu" aria-controls="sidebar" aria-expanded="false"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
 
     <div class="top-title">
       <h1 id="pageTitle">Owner Dashboard</h1>
@@ -3102,6 +3104,7 @@ document
 
   });
 
+const ownerMobileMenuButton = document.getElementById("ownerMobileMenuButton");
 function closeOwnerMobileSidebar(){
   const sidebar = document.getElementById("sidebar");
   const overlay = document.getElementById("ownerSidebarOverlay");
@@ -3110,7 +3113,25 @@ function closeOwnerMobileSidebar(){
   overlay.hidden = true;
   overlay.setAttribute("aria-hidden", "true");
   document.body.classList.remove("owner-sidebar-open");
+  ownerMobileMenuButton?.setAttribute("aria-expanded", "false");
 }
+
+function openOwnerMobileSidebar(){
+  const sidebar = document.getElementById("sidebar");
+  const overlay = document.getElementById("ownerSidebarOverlay");
+  if(!sidebar || !overlay) return;
+  sidebar.classList.add("open");
+  overlay.hidden = false;
+  overlay.setAttribute("aria-hidden", "false");
+  document.body.classList.add("owner-sidebar-open");
+  ownerMobileMenuButton?.setAttribute("aria-expanded", "true");
+}
+
+ownerMobileMenuButton?.addEventListener("click", () => {
+  const sidebar = document.getElementById("sidebar");
+  if(sidebar?.classList.contains("open")) closeOwnerMobileSidebar();
+  else openOwnerMobileSidebar();
+});
 
 document.getElementById("ownerSidebarOverlay")?.addEventListener("click", closeOwnerMobileSidebar);
 document.addEventListener("keydown", event => {
