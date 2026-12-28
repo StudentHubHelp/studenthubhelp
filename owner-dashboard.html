@@ -5277,6 +5277,8 @@ function renderAvailability(){
               "daily_plan",
               p.daily_plan
             )}
+            ${inputField("Daily Meal Capacity","daily_meal_capacity",p.daily_meal_capacity,"number")}
+            ${inputField("Available Meal Slots","available_meal_slots",p.available_meal_slots,"number")}
 
           </div>
 
@@ -5293,14 +5295,17 @@ function renderAvailability(){
         content = `
           <div class="form-grid">
             ${inputField("Seating Capacity","seating_capacity",p.seating_capacity,"number")}
+            ${inputField("Available Seats","available_seats",p.available_seats,"number")}
           </div>
-          <button class="btn primary" onclick="saveAvailability('${esc(propertyKey(p))}',this)">Save Capacity</button>
+          <button class="btn primary" onclick="saveAvailability('${esc(propertyKey(p))}',this)">Save Availability</button>
         `;
       }else if(p.table === "bookstores"){
         content = `
-          <p style="color:var(--shh-brand-muted);font-size:11px;line-height:1.7;">
-            Stock-level inventory is not tracked for Bookstores. Manage opening hours, contact details and books/services in Manage Property.
-          </p>
+          <div class="form-grid">
+            ${inputField("Total Stock","total_stock",p.total_stock,"number")}
+            ${inputField("Available Stock","available_stock",p.available_stock,"number")}
+          </div>
+          <button class="btn primary" onclick="saveAvailability('${esc(propertyKey(p))}',this)">Save Stock Availability</button>
         `;
       }else{
         content = `
@@ -5360,9 +5365,10 @@ async function saveAvailability(key,button){
   const payload = {};
   const numericFields = [
     "total_beds","available_beds","seating_capacity","available_seats",
+    "daily_meal_capacity","available_meal_slots","total_stock","available_stock",
     "monthly_plan","weekly_plan","daily_plan"
   ];
-  const integerFields = ["total_beds","available_beds","seating_capacity","available_seats"];
+  const integerFields = ["total_beds","available_beds","seating_capacity","available_seats","daily_meal_capacity","available_meal_slots","total_stock","available_stock"];
 
   for(const el of inputs){
     const field = el.dataset.field;
@@ -5406,17 +5412,20 @@ async function saveAvailability(key,button){
     return;
   }
 
-  if(p.table === "libraries"){
-    const capacity = payload.seating_capacity;
-    const available = payload.available_seats;
-    if((capacity === null) !== (available === null)){
-      showToast("Enter both seating capacity and available seats, or leave both blank.","error");
-      return;
-    }
-    if(capacity !== null && available !== null && available > capacity){
-      showToast("Available seats cannot exceed seating capacity.","error");
-      return;
-    }
+  if(["libraries","cafes"].includes(p.table)){
+    const capacity=payload.seating_capacity,available=payload.available_seats;
+    if((capacity===null)!==(available===null)){showToast("Enter both seating capacity and available seats, or leave both blank.","error");return;}
+    if(capacity!==null&&available!==null&&available>capacity){showToast("Available seats cannot exceed seating capacity.","error");return;}
+  }
+  if(p.table==="tiffins"){
+    const capacity=payload.daily_meal_capacity,available=payload.available_meal_slots;
+    if((capacity===null)!==(available===null)){showToast("Enter both daily meal capacity and available meal slots, or leave both blank.","error");return;}
+    if(capacity!==null&&available!==null&&available>capacity){showToast("Available meal slots cannot exceed daily meal capacity.","error");return;}
+  }
+  if(p.table==="bookstores"){
+    const total=payload.total_stock,available=payload.available_stock;
+    if((total===null)!==(available===null)){showToast("Enter both total stock and available stock, or leave both blank.","error");return;}
+    if(total!==null&&available!==null&&available>total){showToast("Available stock cannot exceed total stock.","error");return;}
   }
 
   const {data,error} = await db
