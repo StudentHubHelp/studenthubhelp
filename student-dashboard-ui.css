@@ -540,3 +540,60 @@ body.student-dashboard textarea:focus-visible {
     touch-action:manipulation;
   }
 }
+
+/* Student sidebar viewport layout: keep navigation and logout inside one screen. */
+@media (min-width: 1024px) {
+  body.student-dashboard > .min-h-screen > #sidebar,
+  body.student-dashboard #sidebar {
+    position: sticky !important;
+    inset-block-start: 0 !important;
+    align-self: flex-start !important;
+    display: flex !important;
+    flex-direction: column !important;
+    width: 278px !important;
+    height: 100vh !important;
+    min-height: 100vh !important;
+    max-height: 100vh !important;
+    overflow: hidden !important;
+    flex: 0 0 278px !important;
+    translate: none !important;
+  }
+
+  body.student-dashboard #sidebar > nav {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  body.student-dashboard #sidebar > div:last-child {
+    flex: 0 0 auto !important;
+    margin-top: auto !important;
+    padding: 12px !important;
+  }
+}
+
+/* Preserve the existing mobile drawer behavior and its full-height scrolling. */
+@media (max-width: 1023.98px) {
+  body.student-dashboard #sidebar {
+    height: 100vh !important;
+    max-height: 100vh !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  body.student-dashboard #sidebar > nav {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+  }
+
+  body.student-dashboard #sidebar > div:last-child {
+    flex: 0 0 auto !important;
+    margin-top: auto !important;
+  }
+}
