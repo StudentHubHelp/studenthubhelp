@@ -512,6 +512,19 @@
   <div class="bg-black text-white px-5 py-4 rounded-2xl shadow-2xl border border-pink-200"><div id="toastMessage" class="text-sm font-bold"></div></div>
 </div>
 
+<script src="/student-dashboard-search-engine.js"></script>
+<script src="/js/location-intelligence-registry.js"></script>
+<script src="/js/nearby-search.js"></script>
+<script src="/search-query-parser.js"></script>
+<script src="/search-phase6-universal.js"></script>
+<script src="/search-relevance-fix.js"></script>
+<script src="/search-distance-intelligence.js"></script>
+<script src="/search-phase1-intelligence.js"></script>
+<script src="/search-phase2-intelligence.js"></script>
+<script src="/search-phase3-location-intelligence.js"></script>
+<script src="/search-phase4-final-fusion.js"></script>
+<script src="/search-phase5-natural-language.js"></script>
+
 <script>
 const SUPABASE_URL = "https://idurlccrarznnnqixxsd.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlkdXJsY2NyYXJ6bm5ucWl4eHNkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc5ODY3NTgsImV4cCI6MjEwMzU2Mjc1OH0.pq_rza98twL-SETqm_6TGNzsPCkVJxwjocFUeLB1yMA";
@@ -740,7 +753,7 @@ function updateExploreCounts(){const base=getVisibleBaseProperties();$("count-al
 function reconcileSavedAndCompare(){updateCounters()}
 function filterExploreCategory(c){currentExploreCategory=c;document.querySelectorAll("#explorePills .pill").forEach(b=>b.classList.toggle("active",b.dataset.cat===c));renderExploreProperties()}
 window.filterExploreCategory=filterExploreCategory;
-function handleExploreSearch(v){currentExploreSearch=String(v||"").trim().toLowerCase();renderExploreProperties()}
+function handleExploreSearch(v){currentExploreSearch=String(v||"").trim();renderExploreProperties()}
 window.handleExploreSearch=handleExploreSearch;
 function setExploreSort(v){currentExploreSort=v;renderExploreProperties()}
 function toggleVerifiedOnly(){verifiedOnly=!verifiedOnly;$("verifiedFilter").classList.toggle("active",verifiedOnly);updateExploreCounts();renderExploreProperties()}
@@ -752,18 +765,14 @@ function getPropertyName(p){return p.name||p.property_name||p.title||"Property"}
 function getPrice(p){return p.monthly_rent||p.price||p.monthly_plan||p.monthly_fee||""}
 function getImage(p){return p.image||p.banner||p.photo||getCategoryBanner(p.table)}
 function getSearchText(p){return [getPropertyName(p),p.area,p.city,p.address,p.locality,p.location,p.description].filter(Boolean).join(" ").toLowerCase()}
-
-function tokenizeQuery(q){return String(q||"").toLowerCase().split(/[^a-z0-9]+/i).map(x=>x.trim()).filter(x=>x.length>=2)}
-function propertyRelevanceScore(p,q){const query=String(q||"").trim().toLowerCase();if(!query)return 0;const tokens=tokenizeQuery(query);const fields={name:getPropertyName(p).toLowerCase(),area:String(p.area||"").toLowerCase(),city:String(p.city||"").toLowerCase(),address:String(p.address||"").toLowerCase(),locality:String(p.locality||p.location||"").toLowerCase(),description:String(p.description||"").toLowerCase(),category:formatCategory(p.table).toLowerCase()};let score=0;const weights={name:24,area:20,address:14,locality:12,city:10,category:9,description:4};for(const k of Object.keys(fields)){if(fields[k].includes(query))score+=(k==="name"?100:k==="area"?80:k==="address"?60:k==="locality"?50:k==="city"?40:k==="category"?35:15);for(const t of tokens)if(fields[k].includes(t))score+=weights[k]}return score}
 function renderExploreProperties(){
-  let arr=getVisibleBaseProperties();
-  if(currentExploreCategory!=="all")arr=arr.filter(p=>p.table===currentExploreCategory);
-  if(currentExploreSearch)arr=arr.filter(p=>getSearchText(p).includes(currentExploreSearch));
+  const arr=window.StudentHubDashboardSearch
+    ? window.StudentHubDashboardSearch.search(getVisibleBaseProperties(),currentExploreSearch,currentExploreCategory)
+    : getVisibleBaseProperties().filter(p=>(currentExploreCategory==="all"||p.table===currentExploreCategory)&&(!currentExploreSearch||getSearchText(p).includes(currentExploreSearch)));
   if(currentExploreSort==="rating")arr.sort((a,b)=>(Number(b.rating)||0)-(Number(a.rating)||0));
   else if(currentExploreSort==="name")arr.sort((a,b)=>getPropertyName(a).localeCompare(getPropertyName(b)));
   else if(currentExploreSort==="newest")arr.sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)||Number(b.id)-Number(a.id));
-  else if(currentExploreSearch)arr.sort((a,b)=>propertyRelevanceScore(b,currentExploreSearch)-propertyRelevanceScore(a,currentExploreSearch)||(Number(b.rating)||0)-(Number(a.rating)||0));
-  $("resultSummary").textContent=`${arr.length} result${arr.length===1?"":"s"}`;
+  $("resultSummary").textContent=`${arr.length} result${arr.length===1?'':'s'}`;
   const c=$("exploreGrid");
   if(!arr.length){c.innerHTML='<div class="empty" style="grid-column:1/-1"><div class="text-3xl">🔎</div><div class="font-black mt-3 text-readable">No properties found</div><div class="text-sm mt-1">Try another search or filter.</div></div>';return}
   c.innerHTML=arr.map(renderPropertyCard).join("")
