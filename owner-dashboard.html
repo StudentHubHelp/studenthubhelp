@@ -308,18 +308,6 @@ a{
   padding:0 30px;
 }
 
-.mobile-menu{
-  display:none;
-
-  width:40px;
-  height:40px;
-
-  border:1px solid var(--border);
-  background:#fff;
-
-  border-radius:10px;
-}
-
 .top-title h1{
   font-family:Poppins;
   font-size:21px;
@@ -1180,10 +1168,6 @@ td{
     margin-left:0;
   }
 
-  .mobile-menu{
-    display:block;
-  }
-
   .topbar{
     padding:0 15px;
   }
@@ -1486,11 +1470,6 @@ textarea{
     font-size:9px;
   }
 
-  .mobile-menu{
-    width:38px;
-    height:38px;
-  }
-
   .stats{
     gap:8px;
   }
@@ -1551,7 +1530,6 @@ body:not(.student-dashboard):has(#section-overview) .main{margin-left:258px!impo
 body:not(.student-dashboard):has(#section-overview) .topbar{height:76px!important;margin:0!important;padding:0 clamp(18px,3vw,36px)!important;position:sticky!important;top:0!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:rgba(255,255,255,.97)!important;color:var(--ink)!important;box-shadow:0 3px 14px rgba(15,71,54,.035)!important;backdrop-filter:blur(14px)!important}
 body:not(.student-dashboard):has(#section-overview) .top-title h1{color:#18241f!important;font:800 20px/1.25 Inter,sans-serif!important}
 body:not(.student-dashboard):has(#section-overview) .top-title p{color:#718078!important;font-size:11px!important}
-body:not(.student-dashboard):has(#section-overview) .mobile-menu{display:none;background:#f7faf8!important;color:#0f4736!important;border:1px solid var(--line)!important;border-radius:11px!important}
 body:not(.student-dashboard):has(#section-overview) .top-actions{gap:9px!important;min-width:0}
 body:not(.student-dashboard):has(#section-overview) .live{display:flex!important;align-items:center;gap:7px;background:#eaf7ef!important;border:1px solid #ccebd7!important;color:#166534!important;border-radius:999px!important;padding:8px 11px!important;font-size:10px!important}
 body:not(.student-dashboard):has(#section-overview) .dot{background:#16a34a!important}
@@ -1648,7 +1626,6 @@ body:not(.student-dashboard):has(#section-overview) button:focus-visible,body:no
  body:not(.student-dashboard):has(#section-overview) .sidebar{transform:translateX(-100%)!important;transition:transform .22s ease!important}
  body:not(.student-dashboard):has(#section-overview) .sidebar.open{transform:translateX(0)!important}
  body:not(.student-dashboard):has(#section-overview) .main{margin-left:0!important}
- body:not(.student-dashboard):has(#section-overview) .mobile-menu{display:inline-flex!important;align-items:center;justify-content:center;width:40px;height:40px}
  body:not(.student-dashboard):has(#section-overview) .topbar{height:70px!important;padding:0 15px!important}
  body:not(.student-dashboard):has(#section-overview) .top-title{margin-left:8px}
  body:not(.student-dashboard):has(#section-overview) .top-title h1{font-size:17px!important}
@@ -1908,10 +1885,6 @@ body:not(.student-dashboard):has(#section-overview) button:focus-visible,body:no
 <header class="topbar">
 
   <div style="display:flex;align-items:center">
-
-    <button class="mobile-menu" id="mobileMenu" type="button" aria-label="Open dashboard menu" aria-controls="sidebar" aria-expanded="false">
-      <i class="fa-solid fa-bars"></i>
-    </button>
 
     <div class="top-title">
       <h1 id="pageTitle">Owner Dashboard</h1>
@@ -3129,28 +3102,17 @@ document
 
   });
 
-const ownerMobileMenuButton = document.getElementById("mobileMenu");
-
-function setOwnerMobileSidebar(open){
+function closeOwnerMobileSidebar(){
   const sidebar = document.getElementById("sidebar");
   const overlay = document.getElementById("ownerSidebarOverlay");
-  const shouldOpen = Boolean(open) && window.matchMedia("(max-width: 1100px)").matches;
-  sidebar.classList.toggle("open", shouldOpen);
-  overlay.hidden = !shouldOpen;
-  overlay.setAttribute("aria-hidden", String(!shouldOpen));
-  ownerMobileMenuButton.setAttribute("aria-expanded", String(shouldOpen));
-  ownerMobileMenuButton.setAttribute("aria-label", shouldOpen ? "Close dashboard menu" : "Open dashboard menu");
-  document.body.classList.toggle("owner-sidebar-open", shouldOpen);
+  if(!sidebar || !overlay) return;
+  sidebar.classList.remove("open");
+  overlay.hidden = true;
+  overlay.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("owner-sidebar-open");
 }
 
-function closeOwnerMobileSidebar(){
-  setOwnerMobileSidebar(false);
-}
-
-ownerMobileMenuButton.addEventListener("click", () => {
-  setOwnerMobileSidebar(!document.getElementById("sidebar").classList.contains("open"));
-});
-document.getElementById("ownerSidebarOverlay").addEventListener("click", closeOwnerMobileSidebar);
+document.getElementById("ownerSidebarOverlay")?.addEventListener("click", closeOwnerMobileSidebar);
 document.addEventListener("keydown", event => {
   if(event.key === "Escape") closeOwnerMobileSidebar();
 });
