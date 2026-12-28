@@ -168,6 +168,8 @@ test("owner mobile navigation supports overlay, Escape, scroll lock and accessib
   assert.ok(owner.includes('aria-expanded="false"'));
   assert.ok(owner.includes('event.key === "Escape"'));
   assert.ok(owner.includes('ownerMobileMenuButton.setAttribute("aria-expanded"'));
+  assert.ok(owner.includes('ownerMobileMenuButton.setAttribute("aria-expanded", "true")'));
+  assert.ok(owner.includes('ownerMobileMenuButton.setAttribute("aria-expanded", "false")'));
   assert.ok(owner.includes('document.body.classList.toggle("owner-sidebar-open"'));
   assert.ok(ownerUi.includes(".owner-sidebar-overlay"));
   assert.ok(ownerUi.includes("body.owner-sidebar-open"));
