@@ -140,6 +140,16 @@ test("dashboard pages use isolated brand tokens without global mobile overrides"
   }
 });
 
+test("student desktop sidebar stays viewport-fixed with independently scrollable navigation and bottom logout", async () => {
+  const studentUi = await readFile(new URL("../student-dashboard-ui.css", import.meta.url), "utf8");
+  assert.ok(student.includes('class="sidebar fixed inset-y-0 left-0'));
+  assert.ok(!student.includes('class="sidebar fixed lg:static'));
+  assert.match(studentUi, /@media\s*\(min-width:\s*1024px\)[\s\S]*?body\.student-dashboard #sidebar\s*\{[\s\S]*?position:\s*fixed\s*!important/);
+  assert.match(studentUi, /body\.student-dashboard \.main-shell\s*\{[\s\S]*?margin-left:\s*278px\s*!important/);
+  assert.match(studentUi, /body\.student-dashboard #sidebar > nav\s*\{[\s\S]*?min-height:\s*0\s*!important[\s\S]*?overflow-y:\s*auto\s*!important/);
+  assert.match(studentUi, /body\.student-dashboard #sidebar > div:last-child\s*\{[\s\S]*?margin-top:\s*auto\s*!important/);
+});
+
 test("student mobile navigation retains overlay, keyboard dismissal and device-safe controls", async () => {
   const studentUi = await readFile(new URL("../student-dashboard-ui.css", import.meta.url), "utf8");
   assert.ok(student.includes('id="sidebarOverlay"'));
