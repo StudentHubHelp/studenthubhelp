@@ -161,7 +161,7 @@ test("student mobile navigation retains overlay, keyboard dismissal and device-s
   assert.ok(studentUi.includes("min-height:44px!important"));
 });
 
-test("owner mobile navigation supports overlay, Escape, scroll lock and accessible menu state", async () => {
+test("owner mobile navigation supports overlay, Escape, scroll lock and accessible menu state", async () => { // Covers the real Owner menu trigger and state synchronization.
   const ownerUi = await readFile(new URL("../owner-dashboard-ui.css", import.meta.url), "utf8");
   assert.ok(owner.includes('id="ownerSidebarOverlay"'));
   assert.ok(owner.includes('aria-controls="sidebar"'));
