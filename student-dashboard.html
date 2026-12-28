@@ -746,6 +746,7 @@ async function loadExploreProperties(force=false){
   }catch(e){console.error(e);c.innerHTML=`<div class="empty" style="grid-column:1/-1"><div class="text-3xl">⚠️</div><div class="font-black mt-3">Listings could not be loaded</div><div class="text-sm mt-1">${escapeHtml(e.message)}</div></div>`}
 }
 window.refreshExploreProperties=()=>loadExploreProperties(true);
+window.ensureStudentDashboardSearchData=()=>loadExploreProperties();
 function isVerified(p){return p?.verified===true||p?.is_verified===true||String(p?.verified).toLowerCase()==="true"||String(p?.is_verified).toLowerCase()==="true"||Number(p?.verified)===1||Number(p?.is_verified)===1}
 function normalizeCategoryType(type){const v=String(type||"").toLowerCase().trim().replace(/[-_\s]+/g,"");return({hostel:"hostels",hostels:"hostels",pg:"hostels",tiffin:"tiffins",tiffins:"tiffins",mess:"tiffins",cafe:"cafes",cafes:"cafes",library:"libraries",libraries:"libraries",bookstore:"bookstores",bookstores:"bookstores"})[v]||""}
 function getVisibleBaseProperties(){return verifiedOnly?allExploreProperties.filter(isVerified):[...allExploreProperties]}
@@ -777,6 +778,8 @@ function renderExploreProperties(){
   if(!arr.length){c.innerHTML='<div class="empty" style="grid-column:1/-1"><div class="text-3xl">🔎</div><div class="font-black mt-3 text-readable">No properties found</div><div class="text-sm mt-1">Try another search or filter.</div></div>';return}
   c.innerHTML=arr.map(renderPropertyCard).join("")
 }
+
+window.getStudentDashboardSearchResults=(query)=>window.StudentHubDashboardSearch.search(getVisibleBaseProperties(),query,currentExploreCategory);
 
 function renderPropertyCard(p){
   const name=getPropertyName(p),key=propertyKey(p),saved=savedKeys.has(key),comp=compareKeys.has(key),verified=isVerified(p),price=getPrice(p);
