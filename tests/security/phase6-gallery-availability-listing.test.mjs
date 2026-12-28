@@ -9,6 +9,8 @@ const migration = await readFile(
   new URL("../../supabase/migrations/20261227154110_phase6_gallery_availability_listing.sql", import.meta.url),
   "utf8",
 );
+const availabilityMigration = await readFile(new URL("../../supabase/migrations/20261228123215_add_category_availability_capacity_fields.sql", import.meta.url), "utf8");
+const propertyDetails = await readFile(new URL("../../property-details.html", import.meta.url), "utf8");
 
 test("owner gallery keeps exactly one main image and syncs property image fields", () => {
   assert.match(migration, /owner_property_images_one_main_per_property_uidx/);
@@ -66,21 +68,24 @@ test("category-specific listing data is validated and persisted", () => {
   assert.match(migration, /NOT EXISTS \([\s\S]{0,250}existing\.image_url = imgs\.url/);
 });
 
-test("availability updates validate integer capacity and keep unsupported stock tracking disabled", () => {
-  assert.match(owner, /const integerFields = \["total_beds","available_beds","seating_capacity","available_seats"\]/);
-  assert.match(owner, /Bed and seat counts must be whole non-negative numbers/);
+test("all five categories expose owner-editable availability with safe integer limits", () => {
+  assert.match(owner, /const integerFields = \["total_beds","available_beds","seating_capacity","available_seats","daily_meal_capacity","available_meal_slots","total_stock","available_stock"\]/);
   assert.match(owner, /Enter both total beds and available beds/);
   assert.match(owner, /Enter both seating capacity and available seats/);
-  assert.match(owner, /p\.table === "cafes"/);
-  assert.match(owner, /p\.table === "bookstores"/);
-  assert.match(owner, /Stock-level inventory is not tracked for Bookstores/);
-  for (const name of [
-    "hostels_total_beds_nonnegative_check",
-    "hostels_available_beds_lte_total_check",
-    "libraries_available_seats_lte_capacity_check",
-    "cafes_seating_capacity_nonnegative_check",
-    "tiffins_plan_prices_nonnegative_check",
-  ]) assert.match(migration, new RegExp(name));
+  assert.match(owner, /Enter both daily meal capacity and available meal slots/);
+  assert.match(owner, /Enter both total stock and available stock/);
+  assert.match(owner, /Daily Meal Capacity/);
+  assert.match(owner, /Available Meal Slots/);
+  assert.match(owner, /Total Stock/);
+  assert.match(owner, /Available Stock/);
+  assert.match(owner, /Available Seats/);
+  assert.match(propertyDetails, /function subscribePropertyRealtime/);
+  assert.match(propertyDetails, /refreshPropertyFromDatabase/);
+  for (const field of ["available_seats", "daily_meal_capacity", "available_meal_slots", "total_stock", "available_stock"]) {
+    assert.match(availabilityMigration, new RegExp("add column if not exists " + field));
+  }
+  assert.match(availabilityMigration, /available_stock <= total_stock/);
+  assert.match(availabilityMigration, /available_meal_slots <= daily_meal_capacity/);
 });
 
 test("public Storage object listing is removed without making owner deletion unrestricted", () => {
