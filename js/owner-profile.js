@@ -323,6 +323,19 @@
     await load();
   }
 
+  async function removeImage(kind) {
+    const column = kind === "profile" ? "profile_photo_path" : "business_logo_path";
+    const oldPath = details[column];
+    if (!oldPath) return;
+    const update = await db.from("owner_profile_details").upsert({
+      owner_id: currentUser.id, [column]: null
+    }, { onConflict: "owner_id" });
+    if (update.error) { toast(update.error.message || "Could not remove image.", "error"); return; }
+    await db.storage.from(MEDIA_BUCKET).remove([oldPath]);
+    toast(kind === "profile" ? "Profile photo removed." : "Business logo removed.");
+    await load();
+  }
+
   async function uploadDocument(form) {
     const data = new FormData(form);
     const file = data.get("verification_file");
@@ -422,6 +435,7 @@
     if (!button) return;
     const action = button.getAttribute("data-action");
     if (action === "send-phone-otp") await sendPhoneOtp();
+    if (action === "remove-image") await removeImage(button.getAttribute("data-kind"));
     if (action === "verify-phone-otp") await verifyPhoneOtp();
     if (action === "logout") {
       const logout = document.getElementById("logoutBtn");
