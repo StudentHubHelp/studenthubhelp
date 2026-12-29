@@ -40,6 +40,7 @@ import {
   updateAdminStudent360Profile,
   fetchAdminOwner360Profile,
   reviewAdminOwnerVerificationDocument,
+  setAdminOwnerAccountStatus,
 } from './lib/supabase';
 
 import { Sidebar } from './components/Sidebar';
@@ -247,6 +248,20 @@ export default function App() {
       setOwner360Loading(false);
     }
   }, [showToast]);
+
+  const handleSetOwnerAccountStatus = useCallback(async (status: 'active' | 'disabled') => {
+    if (!owner360Target) throw new Error('No owner profile is selected.');
+    const action = status === 'disabled' ? 'suspend' : 'reactivate';
+    const confirmed = window.confirm(status === 'disabled'
+      ? 'Suspend this Owner account? The owner will lose access until reactivated.'
+      : 'Reactivate this Owner account?');
+    if (!confirmed) return;
+    await setAdminOwnerAccountStatus(owner360Target.id, status);
+    const refreshed = await fetchAdminOwner360Profile(owner360Target.id);
+    setOwner360Profile(refreshed as Owner360Profile);
+    setOwners((current) => current.map((owner) => String(owner.id) === String(owner360Target.id) ? { ...owner, status } : owner));
+    showToast(status === 'disabled' ? 'Owner account suspended and audit logged.' : 'Owner account reactivated and audit logged.');
+  }, [owner360Target, showToast]);
 
   const handleReviewOwnerDocument = useCallback(async (
     documentId: string,
@@ -2362,6 +2377,7 @@ export default function App() {
           profile={owner360Profile}
           loading={owner360Loading}
           onReviewDocument={handleReviewOwnerDocument}
+          onSetAccountStatus={handleSetOwnerAccountStatus}
           onOpenProperty={(ownerProperty) => {
             const matchingProperty = properties.find((property) =>
               String(property.id) === String(ownerProperty.id) &&
