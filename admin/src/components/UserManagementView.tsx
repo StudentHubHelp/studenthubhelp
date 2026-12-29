@@ -88,7 +88,8 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
         (u.full_name || '').toLowerCase().includes(q) ||
         (u.phone || '').includes(q) ||
         (u.email || '').toLowerCase().includes(q) ||
-        (u.address || '').toLowerCase().includes(q);
+        (u.address || '').toLowerCase().includes(q) ||
+        (u.student_code || '').toLowerCase().includes(q);
 
       return matchRole && matchStatus && matchQuery;
     });
@@ -201,7 +202,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter by name, phone, email, locality..."
+              placeholder="Filter by name, Student ID, phone, email, locality..."
               className="w-full pl-9 pr-3 py-2 bg-[#0d1838] border border-slate-700 rounded-xl text-xs text-white placeholder-slate-400 focus:outline-none focus:border-amber-400"
             />
           </div>
@@ -225,6 +226,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
             <thead className="bg-[#0d1838] text-amber-300 font-bold border-b border-slate-800">
               <tr>
                 <th className="p-4">User Details</th>
+                <th className="p-4">Student ID</th>
                 <th className="p-4">Role</th>
                 <th className="p-4">Phone Number</th>
                 <th className="p-4">Email</th>
@@ -252,7 +254,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                   ).length;
 
                   const studentBookingCount = bookings.filter(
-                    (b) => String(b.student_id) === String(u.id) || (normPhone && normalizePhone(b.student_phone) === normPhone)
+                    (b) => String(b.student_id) === String(u.id)
                   ).length;
 
                   return (
@@ -268,16 +270,30 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                       {/* Name & ID */}
                       <td className="p-4">
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-xl bg-slate-800 border border-slate-700 text-amber-300 font-bold flex items-center justify-center shrink-0">
-                            {u.full_name ? u.full_name.charAt(0).toUpperCase() : 'U'}
+                          <div className="w-9 h-9 rounded-xl bg-slate-800 border border-slate-700 text-amber-300 font-bold flex items-center justify-center shrink-0 overflow-hidden">
+                            {u.avatar_url ? <img src={u.avatar_url} alt="" className="w-full h-full object-cover" /> : (u.full_name ? u.full_name.charAt(0).toUpperCase() : 'U')}
                           </div>
                           <div>
                             <div className="font-bold text-slate-100 hover:text-amber-300 transition-colors">
                               {u.full_name || 'User Profile'}
                             </div>
-                            <div className="text-[10px] text-slate-400 font-mono mt-0.5">#{u.id}</div>
+                            
                           </div>
                         </div>
+                      </td>
+
+                      {/* Permanent Student ID */}
+                      <td className="p-4">
+                        {u.role === 'student' ? (
+                          <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); onOpenUserProfile(u); }}
+                            className="font-mono text-[11px] font-bold text-cyan-300 hover:text-amber-300 whitespace-nowrap"
+                            title="Open Student 360 Profile"
+                          >
+                            {u.student_code || 'ID pending'}
+                          </button>
+                        ) : <span className="text-slate-600">—</span>}
                       </td>
 
                       {/* Role Badge */}
