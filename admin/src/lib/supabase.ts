@@ -1753,6 +1753,10 @@ export async function fetchAdminOwner360Profile(ownerId: string) {
   }
 
   const payload = data as Record<string, any>;
+  const { data: notesData, error: notesError } = await supabase.rpc("admin_list_owner_notes", {
+    p_owner_id: ownerId,
+  });
+  if (notesError) throw notesError;
   const signPrivateImage = async (path: unknown) => {
     const value = String(path || "").trim();
     if (!value) return null;
@@ -1786,6 +1790,7 @@ export async function fetchAdminOwner360Profile(ownerId: string) {
   return {
     ...payload,
     documents,
+    notes: Array.isArray(notesData) ? notesData : [],
     profile_photo_url: profilePhotoUrl,
     business_logo_url: businessLogoUrl,
   };
@@ -1813,6 +1818,28 @@ export async function setAdminOwnerAccountStatus(ownerId: string, status: "activ
     p_owner_id: ownerId,
     p_status: status,
     p_admin_note: adminNote || null,
+  });
+  if (error) throw error;
+  return data;
+}
+
+
+export async function saveAdminOwnerNote(
+  ownerId: string,
+  note: string,
+  noteType: "internal" | "follow_up" | "support",
+  followUpAt: string | null,
+  isPinned: boolean,
+  noteId: string | null = null
+) {
+  if (!ownerId) throw new Error("Owner ID is required.");
+  const { data, error } = await supabase.rpc("admin_save_owner_note", {
+    p_owner_id: ownerId,
+    p_note: note,
+    p_note_type: noteType,
+    p_follow_up_at: followUpAt,
+    p_is_pinned: isPinned,
+    p_note_id: noteId,
   });
   if (error) throw error;
   return data;
