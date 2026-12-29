@@ -48,13 +48,18 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   });
 
   // Match bookings and reviews for student
-  const userBookings = (bookings || []).filter((b) => {
-    return String(b.student_id) === String(user.id);
-  });
-
-  const userReviews = (reviews || []).filter((r) => {
-    return String(r.student_id || r.user_id) === String(user.id);
-  });
+  const userBookings = student360Profile?.bookings || (bookings || []).filter((b) => String(b.student_id) === String(user.id));
+  const userReviews = student360Profile?.reviews || (reviews || []).filter((r) => String(r.student_id || r.user_id) === String(user.id));
+  const studentReports = student360Profile?.reports || [];
+  const studentActivity = student360Profile?.activity || [];
+  const propertyLabel = (record: any) => {
+    if (record.property_name) return record.property_name;
+    const match = properties.find((property) =>
+      String(property.id) === String(record.property_id) &&
+      (!record.property_type || String((property as any)._source_table || '').toLowerCase() === String(record.property_type).toLowerCase())
+    );
+    return match?.name || record.property_id || 'Listing';
+  };
 
   const studentDetails = student360Profile?.details || {};
   const studentPreferences = student360Profile?.preferences || {};
@@ -282,9 +287,9 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   {userBookings.map((b) => (
                     <div key={b.id} className="bg-[#0d1838] border border-slate-800 rounded-xl p-3 flex items-center justify-between">
                       <div>
-                        <div className="font-bold text-sm text-slate-200">{b.property_name || 'Property Admission'}</div>
+                        <div className="font-bold text-sm text-slate-200">{propertyLabel(b)}</div>
                         <div className="text-xs text-slate-400 mt-0.5">
-                          Duration: {b.duration || '—'} • Start: {fmtDate(b.joined_date || b.start_date || b.created_at)}
+                          {b.category || b.property_table || 'Booking'} • Duration: {b.duration || (b.duration_months ? `${b.duration_months} months` : '—')} • Start: {fmtDate(b.joined_date || b.start_date || b.created_at)}{b.left_date ? ` • Left: ${fmtDate(b.left_date)}` : ''}
                         </div>
                       </div>
                       <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
@@ -309,12 +314,12 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   {userReviews.map((r) => (
                     <div key={r.id} className="bg-[#0d1838] border border-slate-800 rounded-xl p-3">
                       <div className="flex items-center justify-between">
-                        <span className="font-bold text-sm text-slate-200">{r.property_name || 'Listing Review'}</span>
+                        <span className="font-bold text-sm text-slate-200">{propertyLabel(r)}</span>
                         <span className="text-xs font-bold text-amber-400 flex items-center gap-1">
-                          <Star className="w-3 h-3 fill-amber-400" /> {r.rating ?? '—'} / 5
+                          <Star className="w-3 h-3 fill-amber-400" /> {r.rating ?? r.pending_rating ?? '—'} / 5
                         </span>
                       </div>
-                      <p className="text-xs text-slate-300 mt-1 italic">"{r.review || r.comment || '—'}"</p>
+                      <p className="text-xs text-slate-300 mt-1 italic">"{r.review || r.review_text || r.published_review_text || r.pending_review_text || r.comment || '—'}"</p>
                     </div>
                   ))}
                 </div>
@@ -324,6 +329,56 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 </div>
               )}
             </div>
+          </div>
+        )}
+
+        {!isOwner && (
+          <div className="space-y-4 mt-5">
+            <section className="rounded-2xl border border-slate-800 bg-[#0a1530] p-4">
+              <h4 className="text-sm font-bold text-cyan-300 flex items-center gap-2 mb-3"><ShieldCheck className="w-4 h-4" /> Support & Reports ({studentReports.length})</h4>
+              {studentReports.length ? (
+                <div className="space-y-2">
+                  {studentReports.map((report: any) => (
+                    <div key={report.id} className="rounded-xl bg-[#0d1838] border border-slate-800 p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-sm font-bold text-slate-200">{report.reason || 'Support request'}</span>
+                        <span className="text-[10px] uppercase font-bold rounded-full px-2 py-1 bg-cyan-500/10 text-cyan-300">{report.status || 'Submitted'}</span>
+                      </div>
+                      <p className="text-xs text-slate-300 mt-2 whitespace-pre-wrap">{report.message || 'No additional description.'}</p>
+                      <p className="text-[10px] text-slate-500 mt-2">{fmtDate(report.created_at)}{report.resolved_at ? ` • Resolved ${fmtDate(report.resolved_at)}` : ''}</p>
+                    </div>
+                  ))}
+                </div>
+              ) : <p className="text-xs text-slate-400 rounded-xl bg-[#0d1838] p-3">No support requests recorded.</p>}
+            </section>
+
+            <div className="grid md:grid-cols-2 gap-4">
+              <section className="rounded-2xl border border-slate-800 bg-[#0a1530] p-4">
+                <h4 className="text-sm font-bold text-cyan-300 mb-3">Saved Properties ({student360Profile?.saved_properties?.length || 0})</h4>
+                {(student360Profile?.saved_properties || []).length ? (student360Profile?.saved_properties || []).map((item: any) => (
+                  <div key={`${item.property_table}-${item.property_id}`} className="text-xs text-slate-300 py-2 border-b border-slate-800 last:border-0">{item.property_table} · {item.property_id}</div>
+                )) : <p className="text-xs text-slate-400">No saved properties.</p>}
+              </section>
+              <section className="rounded-2xl border border-slate-800 bg-[#0a1530] p-4">
+                <h4 className="text-sm font-bold text-cyan-300 mb-3">Compared Properties ({student360Profile?.comparisons?.length || 0})</h4>
+                {(student360Profile?.comparisons || []).length ? (student360Profile?.comparisons || []).map((item: any) => (
+                  <div key={`${item.property_table}-${item.property_id}`} className="text-xs text-slate-300 py-2 border-b border-slate-800 last:border-0">{item.property_table} · {item.property_id}</div>
+                )) : <p className="text-xs text-slate-400">No property comparisons.</p>}
+              </section>
+            </div>
+
+            <section className="rounded-2xl border border-slate-800 bg-[#0a1530] p-4">
+              <h4 className="text-sm font-bold text-cyan-300 mb-3">Account Activity History ({studentActivity.length})</h4>
+              {studentActivity.length ? studentActivity.map((item: any) => (
+                <div key={item.id} className="flex items-start justify-between gap-3 py-2 border-b border-slate-800 last:border-0">
+                  <div>
+                    <p className="text-xs font-semibold text-slate-200">{item.action || 'Account activity'}</p>
+                    <p className="text-[10px] text-slate-500 mt-1">{item.details?.summary || item.details?.description || item.entity_type || 'Student account'}</p>
+                  </div>
+                  <time className="text-[10px] text-slate-500 whitespace-nowrap">{fmtDate(item.created_at)}</time>
+                </div>
+              )) : <p className="text-xs text-slate-400">No admin activity history recorded yet.</p>}
+            </section>
           </div>
         )}
 
