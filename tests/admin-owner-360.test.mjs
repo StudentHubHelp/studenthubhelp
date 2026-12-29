@@ -4,6 +4,9 @@ import { readFile } from "node:fs/promises";
 
 const component = await readFile(new URL("../admin/src/components/OwnerManagementView.tsx", import.meta.url), "utf8");
 const app = await readFile(new URL("../admin/src/App.tsx", import.meta.url), "utf8");
+const modal = await readFile(new URL("../admin/src/components/Owner360ProfileModal.tsx", import.meta.url), "utf8");
+const loader = await readFile(new URL("../admin/src/lib/supabase.ts", import.meta.url), "utf8");
+const migration = await readFile(new URL("../supabase/migrations/20261229081128_admin_owner_360_secure_read.sql", import.meta.url), "utf8");
 
 test("Admin Owner directory is a separate view and keeps Student directory routing intact", () => {
   assert.match(app, /OwnerManagementView/);
@@ -29,4 +32,35 @@ test("Owner directory supports ID, name, business, contact, city, category, stat
   for (const field of ["owner.owner_code", "owner.full_name", "owner.details?.business_name", "owner.phone", "owner.email", "cityFilter", "categoryFilter", "statusFilter", "verificationFilter"]) {
     assert.ok(component.includes(field), "Missing owner directory search/filter field: " + field);
   }
+});
+
+
+test("Owner 360 opens from the dedicated Owner directory and renders identity and business overview", () => {
+  assert.match(app, /handleOpenOwner360/);
+  assert.match(app, /fetchAdminOwner360Profile/);
+  assert.match(modal, /Owner 360° Profile/);
+  assert.match(modal, /Personal identity/);
+  assert.match(modal, /Business identity/);
+  assert.match(modal, /Linked property summary/);
+  assert.match(modal, /Profile Photo|profile_photo_url/);
+  assert.match(modal, /business_logo_url/);
+});
+
+test("Owner 360 reads private profile media through short-lived signed URLs", () => {
+  assert.match(loader, /admin_get_owner_360/);
+  assert.match(loader, /owner-profile-media/);
+  assert.match(loader, /createSignedUrl\(value, 15 \* 60\)/);
+});
+
+test("Owner 360 backend is admin-only, read-only and uses exact owner_id property links", () => {
+  assert.match(migration, /public\.is_director_admin\(\) or public\.is_admin\(\)/);
+  assert.match(migration, /set search_path = ''/);
+  assert.match(migration, /revoke all on function public\.admin_get_owner_360\(uuid\) from public, anon/i);
+  assert.match(migration, /grant execute on function public\.admin_get_owner_360\(uuid\) to authenticated/i);
+  assert.match(migration, /where h\.owner_id = p_owner_id/);
+  assert.match(migration, /where t\.owner_id = p_owner_id/);
+  assert.match(migration, /where l\.owner_id = p_owner_id/);
+  assert.match(migration, /where c\.owner_id = p_owner_id/);
+  assert.match(migration, /where b\.owner_id = p_owner_id/);
+  assert.doesNotMatch(modal, /password/i);
 });
