@@ -187,3 +187,9 @@ test("owner first paint avoids duplicate OwnerProfile loading and defers seconda
   assert.match(init, /void Promise\.all\(\[/);
   assert.doesNotMatch(init, /await Promise\.all\(\[\s*loadBookings\(\)/);
 });
+
+test("owner startup reuses the profile already fetched and authorized by checkAuth", () => {
+  const init = owner.match(/async function init\(\)\s*\{[\s\S]*?\n\}/)?.[0] || "";
+  assert.match(owner, /async function loadProfile\(refresh=true\)/);
+  assert.match(init, /loadProfile\(false\)/);
+});
