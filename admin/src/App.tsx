@@ -39,6 +39,7 @@ import {
   fetchAdminStudent360Profile,
   updateAdminStudent360Profile,
   fetchAdminOwner360Profile,
+  reviewAdminOwnerVerificationDocument,
 } from './lib/supabase';
 
 import { Sidebar } from './components/Sidebar';
@@ -246,6 +247,18 @@ export default function App() {
       setOwner360Loading(false);
     }
   }, [showToast]);
+
+  const handleReviewOwnerDocument = useCallback(async (
+    documentId: string,
+    status: 'under_review' | 'approved' | 'rejected',
+    adminNote: string
+  ) => {
+    if (!owner360Target) throw new Error('No owner profile is selected.');
+    await reviewAdminOwnerVerificationDocument(documentId, status, adminNote);
+    const refreshed = await fetchAdminOwner360Profile(owner360Target.id);
+    setOwner360Profile(refreshed as Owner360Profile);
+    showToast(status === 'approved' ? 'Owner document approved and audit logged.' : status === 'rejected' ? 'Document rejected; re-upload requested and audit logged.' : 'Document moved to review and audit logged.');
+  }, [owner360Target, showToast]);
 
   // Student 360 admin edits are persisted through the allowlisted, audited Supabase RPC.
   const handleSaveStudentProfile = useCallback(async (
@@ -2348,6 +2361,7 @@ export default function App() {
           owner={owner360Target}
           profile={owner360Profile}
           loading={owner360Loading}
+          onReviewDocument={handleReviewOwnerDocument}
           onClose={() => {
             setOwner360Target(null);
             setOwner360Profile(null);
