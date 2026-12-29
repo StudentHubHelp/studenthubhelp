@@ -9,6 +9,7 @@ const css = await readFile(new URL("../css/owner-profile.css", import.meta.url),
 const foundation = await readFile(new URL("../supabase/migrations/20261229060148_owner_profile_foundation_and_private_media.sql", import.meta.url), "utf8");
 const verification = await readFile(new URL("../supabase/migrations/20261229060228_owner_verification_documents_private_storage.sql", import.meta.url), "utf8");
 const hardening = await readFile(new URL("../supabase/migrations/20261229060420_tighten_owner_profile_data_and_storage_grants.sql", import.meta.url), "utf8");
+const ownerCodeGuard = await readFile(new URL("../supabase/migrations/20261229060703_enforce_server_generated_owner_code.sql", import.meta.url), "utf8");
 
 test("owner profile uses one page with seven section cards and separate image identities", () => {
   assert.match(owner, /id="ownerProfileRoot"/);
@@ -81,4 +82,10 @@ test("profile UI is responsive, scoped and keeps all owner dashboard sections un
 
 test("owner profile client script parses as valid JavaScript", () => {
   assert.doesNotThrow(() => new Script(profile));
+});
+
+test("owner ID insert values are server generated and cannot be client supplied", () => {
+  assert.ok(ownerCodeGuard.includes("if tg_op = 'INSERT' then"));
+  assert.ok(ownerCodeGuard.includes("new.owner_code := null;"));
+  assert.ok(ownerCodeGuard.includes("new.owner_code := old.owner_code;"));
 });
