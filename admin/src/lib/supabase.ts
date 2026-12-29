@@ -1805,3 +1805,15 @@ export async function reviewAdminOwnerVerificationDocument(
   if (error) throw error;
   return data;
 }
+
+
+export async function setAdminOwnerAccountStatus(ownerId: string, status: "active" | "disabled", adminNote = "") {
+  if (!ownerId) throw new Error("Owner ID is required.");
+  const { data, error } = await supabase.rpc("admin_set_owner_account_status", {
+    p_owner_id: ownerId,
+    p_status: status,
+    p_admin_note: adminNote || null,
+  });
+  if (error) throw error;
+  return data;
+}
