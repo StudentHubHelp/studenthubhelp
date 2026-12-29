@@ -1735,3 +1735,45 @@ export async function updateAdminStudent360Profile(
   if (error) throw error;
   return fetchAdminStudent360Profile(studentId);
 }
+
+
+/* =========================================================
+   SECURE ADMIN OWNER 360 PROFILE
+========================================================= */
+
+export async function fetchAdminOwner360Profile(ownerId: string) {
+  if (!ownerId) throw new Error("Owner ID is required.");
+
+  const { data, error } = await supabase.rpc("admin_get_owner_360", {
+    p_owner_id: ownerId,
+  });
+  if (error) throw error;
+  if (!data || typeof data !== "object" || !(data as any).profile) {
+    throw new Error("Owner profile data is unavailable.");
+  }
+
+  const payload = data as Record<string, any>;
+  const signPrivateImage = async (path: unknown) => {
+    const value = String(path || "").trim();
+    if (!value) return null;
+    const { data: signed, error: signError } = await supabase.storage
+      .from("owner-profile-media")
+      .createSignedUrl(value, 15 * 60);
+    if (signError) {
+      console.warn("Owner profile media could not be signed:", signError.message);
+      return null;
+    }
+    return signed?.signedUrl || null;
+  };
+
+  const [profilePhotoUrl, businessLogoUrl] = await Promise.all([
+    signPrivateImage(payload.details?.profile_photo_path),
+    signPrivateImage(payload.details?.business_logo_path),
+  ]);
+
+  return {
+    ...payload,
+    profile_photo_url: profilePhotoUrl,
+    business_logo_url: businessLogoUrl,
+  };
+}
