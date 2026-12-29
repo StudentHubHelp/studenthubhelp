@@ -20,6 +20,8 @@ test("owner profile uses one page with seven section cards and separate image id
   }
   assert.match(profile, /Profile Photo/);
   assert.match(profile, /Business Logo/);
+  assert.match(profile, /data-action="remove-image"/);
+  assert.match(profile, /async function removeImage/);
   assert.doesNotMatch(owner, /id="profileForm"/);
   assert.doesNotMatch(owner, /getElementById\("profileForm"\)/);
   assert.match(profile, /const readOnly = name === "owner_code" \|\| name === "email"/);
