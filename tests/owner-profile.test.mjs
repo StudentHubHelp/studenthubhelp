@@ -9,6 +9,7 @@ const css = await readFile(new URL("../css/owner-profile.css", import.meta.url),
 const foundation = await readFile(new URL("../supabase/migrations/20261229060148_owner_profile_foundation_and_private_media.sql", import.meta.url), "utf8");
 const verification = await readFile(new URL("../supabase/migrations/20261229060228_owner_verification_documents_private_storage.sql", import.meta.url), "utf8");
 const hardening = await readFile(new URL("../supabase/migrations/20261229060420_tighten_owner_profile_data_and_storage_grants.sql", import.meta.url), "utf8");
+const mapCoordinates = await readFile(new URL("../supabase/migrations/20261229060914_add_owner_profile_map_coordinates.sql", import.meta.url), "utf8");
 const ownerCodeGuard = await readFile(new URL("../supabase/migrations/20261229060703_enforce_server_generated_owner_code.sql", import.meta.url), "utf8");
 
 test("owner profile uses one page with seven section cards and separate image identities", () => {
@@ -90,4 +91,13 @@ test("owner ID insert values are server generated and cannot be client supplied"
   assert.ok(ownerCodeGuard.includes("if tg_op = 'INSERT' then"));
   assert.ok(ownerCodeGuard.includes("new.owner_code := null;"));
   assert.ok(ownerCodeGuard.includes("new.owner_code := old.owner_code;"));
+});
+
+test("owner registered address supports validated optional map coordinates", () => {
+  assert.ok(mapCoordinates.includes("add column if not exists latitude double precision"));
+  assert.ok(mapCoordinates.includes("add column if not exists longitude double precision"));
+  assert.ok(mapCoordinates.includes("latitude between -90 and 90"));
+  assert.ok(mapCoordinates.includes("longitude between -180 and 180"));
+  assert.ok(profile.includes('field("latitude", "Latitude"')));
+  assert.ok(profile.includes('field("longitude", "Longitude"')));
 });
