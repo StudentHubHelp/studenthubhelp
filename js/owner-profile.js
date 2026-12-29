@@ -35,18 +35,20 @@
     const inputType = type || "text";
     const isTextarea = inputType === "textarea";
     const readOnly = name === "owner_code" || name === "email";
+    const fieldId = "owner-profile-field-" + String(name).replace(/[^a-z0-9_-]/gi, "-");
     const control = isTextarea
       ? '<textarea name="' + esc(name) + '" maxlength="1200">' + val(value) + '</textarea>'
-      : '<input name="' + esc(name) + '" type="' + esc(inputType) + '" value="' + val(value) + '"' +
+      : '<input id="' + esc(fieldId) + '" name="' + esc(name) + '" type="' + esc(inputType) + '" value="' + val(value) + '"' +
         (inputType === "url" ? ' maxlength="300" placeholder="https://"' : "") +
         (inputType === "email" ? ' maxlength="254"' : "") +
         (readOnly ? ' readonly aria-readonly="true"' : "") + '>';
     return '<div class="owner-profile-field' + (full ? ' full' : '') + '">' +
-      '<label>' + esc(label) + '</label>' + control +
+      '<label for="' + esc(fieldId) + '">' + esc(label) + '</label>' + control +
       (hint ? '<small class="owner-profile-hint">' + esc(hint) + '</small>' : '') + '</div>';
   }
   function selectField(name, label, value, options) {
-    return '<div class="owner-profile-field"><label>' + esc(label) + '</label><select name="' + esc(name) + '">' +
+    const fieldId = "owner-profile-field-" + String(name).replace(/[^a-z0-9_-]/gi, "-");
+    return '<div class="owner-profile-field"><label for="' + esc(fieldId) + '">' + esc(label) + '</label><select id="' + esc(fieldId) + '" name="' + esc(name) + '">' +
       options.map(function (option) {
         return '<option value="' + esc(option[0]) + '"' + (value === option[0] ? " selected" : "") + '>' +
           esc(option[1]) + '</option>';
@@ -168,7 +170,7 @@
       '<span class="owner-profile-status ' + (phoneVerified ? "approved" : "pending") + '">Phone ' + (phoneVerified ? "Verified" : "Not Verified") + '</span></div>' +
       '<div class="owner-profile-actions"><button class="owner-profile-btn" type="button" data-action="send-phone-otp">Send Phone OTP</button></div>' +
       '<div id="ownerPhoneOtpPanel" class="owner-profile-inline" hidden style="margin-top:10px">' +
-      '<input id="ownerPhoneOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter verification code">' +
+      '<input id="ownerPhoneOtp" aria-label="Phone verification code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter verification code">' +
       '<button class="owner-profile-btn primary" type="button" data-action="verify-phone-otp">Verify Number</button></div>' +
       saveButton("Save Contact Preferences");
 
