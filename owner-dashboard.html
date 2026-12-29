@@ -3271,7 +3271,7 @@ async function loadProfile(){
    LOAD OWNER PROPERTIES
 ========================================================= */
 
-async function loadProperties(refreshRelated=true){
+async function loadProperties(refreshRelated=true,refreshProfile=true){
 
   const results = await Promise.all(
     propertyTables.map(async table => {
@@ -3316,7 +3316,7 @@ async function loadProperties(refreshRelated=true){
     ]);
   }
 
-  if(window.OwnerProfile){
+  if(refreshProfile && window.OwnerProfile){
     await window.OwnerProfile.load();
   }
 }
@@ -6050,16 +6050,25 @@ async function init(){
 
   startOwnerSessionMonitor();
 
+  // Load only the data needed to render the first workspace. Profile details
+  // are loaded by loadProfile(); avoid a duplicate OwnerProfile.load() call.
   await Promise.all([
     loadProfile(),
-    loadProperties()
+    loadProperties(false,false)
   ]);
 
   renderAvailability();
-  await refreshOwnerBookingPause();
-  window.setInterval(refreshOwnerBookingPause,30000);
-
   startRealtime();
+
+  // Secondary panels hydrate after the first workspace is visible.
+  void Promise.all([
+    loadBookings(),
+    loadReviews(),
+    loadViews(),
+    loadVerification(),
+    refreshOwnerBookingPause()
+  ]).catch(error=>console.error("Owner secondary dashboard data:",error));
+  window.setInterval(refreshOwnerBookingPause,30000);
 
   const claimPrefill=localStorage.getItem("studenthub_claim_prefill");
   const requestedSection=new URLSearchParams(location.search).get("section");
