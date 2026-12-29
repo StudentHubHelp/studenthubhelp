@@ -11,6 +11,7 @@ interface Owner360ProfileModalProps {
   onClose: () => void;
   onReviewDocument: (documentId: string, status: 'under_review' | 'approved' | 'rejected', adminNote: string) => Promise<void>;
   onOpenProperty: (property: Owner360Property) => void;
+  onSetAccountStatus: (status: 'active' | 'disabled') => Promise<void>;
 }
 
 const valueOrDash = (value: unknown) => {
@@ -26,7 +27,7 @@ const Field = ({ label, value }: { label: string; value: unknown }) => (
   </div>
 );
 
-export const Owner360ProfileModal: React.FC<Owner360ProfileModalProps> = ({ owner, profile, loading, onClose, onReviewDocument, onOpenProperty }) => {
+export const Owner360ProfileModal: React.FC<Owner360ProfileModalProps> = ({ owner, profile, loading, onClose, onReviewDocument, onOpenProperty, onSetAccountStatus }) => {
   const data = profile?.profile || owner;
   const details = profile?.details || {};
   const properties = profile?.properties || [];
@@ -143,6 +144,12 @@ export const Owner360ProfileModal: React.FC<Owner360ProfileModalProps> = ({ owne
                   <Field label="Alternate phone" value={details.alternate_phone} />
                   <Field label="WhatsApp" value={details.whatsapp_number} />
                 </div>
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-4">
+                  <div className="text-[10px] text-slate-500">Account access changes require confirmation and are saved with an audit record.</div>
+                  <button onClick={() => void onSetAccountStatus(['disabled','inactive','blocked','suspended'].includes(String(data.status || 'active').toLowerCase()) ? 'active' : 'disabled')} className={['disabled','inactive','blocked','suspended'].includes(String(data.status || 'active').toLowerCase()) ? 'rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-2.5 text-xs font-bold text-emerald-200' : 'rounded-xl border border-rose-500/25 bg-rose-500/10 px-4 py-2.5 text-xs font-bold text-rose-200'}>
+                    {['disabled','inactive','blocked','suspended'].includes(String(data.status || 'active').toLowerCase()) ? 'Reactivate owner' : 'Suspend owner'}
+                  </button>
+                </div>
               </section>
               <OwnerVerificationReviewPanel
                 documents={profile.documents}
@@ -185,6 +192,26 @@ export const Owner360ProfileModal: React.FC<Owner360ProfileModalProps> = ({ owne
                           {property.google_maps_url && <a href={property.google_maps_url} target="_blank" rel="noreferrer" className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-center text-[10px] font-bold text-slate-300">Map</a>}
                           <button onClick={() => onOpenProperty(property)} className="rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-[10px] font-bold text-amber-200">Manage</button>
                         </div>
+                      </div>;
+                    })}
+                  </div>}
+              </section>
+              <section className="rounded-2xl border border-slate-800 bg-[#0a1a31] p-5">
+                <div className="text-sm font-extrabold">Activity history</div>
+                <p className="mt-1 text-[10px] text-slate-500">Owner-level Admin actions and activity recorded against this Owner's linked property IDs.</p>
+                {profile.activity.length === 0
+                  ? <div className="mt-4 rounded-xl border border-dashed border-slate-700 p-5 text-center text-xs text-slate-400">No Admin or property activity entries are recorded for this Owner yet.</div>
+                  : <div className="mt-4 space-y-2.5">
+                    {profile.activity.slice(0, 40).map((entry) => {
+                      const metadata = entry.details && typeof entry.details === 'object' ? entry.details : {};
+                      const detailText = metadata.new_status ? 'Status: ' + metadata.new_status : metadata.name || metadata.area || metadata.admin_note || '';
+                      return <div key={entry.id} className="flex flex-col sm:flex-row sm:items-start justify-between gap-1.5 rounded-xl border border-slate-800 bg-slate-950/45 p-3">
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-slate-200">{String(entry.action || 'Activity').replaceAll('_', ' ')}</div>
+                          <div className="mt-1 text-[10px] text-slate-500">{String(entry.entity_type || 'owner').replaceAll('_', ' ')}{detailText ? ' · ' + String(detailText) : ''}</div>
+                          {entry.actor_email && <div className="mt-1 text-[10px] text-slate-600">By {entry.actor_email}</div>}
+                        </div>
+                        <div className="shrink-0 text-[10px] text-slate-500">{entry.created_at ? new Date(entry.created_at).toLocaleString() : '—'}</div>
                       </div>;
                     })}
                   </div>}
