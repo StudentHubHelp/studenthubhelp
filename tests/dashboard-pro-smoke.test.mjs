@@ -8,6 +8,14 @@ const design = await readFile(new URL("../dashboard-pro.css", import.meta.url), 
 const studentIdMigration = await readFile(new URL("../supabase/migrations/20261229051145_add_permanent_student_codes_and_record_links.sql", import.meta.url), "utf8");
 const studentIdGuardMigration = await readFile(new URL("../supabase/migrations/20261229051409_guard_student_code_profile_updates.sql", import.meta.url), "utf8");
 const studentIdPermanenceMigration = await readFile(new URL("../supabase/migrations/20261229051454_enforce_student_code_permanence_for_all_updates.sql", import.meta.url), "utf8");
+const adminStudentReadMigration = await readFile(new URL("../supabase/migrations/20261229053000_admin_student_360_secure_read.sql", import.meta.url), "utf8");
+const adminStudentDirectoryMigration = await readFile(new URL("../supabase/migrations/20261229053500_admin_student_directory_secure_list.sql", import.meta.url), "utf8");
+const adminStudentEditMigration = await readFile(new URL("../supabase/migrations/20261229054000_admin_update_student_360_profile_with_audit.sql", import.meta.url), "utf8");
+const adminStudentFixMigration = await readFile(new URL("../supabase/migrations/20261229054100_fix_admin_update_student_360_return_payload.sql", import.meta.url), "utf8");
+const adminModal = await readFile(new URL("../admin/src/components/UserProfileModal.tsx", import.meta.url), "utf8");
+const adminUsers = await readFile(new URL("../admin/src/components/UserManagementView.tsx", import.meta.url), "utf8");
+const adminApp = await readFile(new URL("../admin/src/App.tsx", import.meta.url), "utf8");
+const adminSupabase = await readFile(new URL("../admin/src/lib/supabase.ts", import.meta.url), "utf8");
 
 test("both dashboards load the shared Dashboard Pro stylesheet", () => {
   assert.match(student, /href=["']dashboard-pro\.css["']/);
@@ -95,4 +103,44 @@ test("student codes remain immutable for every profile writer after assignment",
   assert.match(studentIdPermanenceMigration, /old\.student_code is not null[\s\S]*new\.student_code is distinct from old\.student_code/i);
   assert.match(studentIdPermanenceMigration, /new\.student_code := old\.student_code/i);
   assert.match(studentIdPermanenceMigration, /old\.student_code is null/i);
+});
+
+
+test("Student 360 read RPC is restricted to authenticated admins and keeps avatars private", () => {
+  assert.match(adminStudentReadMigration, /security definer/i);
+  assert.match(adminStudentReadMigration, /public\.is_director_admin\(\) or public\.is_admin\(\)/i);
+  assert.match(adminStudentReadMigration, /revoke all on function public\.admin_get_student_360\(uuid\) from public, anon/i);
+  assert.match(adminStudentReadMigration, /bucket_id = 'student-avatars'/i);
+  assert.match(adminStudentReadMigration, /create policy admin_read_student_avatars/i);
+});
+
+test("admin student directory returns permanent IDs and secure profile photo paths", () => {
+  assert.match(adminStudentDirectoryMigration, /student_code/);
+  assert.match(adminStudentDirectoryMigration, /student_profile_details/);
+  assert.match(adminUsers, /u\.student_code/);
+  assert.match(adminUsers, /u\.avatar_url/);
+  assert.match(adminUsers, /Student ID pending/);
+  assert.match(adminUsers, /Filter by name, Student ID/);
+  assert.match(adminSupabase, /createSignedUrl\(avatarPath, 15 \* 60\)/);
+});
+
+test("Student 360 profile uses exact student relationships and displays complete details", () => {
+  assert.match(adminModal, /String\(b\.student_id\) === String\(user\.id\)/);
+  assert.match(adminModal, /String\(r\.student_id \|\| r\.user_id\) === String\(user\.id\)/);
+  for (const field of ["college_institute","coaching_institute","preferred_study_city","preferred_budget","email_confirmed_at","phone_confirmed_at","studentReports","saved_properties","comparisons","studentActivity"]) {
+    assert.ok(adminModal.includes(field), `Missing Student 360 field: ${field}`);
+  }
+  assert.match(adminModal, /student360Profile\?\.avatar_url/);
+  assert.match(adminModal, /Copy Student ID/);
+});
+
+test("admin student profile editing is allowlisted, audited and cannot change permanent Student ID", () => {
+  assert.match(adminStudentEditMigration, /public\.is_director_admin\(\) or public\.is_admin\(\)/i);
+  assert.match(adminStudentEditMigration, /'full_name','phone','address'/);
+  assert.match(adminStudentEditMigration, /student_profile_updated/);
+  assert.match(adminStudentEditMigration, /admin_activity_logs/);
+  assert.doesNotMatch(adminStudentEditMigration, /student_code\s*=/i);
+  assert.match(adminStudentFixMigration, /revoke all on function public\.admin_update_student_360/i);
+  assert.match(adminApp, /handleSaveStudentProfile/);
+  assert.match(adminModal, /Save Changes/);
 });
