@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const component = await readFile(new URL("../admin/src/components/OwnerManagementView.tsx", import.meta.url), "utf8");
 const app = await readFile(new URL("../admin/src/App.tsx", import.meta.url), "utf8");
 const modal = await readFile(new URL("../admin/src/components/Owner360ProfileModal.tsx", import.meta.url), "utf8");
+const reviewPanel = await readFile(new URL("../admin/src/components/OwnerVerificationReviewPanel.tsx", import.meta.url), "utf8");
 const loader = await readFile(new URL("../admin/src/lib/supabase.ts", import.meta.url), "utf8");
 const migration = await readFile(new URL("../supabase/migrations/20261229081128_admin_owner_360_secure_read.sql", import.meta.url), "utf8");
 
@@ -70,4 +71,13 @@ test("Owner 360 includes personal, business, contact and registered address sect
   for (const field of ["Personal information", "Date of birth", "Gender", "About owner", "Business information", "Established year", "Business description", "Address & location", "Address line 1", "PIN code", "Latitude", "Longitude", "Preferred contact", "Alternate phone", "WhatsApp"]) {
     assert.ok(modal.includes(field), "Missing Owner 360 detail: " + field);
   }
+});
+
+test("Owner verification panel supports preview, audit trail and reviewed decisions", () => {
+  assert.match(modal, /OwnerVerificationReviewPanel/);
+  assert.match(reviewPanel, /Preview private document/);
+  assert.match(reviewPanel, /Reject & request re-upload/);
+  assert.match(reviewPanel, /Verification audit history/);
+  assert.match(reviewPanel, /Mark under review/);
+  assert.match(reviewPanel, /onReviewDocument\(id, status, note\)/);
 });
