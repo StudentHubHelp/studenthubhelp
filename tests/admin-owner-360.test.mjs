@@ -8,6 +8,7 @@ const modal = await readFile(new URL("../admin/src/components/Owner360ProfileMod
 const reviewPanel = await readFile(new URL("../admin/src/components/OwnerVerificationReviewPanel.tsx", import.meta.url), "utf8");
 const loader = await readFile(new URL("../admin/src/lib/supabase.ts", import.meta.url), "utf8");
 const migration = await readFile(new URL("../supabase/migrations/20261229081128_admin_owner_360_secure_read.sql", import.meta.url), "utf8");
+const statusMigration = await readFile(new URL("../supabase/migrations/20261229081658_admin_owner_account_security_activity.sql", import.meta.url), "utf8");
 
 test("Admin Owner directory is a separate view and keeps Student directory routing intact", () => {
   assert.match(app, /OwnerManagementView/);
@@ -113,7 +114,7 @@ test("Owner account security actions use an Admin-only audited RPC", () => {
   assert.match(modal, /Suspend owner/);
   assert.match(modal, /Reactivate owner/);
   assert.match(modal, /Activity history/);
-  assert.match(migration, /create or replace function public\.admin_set_owner_account_status/);
-  assert.match(migration, /security_audit_log/);
-  assert.match(migration, /revoke all on function public\.admin_set_owner_account_status/);
+  assert.match(statusMigration, /create or replace function public\.admin_set_owner_account_status/);
+  assert.match(statusMigration, /security_audit_log/);
+  assert.match(statusMigration, /revoke all on function public\.admin_set_owner_account_status/);
 });
