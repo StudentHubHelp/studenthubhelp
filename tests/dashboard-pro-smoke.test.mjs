@@ -13,6 +13,7 @@ const adminStudentDirectoryMigration = await readFile(new URL("../supabase/migra
 const adminStudentEditMigration = await readFile(new URL("../supabase/migrations/20261229054000_admin_update_student_360_profile_with_audit.sql", import.meta.url), "utf8");
 const adminStudentFixMigration = await readFile(new URL("../supabase/migrations/20261229054100_fix_admin_update_student_360_return_payload.sql", import.meta.url), "utf8");
 const adminModal = await readFile(new URL("../admin/src/components/UserProfileModal.tsx", import.meta.url), "utf8");
+const adminAvatarPreview = await readFile(new URL("../admin/src/components/StudentAvatarPreview.tsx", import.meta.url), "utf8");
 const adminUsers = await readFile(new URL("../admin/src/components/UserManagementView.tsx", import.meta.url), "utf8");
 const adminApp = await readFile(new URL("../admin/src/App.tsx", import.meta.url), "utf8");
 const adminSupabase = await readFile(new URL("../admin/src/lib/supabase.ts", import.meta.url), "utf8");
@@ -143,4 +144,21 @@ test("admin student profile editing is allowlisted, audited and cannot change pe
   assert.match(adminStudentFixMigration, /revoke all on function public\.admin_update_student_360/i);
   assert.match(adminApp, /handleSaveStudentProfile/);
   assert.match(adminModal, /Save Changes/);
+});
+
+
+test("admin student avatars open a shared accessible full-size preview without exposing public storage", () => {
+  assert.match(adminUsers, /setPreviewImage\(\{ src: u\.avatar_url/);
+  assert.match(adminUsers, /event\.stopPropagation\(\)/);
+  assert.match(adminUsers, /<StudentAvatarPreview/);
+  assert.match(adminModal, /student360Profile\?\.avatar_url \|\| user\.avatar_url/);
+  assert.match(adminModal, /setIsPhotoPreviewOpen\(true\)/);
+  assert.match(adminModal, /<StudentAvatarPreview/);
+  assert.match(adminAvatarPreview, /role="dialog"/);
+  assert.match(adminAvatarPreview, /aria-modal="true"/);
+  assert.match(adminAvatarPreview, /event\.key === 'Escape'/);
+  assert.match(adminAvatarPreview, /onClick=\{onClose\}/);
+  assert.match(adminAvatarPreview, /object-contain/);
+  assert.match(adminAvatarPreview, /z-\[700\]/);
+  assert.doesNotMatch(adminAvatarPreview, /createPublicUrl|publicUrl/i);
 });
