@@ -198,6 +198,12 @@
         '<span class="owner-profile-status ' + statusClass(doc.status) + '">' + esc(doc.status || "pending") + '</span></div>';
     }))).join("") : '<div class="owner-profile-empty">No verification documents submitted yet. Upload the applicable document when you are ready.</div>';
 
+    const verification = '<form id="ownerVerificationUploadForm" class="owner-profile-grid" style="margin-bottom:16px">' +
+      selectField("document_type", "Document Type", "identity", [["identity", "Identity Proof"], ["address", "Address Proof"], ["business_registration", "Business Registration"], ["other", "Other Supporting Document"]]) +
+      '<div class="owner-profile-field"><label for="ownerVerificationFile">Choose Document</label><input id="ownerVerificationFile" name="verification_file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" required><small class="owner-profile-hint">PDF, JPG, PNG or WebP · Maximum 10 MB · Stored privately</small></div>' +
+      '<div class="owner-profile-field" style="align-self:end"><button class="owner-profile-btn primary" type="submit">Upload for Verification</button></div></form>' +
+      '<div class="owner-profile-divider"></div><h4 style="margin:0 0 10px">Submitted Documents</h4>' + docsHtml;
+
     const created = dateLabel(profile.created_at || currentUser.created_at);
     const lastLogin = dateLabel(currentUser.last_sign_in_at);
     const security = '<div class="owner-profile-grid">' +
