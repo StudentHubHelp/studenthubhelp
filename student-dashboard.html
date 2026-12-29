@@ -164,7 +164,7 @@
 
 <link rel="stylesheet" href="dashboard-design-system.css">
 <link rel="stylesheet" href="dashboard-pro.css">
-<link rel="stylesheet" href="student-dashboard-ui.css">
+<link rel="stylesheet" href="student-dashboard-ui.css">\n<link rel="stylesheet" href="student-profile-premium.css">
 <link rel="stylesheet" href="/css/booking-pause.css">
 <script src="/js/booking-control.js"></script>
   <!-- Responsive behavior is provided by student-dashboard-ui.css. -->
@@ -361,38 +361,155 @@
         <div id="compareGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"><div class="empty col-span-full">Choose properties from Explore to compare them.</div></div>
       </section>
 
-      <section id="section-profile" class="hidden">
-        <div class="mb-6"><h2 class="text-2xl font-black">My Profile</h2><p class="muted-readable mt-1">Manage account information and student preferences.</p></div>
-        <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
-          <div class="card p-6">
-            <div class="flex items-center gap-4">
-              <div id="profileAvatar" class="w-16 h-16 rounded-2xl bg-black text-white flex items-center justify-center text-xl font-black">U</div>
-              <div><h3 id="profileName" class="text-xl font-black">Loading...</h3><p id="profileRole" class="text-sm muted-readable">Student</p></div>
-            </div>
-            <div class="mt-6 rounded-2xl bg-[#FFF7F9] border border-pink-200 p-4">
-              <div class="flex justify-between gap-3 text-sm font-bold"><span>Profile completion</span><span id="profileCompletionSide">0%</span></div>
-              <div class="h-2 rounded-full bg-[var(--shh-brand-mint)] mt-3 overflow-hidden"><div id="profileProgress" class="h-full bg-[var(--shh-brand-accent)] rounded-full" style="width:0%"></div></div>
-            </div>
+      <section id="section-profile" class="hidden student-profile-page">
+        <div class="profile-page-heading">
+          <div>
+            <span class="profile-eyebrow">STUDENT ACCOUNT</span>
+            <h2>My Profile</h2>
+            <p>Manage your personal information, education and student preferences.</p>
           </div>
-          <div class="card p-6 xl:col-span-2">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div><label class="block text-sm font-bold mb-2">Full Name</label><input id="profileFullName" class="input" type="text"></div>
-              <div><label class="block text-sm font-bold mb-2">Phone</label><input id="profilePhone" class="input" type="text"></div>
-              <div><label class="block text-sm font-bold mb-2">Email</label><input id="profileEmail" class="input" type="email" readonly><div class="text-xs muted-readable mt-2">Managed by your login account.</div></div>
-              <div><label class="block text-sm font-bold mb-2">Role</label><input class="input" type="text" value="Student" disabled></div>
-              <div class="md:col-span-2"><label class="block text-sm font-bold mb-2">Address</label><textarea id="profileAddress" class="input" rows="3"></textarea></div>
+          <span class="profile-account-label"><i class="fa-solid fa-shield-halved"></i> Your account</span>
+        </div>
+
+        <div class="profile-hero-card">
+          <div class="profile-hero-main">
+            <div class="profile-avatar-wrap">
+              <div id="profileAvatar" class="profile-avatar">U</div>
+              <span class="profile-avatar-status" aria-label="Account active"></span>
             </div>
-            <div class="mt-7 pt-6 border-t border-pink-200">
-              <h3 class="font-black text-lg">Student Preferences</h3>
-              <p class="text-sm muted-readable mt-1">Saved securely to your account and used for personalized recommendations. No existing profile fields are overwritten.</p>
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
-                <select id="prefType" class="input"><option value="">Accommodation type</option><option>Hostel / PG</option><option>Tiffin / Mess</option><option>Library</option><option>Cafe</option><option>Bookstore</option></select>
-                <input id="prefArea" class="input" placeholder="Preferred area">
-                <input id="prefBudget" class="input" placeholder="Monthly budget e.g. 8000">
+            <div class="profile-identity">
+              <span class="profile-eyebrow profile-eyebrow-light">STUDENT PROFILE</span>
+              <h3 id="profileName">Loading...</h3>
+              <p id="profileRole">Student</p>
+              <div class="profile-identity-badges">
+                <span class="profile-chip"><i class="fa-solid fa-graduation-cap"></i> Student</span>
+                <span class="profile-chip profile-chip-muted" id="profileStudentId"><i class="fa-regular fa-id-card"></i> Student ID loading</span>
               </div>
             </div>
-            <div class="flex justify-end mt-6"><button id="saveProfileBtn" class="btn btn-primary">Save Profile</button></div>
           </div>
+          <div class="profile-hero-meta">
+            <div class="profile-meta-item">
+              <span>ACCOUNT STATUS</span>
+              <strong id="profileAccountStatus"><i class="fa-solid fa-circle-check"></i> Active account</strong>
+            </div>
+            <div class="profile-meta-item">
+              <span>MEMBER SINCE</span>
+              <strong id="profileMemberSince">—</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="profile-completion-card">
+          <div class="profile-completion-top">
+            <div>
+              <span class="profile-section-kicker">YOUR PROGRESS</span>
+              <h3>Profile completion</h3>
+              <p>A complete profile helps us personalize your student experience.</p>
+            </div>
+            <div class="profile-completion-number" id="profileCompletionSide">0%</div>
+          </div>
+          <div class="profile-progress-track"><div id="profileProgress" class="profile-progress-fill" style="width:0%"></div></div>
+          <div class="profile-completion-bottom"><span id="profileCompletionHint">Add your details to complete your profile.</span><span class="profile-progress-caption">Profile strength</span></div>
+        </div>
+
+        <div class="profile-section-heading">
+          <div><span class="profile-section-kicker">YOUR DETAILS</span><h3>Personal & academic information</h3></div>
+          <span class="profile-private-note"><i class="fa-solid fa-lock"></i> Private to your account</span>
+        </div>
+
+        <div class="profile-card-grid">
+          <article class="profile-panel profile-panel-personal">
+            <div class="profile-panel-heading">
+              <span class="profile-panel-icon"><i class="fa-regular fa-user"></i></span>
+              <div><h3>Personal Information</h3><p>Your basic contact and personal details.</p></div>
+            </div>
+            <div class="profile-fields-grid">
+              <div class="profile-field"><label for="profileFullName">Full Name <span>*</span></label><input id="profileFullName" class="input" type="text" autocomplete="name" placeholder="Enter your full name"></div>
+              <div class="profile-field"><label for="profilePhone">Phone Number <span>*</span></label><input id="profilePhone" class="input" type="tel" autocomplete="tel" placeholder="Enter mobile number"></div>
+              <div class="profile-field profile-field-full"><label for="profileEmail">Email Address</label><div class="profile-input-with-status"><input id="profileEmail" class="input" type="email" readonly autocomplete="email"><span class="profile-verification-state" id="profileEmailVerification"><i class="fa-regular fa-clock"></i> Checking</span></div><small>Managed through your sign-in account.</small></div>
+              <div class="profile-field"><label for="profileGender">Gender</label><select id="profileGender" class="input"><option value="">Select (optional)</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option><option value="prefer_not_to_say">Prefer not to say</option></select></div>
+              <div class="profile-field"><label for="profileDateOfBirth">Date of Birth</label><input id="profileDateOfBirth" class="input" type="date"></div>
+              <div class="profile-field"><label for="profileCity">Current City</label><input id="profileCity" class="input" type="text" autocomplete="address-level2" placeholder="Your current city"></div>
+              <div class="profile-field"><label for="profileState">State</label><input id="profileState" class="input" type="text" autocomplete="address-level1" placeholder="Your state"></div>
+              <div class="profile-field profile-field-full"><label for="profileAddress">Current Address</label><textarea id="profileAddress" class="input" rows="3" autocomplete="street-address" placeholder="Enter your current address (optional)"></textarea></div>
+            </div>
+          </article>
+
+          <article class="profile-panel">
+            <div class="profile-panel-heading">
+              <span class="profile-panel-icon"><i class="fa-solid fa-graduation-cap"></i></span>
+              <div><h3>Academic Information</h3><p>Tell us about your education and institute.</p></div>
+            </div>
+            <div class="profile-fields-grid">
+              <div class="profile-field profile-field-full"><label for="profileCollege">College / Institute</label><input id="profileCollege" class="input" type="text" placeholder="College or institute name"></div>
+              <div class="profile-field"><label for="profileCourse">Course</label><input id="profileCourse" class="input" type="text" placeholder="e.g. B.Tech, BCA, BA"></div>
+              <div class="profile-field"><label for="profileEducationLevel">Education Level</label><select id="profileEducationLevel" class="input"><option value="">Select level</option><option value="school">School</option><option value="undergraduate">Undergraduate</option><option value="postgraduate">Postgraduate</option><option value="other">Other</option></select></div>
+              <div class="profile-field"><label for="profileCurrentYear">Current Year</label><select id="profileCurrentYear" class="input"><option value="">Select year</option><option value="1st Year">1st Year</option><option value="2nd Year">2nd Year</option><option value="3rd Year">3rd Year</option><option value="4th Year">4th Year</option><option value="5th Year+">5th Year or above</option></select></div>
+              <div class="profile-field"><label for="profileStudyStream">Study Stream</label><select id="profileStudyStream" class="input"><option value="">Select stream</option><option value="Science">Science</option><option value="Commerce">Commerce</option><option value="Arts">Arts / Humanities</option><option value="Engineering">Engineering</option><option value="Medical">Medical</option><option value="Other">Other</option></select></div>
+              <div class="profile-field profile-field-full"><label for="profileCoachingInstitute">Coaching Institute <small>(Optional)</small></label><input id="profileCoachingInstitute" class="input" type="text" placeholder="Coaching or preparation institute"></div>
+              <div class="profile-field profile-field-full"><label for="profileStudentSince">Student Since</label><input id="profileStudentSince" class="input" type="text" readonly placeholder="Based on your account history"></div>
+            </div>
+          </article>
+
+          <article class="profile-panel">
+            <div class="profile-panel-heading">
+              <span class="profile-panel-icon"><i class="fa-solid fa-location-dot"></i></span>
+              <div><h3>Location & Student Preferences</h3><p>Help us find relevant student services for you.</p></div>
+            </div>
+            <div class="profile-fields-grid">
+              <div class="profile-field"><label for="prefType">Looking For</label><select id="prefType" class="input"><option value="">Select service</option><option>Hostel / PG</option><option>Tiffin / Mess</option><option>Library</option><option>Cafe</option><option>Bookstore</option></select></div>
+              <div class="profile-field"><label for="prefArea">Preferred Area</label><input id="prefArea" class="input" type="text" placeholder="Area or locality"></div>
+              <div class="profile-field"><label for="prefBudget">Monthly Budget (₹)</label><input id="prefBudget" class="input" type="number" min="1" placeholder="e.g. 8000"></div>
+              <div class="profile-field"><label for="profilePreferredCity">Preferred Study City</label><input id="profilePreferredCity" class="input" type="text" placeholder="City you prefer"></div>
+              <div class="profile-field"><label for="profileAccommodation">Accommodation Preference</label><select id="profileAccommodation" class="input"><option value="">Select preference</option><option value="Hostel">Hostel</option><option value="PG">PG</option><option value="Room">Private room</option><option value="Shared">Shared accommodation</option><option value="Any">No preference</option></select></div>
+              <div class="profile-field"><label for="profileHostelPgPreference">Hostel / PG Preference</label><select id="profileHostelPgPreference" class="input"><option value="">Select preference</option><option value="Boys">Boys</option><option value="Girls">Girls</option><option value="Co-ed">Co-ed</option><option value="Any">Any</option></select></div>
+              <div class="profile-field"><label for="profileFoodPreference">Food Preference</label><select id="profileFoodPreference" class="input"><option value="">Select preference</option><option value="Vegetarian">Vegetarian</option><option value="Non-vegetarian">Non-vegetarian</option><option value="Jain">Jain</option><option value="Vegan">Vegan</option><option value="No preference">No preference</option></select></div>
+              <div class="profile-field"><label for="profileStudySpacePreference">Study Space Preference</label><select id="profileStudySpacePreference" class="input"><option value="">Select preference</option><option value="Library">Library</option><option value="Cafe">Cafe</option><option value="Home">Home</option><option value="Any">Any</option></select></div>
+            </div>
+            <div class="profile-existing-preference-note"><i class="fa-solid fa-circle-info"></i> Your existing saved search preferences are retained.</div>
+          </article>
+
+          <article class="profile-panel">
+            <div class="profile-panel-heading">
+              <span class="profile-panel-icon"><i class="fa-regular fa-id-card"></i></span>
+              <div><h3>Account & Security</h3><p>Your sign-in details and account protection.</p></div>
+            </div>
+            <div class="profile-security-list">
+              <div class="profile-security-row"><span class="profile-security-icon"><i class="fa-regular fa-envelope"></i></span><div><strong>Email address</strong><small id="profileSecurityEmail">Linked to your sign-in account</small></div><span class="profile-security-status" id="profileSecurityEmailStatus">Checking</span></div>
+              <div class="profile-security-row"><span class="profile-security-icon"><i class="fa-solid fa-mobile-screen-button"></i></span><div><strong>Phone number</strong><small id="profileSecurityPhone">Add a phone number to your profile</small></div><span class="profile-security-status" id="profilePhoneVerification">Not verified</span></div>
+              <div class="profile-security-row"><span class="profile-security-icon"><i class="fa-solid fa-key"></i></span><div><strong>Password</strong><small>Keep your sign-in credentials secure.</small></div><span class="profile-security-action" id="profilePasswordAction">Password settings</span></div>
+              <div class="profile-security-row"><span class="profile-security-icon"><i class="fa-solid fa-shield-halved"></i></span><div><strong>Account protection</strong><small>Your account is protected by StudentHubHelp sign-in.</small></div><span class="profile-security-status">Protected</span></div>
+            </div>
+            <div class="profile-security-footnote"><i class="fa-solid fa-circle-info"></i> Email and phone verification will reflect your actual account verification status.</div>
+          </article>
+
+          <article class="profile-panel profile-panel-about">
+            <div class="profile-panel-heading">
+              <span class="profile-panel-icon"><i class="fa-regular fa-comment-dots"></i></span>
+              <div><h3>About Me</h3><p>A short introduction to help personalize your experience.</p></div>
+            </div>
+            <div class="profile-fields-grid">
+              <div class="profile-field profile-field-full"><label for="profileBio">Short Bio</label><textarea id="profileBio" class="input" rows="4" maxlength="500" placeholder="Tell us a little about yourself (optional)"></textarea><small>Up to 500 characters.</small></div>
+              <div class="profile-field profile-field-full"><label for="profileInterests">Interests</label><input id="profileInterests" class="input" type="text" placeholder="e.g. Reading, coding, sports"></div>
+              <div class="profile-field profile-field-full"><label for="profileStudyEnvironment">Preferred Study Environment</label><select id="profileStudyEnvironment" class="input"><option value="">Select environment</option><option value="Quiet">Quiet and focused</option><option value="Collaborative">Collaborative</option><option value="Flexible">Flexible</option><option value="Any">No preference</option></select></div>
+            </div>
+          </article>
+
+          <article class="profile-panel profile-photo-panel">
+            <div class="profile-panel-heading">
+              <span class="profile-panel-icon"><i class="fa-regular fa-image"></i></span>
+              <div><h3>Profile Photo</h3><p>Personalize your student account.</p></div>
+            </div>
+            <div class="profile-photo-content">
+              <div class="profile-photo-preview" id="profilePhotoPreview"><i class="fa-regular fa-user"></i></div>
+              <div><strong>Your profile picture</strong><p>Use a clear image of yourself. JPG, PNG or WebP, up to 3 MB.</p><button type="button" id="profilePhotoChooseBtn" class="btn btn-secondary" disabled><i class="fa-solid fa-camera"></i> Upload photo <span class="profile-coming-soon">Phase 4</span></button></div>
+            </div>
+          </article>
+        </div>
+
+        <div class="profile-save-bar">
+          <div><strong>Keep your profile up to date</strong><p>Your required details are name, email and phone. Other information is optional.</p></div>
+          <button id="saveProfileBtn" class="btn btn-primary"><i class="fa-regular fa-floppy-disk"></i> Save Profile</button>
         </div>
       </section>
 
