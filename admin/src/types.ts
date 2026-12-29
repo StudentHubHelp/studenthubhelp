@@ -368,6 +368,7 @@ export interface Owner360Profile {
   verification_activity: Array<Record<string, any>>;
   properties: Owner360Property[];
   activity: Array<Record<string, any>>;
+  notes?: Array<Record<string, any>>;
   profile_photo_url?: string | null;
   business_logo_url?: string | null;
 }
