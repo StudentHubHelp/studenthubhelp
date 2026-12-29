@@ -34,11 +34,13 @@
   function field(name, label, value, type, hint, full) {
     const inputType = type || "text";
     const isTextarea = inputType === "textarea";
+    const readOnly = name === "owner_code" || name === "email";
     const control = isTextarea
       ? '<textarea name="' + esc(name) + '" maxlength="1200">' + val(value) + '</textarea>'
       : '<input name="' + esc(name) + '" type="' + esc(inputType) + '" value="' + val(value) + '"' +
         (inputType === "url" ? ' maxlength="300" placeholder="https://"' : "") +
-        (inputType === "email" ? ' maxlength="254"' : "") + '>';
+        (inputType === "email" ? ' maxlength="254"' : "") +
+        (readOnly ? ' readonly aria-readonly="true"' : "") + '>';
     return '<div class="owner-profile-field' + (full ? ' full' : '') + '">' +
       '<label>' + esc(label) + '</label>' + control +
       (hint ? '<small class="owner-profile-hint">' + esc(hint) + '</small>' : '') + '</div>';
@@ -215,7 +217,7 @@
         '<div class="owner-profile-property-main"><strong>' + esc(name) + '</strong>' +
         '<small>' + esc(category.replace(/s$/, "").replace(/_/g, " ")) + (location ? " · " + esc(location) : "") + '</small>' +
         '<div style="margin-top:7px"><span class="owner-profile-status ' + (approved ? "approved" : "pending") + '">' +
-        (approved ? "Approved" : "Approval status") + '</span></div>' +
+        (approved ? "Approved" : property.is_approved === false ? "Pending approval" : "Details recorded") + '</span></div>' +
         '</div></article>';
     }).join("") : '<div class="owner-profile-empty">No linked properties found. Properties submitted or claimed under this owner account will appear here.</div>';
     const propertySection = '<div class="owner-profile-meta" style="margin:0 0 13px"><strong>' + props.length +
