@@ -8,6 +8,7 @@ const modal = await readFile(new URL("../admin/src/components/Owner360ProfileMod
 const reviewPanel = await readFile(new URL("../admin/src/components/OwnerVerificationReviewPanel.tsx", import.meta.url), "utf8");
 const notesPanel = await readFile(new URL("../admin/src/components/OwnerAdminNotesPanel.tsx", import.meta.url), "utf8");
 const ownerEditPanel = await readFile(new URL("../admin/src/components/Owner360EditModal.tsx", import.meta.url), "utf8");
+const advancedPropertyModal = await readFile(new URL("../admin/src/components/AdvancedPropertyModal.tsx", import.meta.url), "utf8");
 const ownerUpdateMigration = await readFile(new URL("../supabase/migrations/20261229100000_admin_update_owner_360_profile_with_audit.sql", import.meta.url), "utf8");
 const notesMigration = await readFile(new URL("../supabase/migrations/20261229081836_owner_admin_notes_private_rpc.sql", import.meta.url), "utf8");
 const smokeWorkflow = await readFile(new URL("../.github/workflows/dashboard-pro-smoke.yml", import.meta.url), "utf8");
