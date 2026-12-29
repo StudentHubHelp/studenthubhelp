@@ -149,3 +149,6 @@ begin
 end;
 $function$
 ;
+
+revoke all on function public.admin_update_owner_360(uuid,jsonb,jsonb) from public, anon;
+grant execute on function public.admin_update_owner_360(uuid,jsonb,jsonb) to authenticated;
