@@ -41,6 +41,7 @@ import {
   fetchAdminOwner360Profile,
   reviewAdminOwnerVerificationDocument,
   setAdminOwnerAccountStatus,
+  saveAdminOwnerNote,
 } from './lib/supabase';
 
 import { Sidebar } from './components/Sidebar';
@@ -248,6 +249,20 @@ export default function App() {
       setOwner360Loading(false);
     }
   }, [showToast]);
+
+  const handleSaveOwnerNote = useCallback(async (
+    note: string,
+    noteType: 'internal' | 'follow_up' | 'support',
+    followUpAt: string | null,
+    isPinned: boolean,
+    noteId: string | null
+  ) => {
+    if (!owner360Target) throw new Error('No owner profile is selected.');
+    await saveAdminOwnerNote(owner360Target.id, note, noteType, followUpAt, isPinned, noteId);
+    const refreshed = await fetchAdminOwner360Profile(owner360Target.id);
+    setOwner360Profile(refreshed as Owner360Profile);
+    showToast(noteId ? 'Owner Admin note updated.' : 'Owner Admin note saved.');
+  }, [owner360Target, showToast]);
 
   const handleSetOwnerAccountStatus = useCallback(async (status: 'active' | 'disabled') => {
     if (!owner360Target) throw new Error('No owner profile is selected.');
@@ -2378,6 +2393,7 @@ export default function App() {
           loading={owner360Loading}
           onReviewDocument={handleReviewOwnerDocument}
           onSetAccountStatus={handleSetOwnerAccountStatus}
+          onSaveNote={handleSaveOwnerNote}
           onOpenProperty={(ownerProperty) => {
             const matchingProperty = properties.find((property) =>
               String(property.id) === String(ownerProperty.id) &&
