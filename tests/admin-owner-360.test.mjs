@@ -164,6 +164,7 @@ test("Owner 360 Manage loads the exact linked property by owner, table and ID", 
   assert.match(app, /readOnlyFields=\{owner360Target/);
   assert.match(app, /readOnlyFields=\{owner360Target \? \['owner_id'\]/);
   assert.match(advancedPropertyModal, /readOnlyFields\.includes\(field\)/);
+  assert.match(advancedPropertyModal, /property-editor-spatial-overlay fixed inset-0 z-\[900\]/);
 });
 
 test("Owner 360 Edit Owner saves approved fields through a protected RPC", () => {
