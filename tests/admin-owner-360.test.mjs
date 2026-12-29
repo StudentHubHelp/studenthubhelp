@@ -161,7 +161,8 @@ test("Owner 360 Manage loads the exact linked property by owner, table and ID", 
   assert.doesNotMatch(app, /This linked property is not available in the current Admin property dataset/);
   assert.match(modal, /onClick=\{\(\) => onOpenProperty\(property\)\}/);
   assert.match(app, /resultTable = String\(\(result as any\)\._source_table/);
-  assert.match(app, /readOnlyFields=\{owner360Target \? 'owner_id'/);
+  assert.match(app, /readOnlyFields=\{owner360Target/);
+  assert.match(app, /readOnlyFields=\{owner360Target \? \['owner_id'\]/);
   assert.match(advancedPropertyModal, /readOnlyFields\.includes\(field\)/);
 });
 
