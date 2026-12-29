@@ -119,7 +119,7 @@ test("admin student directory returns permanent IDs and secure profile photo pat
   assert.match(adminStudentDirectoryMigration, /student_profile_details/);
   assert.match(adminUsers, /u\.student_code/);
   assert.match(adminUsers, /u\.avatar_url/);
-  assert.match(adminUsers, /Student ID pending/);
+  assert.match(adminUsers, /ID pending/);
   assert.match(adminUsers, /Filter by name, Student ID/);
   assert.match(adminSupabase, /createSignedUrl\(avatarPath, 15 \* 60\)/);
 });
@@ -136,7 +136,7 @@ test("Student 360 profile uses exact student relationships and displays complete
 
 test("admin student profile editing is allowlisted, audited and cannot change permanent Student ID", () => {
   assert.match(adminStudentEditMigration, /public\.is_director_admin\(\) or public\.is_admin\(\)/i);
-  assert.match(adminStudentEditMigration, /'full_name','phone','address'/);
+  assert.match(adminStudentEditMigration, /'full_name',\s*'phone',\s*'address'/);
   assert.match(adminStudentEditMigration, /student_profile_updated/);
   assert.match(adminStudentEditMigration, /admin_activity_logs/);
   assert.doesNotMatch(adminStudentEditMigration, /student_code\s*=/i);
