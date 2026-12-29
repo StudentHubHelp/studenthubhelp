@@ -216,6 +216,7 @@
         <div class="min-w-0">
           <div id="topUserRole" class="text-xs font-semibold">Welcome back</div>
           <div id="topUserName" class="font-extrabold text-sm md:text-base truncate">Loading...</div>
+          <div id="topStudentCode" class="text-[10px] font-bold text-emerald-700">Student ID: —</div>
           <h1 id="pageTitle" class="sr-only">Overview</h1>
         </div>
       </div>
@@ -1035,7 +1036,7 @@ async function loadAccount(){
   currentUser=session.user;
   if(!await validateStudentDashboardSession(true))return false;
   hydrateStudentLocalState();
-  const {data:profile,error}=await supabaseClient.from("profiles").select("id,full_name,phone,email,address,role,student_id,created_at,status").eq("id",currentUser.id).maybeSingle();
+  const {data:profile,error}=await supabaseClient.from("profiles").select("id,full_name,phone,email,address,role,student_id,student_code,created_at,status").eq("id",currentUser.id).maybeSingle();
   if(error){console.error("Profile error:",error);showToast("Unable to load your profile.");return false}
   if(!profile?.role){document.body.innerHTML='<div class="min-h-screen flex items-center justify-center p-6 bg-white text-black"><div class="card p-8 rounded-3xl max-w-lg text-center"><div class="text-4xl">⚠️</div><h1 class="text-xl font-black mt-4">Profile role not found</h1><p class="text-black/60 mt-3">Your account role could not be verified. Please contact the administrator.</p></div></div>';return false}
   const role=String(profile.role).toLowerCase().trim();
@@ -1070,7 +1071,9 @@ function renderProfile(){
   const av=initials(name);$("userAvatar").textContent=av;
   if(!studentProfileDetails.avatar_path){$("profileAvatar").textContent=av;$("profileAvatar").style.backgroundImage="";}
   $("profileName").textContent=name;$("profileRole").textContent="Student";
-  $("profileStudentId").innerHTML='<i class="fa-regular fa-id-card"></i> Student ID: '+(currentProfile.student_id||"Not assigned");
+  const studentCode=currentProfile.student_code||"Not assigned";
+  $("profileStudentId").innerHTML='<i class="fa-regular fa-id-card"></i> Student ID: '+escapeHtml(studentCode);
+  if($("topStudentCode"))$("topStudentCode").textContent="Student ID: "+studentCode;
   $("profileMemberSince").textContent=formatDate(currentProfile.created_at);
   $("profileStudentSince").value=formatDate(currentProfile.created_at);
   $("profileAccountStatus").innerHTML='<i class="fa-solid fa-circle-check"></i> '+(currentProfile.status||"Active");
@@ -1196,7 +1199,7 @@ function renderBookings(bookings,targetId){
   if(!bookings.length){target.innerHTML='<div class="empty"><div class="text-3xl">📋</div><div class="font-black mt-3 text-readable">No bookings yet</div><p class="text-sm mt-2">Explore services and join one to see it here.</p></div>';return}
   target.innerHTML=bookings.map(b=>{
     const s=String(b.status||"active").toLowerCase().trim();
-    return `<div class="booking p-5"><div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4"><div class="flex items-start gap-4 min-w-0"><div class="w-12 h-12 rounded-2xl bg-[var(--shh-brand-mint)] flex items-center justify-center text-xl shrink-0">${getCategoryIcon(b.category)}</div><div class="min-w-0"><h3 class="font-black text-lg nowrap-safe">${escapeHtml(b.property_name||"Property")}</h3><div class="text-sm muted-readable mt-1">${escapeHtml(b.category||"Service")} ${b.property_table?`• ${escapeHtml(b.property_table)}`:""}</div><div class="text-xs muted-readable mt-2">Joined: ${formatDate(b.joined_date||b.created_at)} • Left: ${b.left_date?formatDate(b.left_date):"Still staying"}</div></div></div><div>${statusBadge(s)}</div></div>
+    return `<div class="booking p-5"><div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4"><div class="flex items-start gap-4 min-w-0"><div class="w-12 h-12 rounded-2xl bg-[var(--shh-brand-mint)] flex items-center justify-center text-xl shrink-0">${getCategoryIcon(b.category)}</div><div class="min-w-0"><h3 class="font-black text-lg nowrap-safe">${escapeHtml(b.property_name||"Property")}</h3><div class="text-sm muted-readable mt-1">${escapeHtml(b.category||"Service")} ${b.property_table?`• ${escapeHtml(b.property_table)}`:""}</div><div class="text-xs muted-readable mt-2">Joined: ${formatDate(b.joined_date||b.created_at)} • Left: ${b.left_date?formatDate(b.left_date):"Still staying"} • Student ID: ${escapeHtml(currentProfile?.student_code||"—")}</div></div></div><div>${statusBadge(s)}</div></div>
     ${s==="active"?'<div class="mt-4 rounded-2xl bg-emerald-50 border border-emerald-100 p-4"><div class="font-black text-emerald-800">✓ Booking Confirmed</div><div class="text-sm text-emerald-700 mt-1">Your booking has been successfully confirmed.</div></div>':""}
     <div class="flex flex-wrap gap-2 mt-4">
       ${s==="active"?`<button class="btn btn-danger" onclick="studentLeftBooking('${escapeHtml(b.id)}')">Student Left</button>`:""}
@@ -1348,7 +1351,7 @@ async function submitSupportQuery(e){
       property_id:null,
       property_table:null,
       reason:category,
-      message:`Name: ${name}\nEmail: ${email}\nPhone: ${phone||"Not provided"}\n\nQuery: ${message}`,
+      message:`Student ID: ${currentProfile?.student_code||"Not available"}\nName: ${name}\nEmail: ${email}\nPhone: ${phone||"Not provided"}\n\nQuery: ${message}`,
       status:"open"
     });
     if(error)throw error;
@@ -1360,7 +1363,7 @@ async function submitSupportQuery(e){
       const mailResponse=await fetch("https://idurlccrarznnnqixxsd.supabase.co/functions/v1/studenthubhelp-email",{
         method:"POST",
         headers:{"Content-Type":"application/json","Authorization":"Bearer "+session.access_token},
-        body:JSON.stringify({kind:"dashboard_support",name,email,phone,category,message})
+        body:JSON.stringify({kind:"dashboard_support",studentCode:currentProfile?.student_code||"",name,email,phone,category,message})
       });
       const mailResult=await mailResponse.json().catch(()=>({}));
       if(!mailResponse.ok||!mailResult.ok)throw new Error(mailResult.error||"Notification failed");
