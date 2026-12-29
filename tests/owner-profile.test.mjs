@@ -98,6 +98,6 @@ test("owner registered address supports validated optional map coordinates", () 
   assert.ok(mapCoordinates.includes("add column if not exists longitude double precision"));
   assert.ok(mapCoordinates.includes("latitude between -90 and 90"));
   assert.ok(mapCoordinates.includes("longitude between -180 and 180"));
-  assert.ok(profile.includes('field("latitude", "Latitude"')));
-  assert.ok(profile.includes('field("longitude", "Longitude"')));
+  assert.ok(profile.includes('field("latitude", "Latitude"'));
+  assert.ok(profile.includes('field("longitude", "Longitude"'));
 });
