@@ -312,3 +312,23 @@ export type SectionTab =
   | 'categories'
   | 'admin'
   | 'partners';
+
+
+export interface Student360Profile {
+  profile: UserProfile;
+  auth: {
+    email_confirmed_at?: string | null;
+    phone_confirmed_at?: string | null;
+    last_sign_in_at?: string | null;
+    created_at?: string | null;
+    app_provider?: string | null;
+  };
+  details: Record<string, any>;
+  preferences: Record<string, any>;
+  bookings: StudentBooking[];
+  reviews: ReviewItem[];
+  reports: PropertyReport[];
+  saved_properties: Record<string, any>[];
+  comparisons: Record<string, any>[];
+  avatar_url?: string | null;
+}
