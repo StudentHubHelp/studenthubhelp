@@ -40,6 +40,7 @@ import {
   updateAdminStudent360Profile,
   fetchAdminOwner360Profile,
   fetchAdminOwnerPropertyForEdit,
+  updateAdminOwner360Profile,
   reviewAdminOwnerVerificationDocument,
   setAdminOwnerAccountStatus,
   saveAdminOwnerNote,
@@ -263,6 +264,21 @@ export default function App() {
     const refreshed = await fetchAdminOwner360Profile(owner360Target.id);
     setOwner360Profile(refreshed as Owner360Profile);
     showToast(noteId ? 'Owner Admin note updated.' : 'Owner Admin note saved.');
+  }, [owner360Target, showToast]);
+
+  const handleSaveOwner360Edit = useCallback(async (
+    profilePatch: Record<string, unknown>,
+    detailsPatch: Record<string, unknown>
+  ) => {
+    if (!owner360Target) throw new Error('No owner profile is selected.');
+    await updateAdminOwner360Profile(owner360Target.id, profilePatch, detailsPatch);
+    const refreshed = await fetchAdminOwner360Profile(owner360Target.id);
+    setOwner360Profile(refreshed as Owner360Profile);
+    const updatedProfile = (refreshed as Owner360Profile).profile;
+    setOwners((current) => current.map((owner) => String(owner.id) === String(owner360Target.id)
+      ? { ...owner, full_name: updatedProfile.full_name, phone: updatedProfile.phone, address: updatedProfile.address, property: updatedProfile.property }
+      : owner));
+    showToast('Owner profile changes saved and recorded in the Admin audit trail.');
   }, [owner360Target, showToast]);
 
   const handleSetOwnerAccountStatus = useCallback(async (status: 'active' | 'disabled') => {
@@ -2403,6 +2419,7 @@ export default function App() {
           onReviewDocument={handleReviewOwnerDocument}
           onSetAccountStatus={handleSetOwnerAccountStatus}
           onSaveNote={handleSaveOwnerNote}
+          onSaveOwnerEdit={handleSaveOwner360Edit}
           onOpenProperty={async (ownerProperty) => {
             try {
               const linkedProperty = await fetchAdminOwnerPropertyForEdit(
