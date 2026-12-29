@@ -1044,9 +1044,11 @@ async function loadAccount(){
   if(role==="owner"){location.replace("owner-dashboard.html");return false}
   if(role!=="student"){document.body.innerHTML='<div class="min-h-screen flex items-center justify-center p-6 bg-white text-black"><div class="card p-8 rounded-3xl max-w-lg text-center"><div class="text-4xl">🔐</div><h1 class="text-xl font-black mt-4">Access Restricted</h1><p class="text-black/60 mt-3">Your account does not have student access.</p></div></div>';return false}
   currentProfile=profile;
-   try{await loadStudentProfileDetails()}catch(detailsError){console.error("Student profile details:",detailsError);showToast("Some profile details could not be loaded. Please refresh.")}
-   try{await loadStudentCollections(true)}catch(collectionError){console.error("Student collection sync:",collectionError);showToast("Saved and Compare could not sync. Your device copy has been retained.")}
-   try{await loadStudentPreferences(true)}catch(preferenceError){console.error("Student preference sync:",preferenceError);showToast("Your profile loaded, but preferences could not sync.")}
+   await Promise.all([
+    (async()=>{try{await loadStudentProfileDetails()}catch(detailsError){console.error("Student profile details:",detailsError);showToast("Some profile details could not be loaded. Please refresh.")}})(),
+    (async()=>{try{await loadStudentCollections(true)}catch(collectionError){console.error("Student collection sync:",collectionError);showToast("Saved and Compare could not sync. Your device copy has been retained.")}})(),
+    (async()=>{try{await loadStudentPreferences(true)}catch(preferenceError){console.error("Student preference sync:",preferenceError);showToast("Your profile loaded, but preferences could not sync.")}})()
+  ]);
    renderProfile();return true
 }
 let studentProfileDetails={};
@@ -1464,7 +1466,9 @@ async function init(){
   const ok=await loadAccount();if(!ok)return;
   startStudentSessionMonitor();
   updateCounters();
-  await Promise.all([loadBookings(),loadReviews(),loadExploreProperties(),refreshStudentBookingPause()]);
+  // Explore listings are loaded on first navigation to Explore/Saved/Compare,
+  // rather than blocking the initial dashboard workspace.
+  await Promise.all([loadBookings(),loadReviews(),refreshStudentBookingPause()]);
   window.setInterval(refreshStudentBookingPause,30000);
   renderRecommended();renderNotifications();subscribeRealtime();
   $("dashboardBoot").textContent="Dashboard ready";
