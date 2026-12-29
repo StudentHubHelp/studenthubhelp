@@ -24,6 +24,7 @@ import {
   AdminNotification,
   AdminActivityLog,
   SystemSetting,
+  Student360Profile,
 } from './types';
 
 import {
@@ -34,6 +35,7 @@ import {
   savePropertyToSupabase,
   deletePropertyFromSupabase,
   propVerified,
+  fetchAdminStudent360Profile,
 } from './lib/supabase';
 
 import { Sidebar } from './components/Sidebar';
@@ -170,6 +172,8 @@ export default function App() {
 
   const [userProfileModal, setUserProfileModal] =
     useState<UserProfile | null>(null);
+  const [student360Profile, setStudent360Profile] = useState<Student360Profile | null>(null);
+  const [student360Loading, setStudent360Loading] = useState(false);
 
   const [ownerEditModal, setOwnerEditModal] =
     useState<UserProfile | null>(null);
@@ -204,6 +208,22 @@ export default function App() {
   );
 
   const closeToast = useCallback(() => setToast(null), []);
+
+  const handleOpenUserProfile = useCallback(async (user: UserProfile) => {
+    setUserProfileModal(user);
+    setStudent360Profile(null);
+    const isStudent = String(user.role || '').toLowerCase() === 'student';
+    if (!isStudent) return;
+    setStudent360Loading(true);
+    try {
+      const profile = await fetchAdminStudent360Profile(user.id);
+      setStudent360Profile(profile as Student360Profile);
+    } catch (error: any) {
+      showToast(error?.message || 'Unable to load the complete student profile.', 'error');
+    } finally {
+      setStudent360Loading(false);
+    }
+  }, [showToast]);
 
   // =========================================================
   // PROPERTY CATEGORY HELPER
@@ -1665,9 +1685,7 @@ export default function App() {
           onOpenPropertyPreview={
             handleOpenPropertyPreview
           }
-          onOpenUserProfile={(user) =>
-            setUserProfileModal(user)
-          }
+          onOpenUserProfile={handleOpenUserProfile}
           onToggleMobileSidebar={() =>
             setIsMobileSidebarOpen(
               (prev) => !prev
@@ -2245,11 +2263,12 @@ export default function App() {
           reviews={
             reviews
           }
-          onClose={() =>
-            setUserProfileModal(
-              null
-            )
-          }
+          student360Profile={student360Profile}
+          student360Loading={student360Loading}
+          onClose={() => {
+            setUserProfileModal(null);
+            setStudent360Profile(null);
+          }}
           onToggleStatus={(
             id,
             curDisabled
