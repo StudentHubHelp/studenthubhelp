@@ -25,6 +25,7 @@ import {
   AdminActivityLog,
   SystemSetting,
   Student360Profile,
+  Owner360Profile,
 } from './types';
 
 import {
@@ -37,6 +38,7 @@ import {
   propVerified,
   fetchAdminStudent360Profile,
   updateAdminStudent360Profile,
+  fetchAdminOwner360Profile,
 } from './lib/supabase';
 
 import { Sidebar } from './components/Sidebar';
@@ -54,6 +56,7 @@ const IntelligenceViews = lazy(() => import('./components/IntelligenceViews').th
 const ChatbotView = lazy(() => import('./components/ChatbotView').then((m) => ({ default: m.ChatbotView })));
 import { PropertyPreviewModal } from './components/PropertyPreviewModal';
 import { UserProfileModal } from './components/UserProfileModal';
+import { Owner360ProfileModal } from './components/Owner360ProfileModal';
 import { OwnerEditModal } from './components/OwnerEditModal';
 import { AdvancedPropertyModal } from './components/AdvancedPropertyModal';
 import { Toast } from './components/Toast';
@@ -176,6 +179,9 @@ export default function App() {
     useState<UserProfile | null>(null);
   const [student360Profile, setStudent360Profile] = useState<Student360Profile | null>(null);
   const [student360Loading, setStudent360Loading] = useState(false);
+  const [owner360Target, setOwner360Target] = useState<UserProfile | null>(null);
+  const [owner360Profile, setOwner360Profile] = useState<Owner360Profile | null>(null);
+  const [owner360Loading, setOwner360Loading] = useState(false);
 
   const [ownerEditModal, setOwnerEditModal] =
     useState<UserProfile | null>(null);
@@ -224,6 +230,20 @@ export default function App() {
       showToast(error?.message || 'Unable to load the complete student profile.', 'error');
     } finally {
       setStudent360Loading(false);
+    }
+  }, [showToast]);
+
+  const handleOpenOwner360 = useCallback(async (owner: UserProfile) => {
+    setOwner360Target(owner);
+    setOwner360Profile(null);
+    setOwner360Loading(true);
+    try {
+      const profile = await fetchAdminOwner360Profile(owner.id);
+      setOwner360Profile(profile as Owner360Profile);
+    } catch (error: any) {
+      showToast(error?.message || 'Unable to load the complete owner profile.', 'error');
+    } finally {
+      setOwner360Loading(false);
     }
   }, [showToast]);
 
@@ -1800,7 +1820,7 @@ export default function App() {
             <OwnerManagementView
               owners={owners}
               properties={properties}
-              onOpenOwner={handleOpenUserProfile}
+              onOpenOwner={handleOpenOwner360}
             />
           )}
 
@@ -2319,6 +2339,18 @@ export default function App() {
             handleOpenPropertyPreview(
               property
             );
+          }}
+        />
+      )}
+
+      {owner360Target && (
+        <Owner360ProfileModal
+          owner={owner360Target}
+          profile={owner360Profile}
+          loading={owner360Loading}
+          onClose={() => {
+            setOwner360Target(null);
+            setOwner360Profile(null);
           }}
         />
       )}
