@@ -120,6 +120,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 onClick={() => setIsPhotoPreviewOpen(true)}
                 className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-slate-800 border border-slate-700 shadow-lg overflow-hidden shrink-0 cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-cyan-400"
                 title="View full-size profile photo"
+                aria-haspopup="dialog"
                 aria-label="View full-size student profile photo"
               >
                 <img src={student360Profile?.avatar_url || user.avatar_url} alt={user.full_name || 'Student profile'} className="w-full h-full object-cover" />
