@@ -503,7 +503,7 @@
             </div>
             <div class="profile-photo-content">
               <div class="profile-photo-preview" id="profilePhotoPreview"><i class="fa-regular fa-user"></i></div>
-              <div><strong>Your profile picture</strong><p>Use a clear image of yourself. JPG, PNG or WebP, up to 3 MB.</p><button type="button" id="profilePhotoChooseBtn" class="btn btn-secondary" disabled><i class="fa-solid fa-camera"></i> Upload photo <span class="profile-coming-soon">Phase 4</span></button></div>
+              <div><strong>Your profile picture</strong><p>Use a clear image of yourself. JPG, PNG or WebP, up to 3 MB.</p><input type="file" id="profilePhotoInput" accept="image/jpeg,image/png,image/webp" hidden><button type="button" id="profilePhotoChooseBtn" class="btn btn-secondary"><i class="fa-solid fa-camera"></i> Upload photo</button></div>
             </div>
           </article>
         </div>
@@ -1035,7 +1035,7 @@ async function loadAccount(){
   currentUser=session.user;
   if(!await validateStudentDashboardSession(true))return false;
   hydrateStudentLocalState();
-  const {data:profile,error}=await supabaseClient.from("profiles").select("id,full_name,phone,email,address,role").eq("id",currentUser.id).maybeSingle();
+  const {data:profile,error}=await supabaseClient.from("profiles").select("id,full_name,phone,email,address,role,student_id,created_at").eq("id",currentUser.id).maybeSingle();
   if(error){console.error("Profile error:",error);showToast("Unable to load your profile.");return false}
   if(!profile?.role){document.body.innerHTML='<div class="min-h-screen flex items-center justify-center p-6 bg-white text-black"><div class="card p-8 rounded-3xl max-w-lg text-center"><div class="text-4xl">⚠️</div><h1 class="text-xl font-black mt-4">Profile role not found</h1><p class="text-black/60 mt-3">Your account role could not be verified. Please contact the administrator.</p></div></div>';return false}
   const role=String(profile.role).toLowerCase().trim();
@@ -1043,45 +1043,126 @@ async function loadAccount(){
   if(role==="owner"){location.replace("owner-dashboard.html");return false}
   if(role!=="student"){document.body.innerHTML='<div class="min-h-screen flex items-center justify-center p-6 bg-white text-black"><div class="card p-8 rounded-3xl max-w-lg text-center"><div class="text-4xl">🔐</div><h1 class="text-xl font-black mt-4">Access Restricted</h1><p class="text-black/60 mt-3">Your account does not have student access.</p></div></div>';return false}
   currentProfile=profile;
+   try{await loadStudentProfileDetails()}catch(detailsError){console.error("Student profile details:",detailsError);showToast("Some profile details could not be loaded. Please refresh.")}
    try{await loadStudentCollections(true)}catch(collectionError){console.error("Student collection sync:",collectionError);showToast("Saved and Compare could not sync. Your device copy has been retained.")}
    try{await loadStudentPreferences(true)}catch(preferenceError){console.error("Student preference sync:",preferenceError);showToast("Your profile loaded, but preferences could not sync.")}
    renderProfile();return true
 }
+let studentProfileDetails={};
+async function loadStudentProfileDetails(){
+  const {data,error}=await supabaseClient.from("student_profile_details").select("*").eq("user_id",currentUser.id).maybeSingle();
+  if(error)throw error;
+  studentProfileDetails=data||{};
+  const path=studentProfileDetails.avatar_path;
+  if(path){
+    const {data:photo,error:photoError}=await supabaseClient.storage.from("student-avatars").createSignedUrl(path,3600);
+    if(!photoError&&photo?.signedUrl)renderStudentAvatar(photo.signedUrl);
+  }
+}
+function renderStudentAvatar(url){
+  const avatar=$("profileAvatar"),preview=$("profilePhotoPreview");
+  if(avatar){avatar.textContent="";avatar.style.backgroundImage=url?'url("'+url.replace(/"/g,"%22")+'")':"";avatar.style.backgroundSize="cover";avatar.style.backgroundPosition="center";}
+  if(preview){preview.innerHTML=url?'<img src="'+url.replace(/"/g,"%22")+'" alt="Student profile photo">':'<i class="fa-regular fa-user"></i>';}
+}
 function renderProfile(){
   const name=currentProfile.full_name||currentUser.email||"Student";
   $("topUserName").textContent=name;const hour=new Date().getHours();$("topUserRole").textContent=hour<12?"Good morning":hour<17?"Good afternoon":"Good evening";$("welcomeTitle").textContent="Welcome back, "+name+"!";
-  const av=initials(name);$("userAvatar").textContent=av;$("profileAvatar").textContent=av;$("profileName").textContent=name;$("profileRole").textContent="Student";
-  $("profileFullName").value=currentProfile.full_name||"";$("profilePhone").value=currentProfile.phone||"";$("profileEmail").value=currentProfile.email||currentUser.email||"";$("profileAddress").value=currentProfile.address||"";
+  const av=initials(name);$("userAvatar").textContent=av;
+  if(!studentProfileDetails.avatar_path){$("profileAvatar").textContent=av;$("profileAvatar").style.backgroundImage="";}
+  $("profileName").textContent=name;$("profileRole").textContent="Student";
+  $("profileStudentId").innerHTML='<i class="fa-regular fa-id-card"></i> Student ID: '+(currentProfile.student_id||"Not assigned");
+  $("profileMemberSince").textContent=formatDate(currentProfile.created_at);
+  $("profileStudentSince").value=formatDate(currentProfile.created_at);
+  $("profileAccountStatus").innerHTML='<i class="fa-solid fa-circle-check"></i> '+(currentProfile.status||"Active");
+  $("profileFullName").value=currentProfile.full_name||"";$("profilePhone").value=currentProfile.phone||"";$("profileEmail").value=currentUser.email||currentProfile.email||"";$("profileAddress").value=currentProfile.address||"";
+  const d=studentProfileDetails;
+  $("profileGender").value=d.gender||"";$("profileDateOfBirth").value=d.date_of_birth||"";
+  $("profileCity").value=d.current_city||"";$("profileState").value=d.current_state||"";
+  $("profileCollege").value=d.college_institute||"";$("profileCourse").value=d.course||"";
+  $("profileEducationLevel").value=d.education_level||"";$("profileCurrentYear").value=d.current_year||"";
+  $("profileStudyStream").value=d.study_stream||"";$("profileCoachingInstitute").value=d.coaching_institute||"";
+  $("profilePreferredCity").value=d.preferred_study_city||"";$("profileAccommodation").value=d.accommodation_preference||"";
+  $("profileHostelPgPreference").value=d.hostel_pg_preference||"";$("profileFoodPreference").value=d.food_preference||"";
+  $("profileStudySpacePreference").value=d.study_space_preference||"";$("profileBio").value=d.bio||"";
+  $("profileInterests").value=Array.isArray(d.interests)?d.interests.join(", "):"";
+  $("profileStudyEnvironment").value=d.preferred_study_environment||"";
   $("prefType").value=preferences.type||"";$("prefArea").value=preferences.area||"";$("prefBudget").value=preferences.budget||"";
-  updateProfileCompletion()
+  const emailVerified=!!currentUser.email_confirmed_at;
+  $("profileEmailVerification").innerHTML=emailVerified?'<i class="fa-solid fa-circle-check"></i> Verified':'<i class="fa-regular fa-clock"></i> Not verified';
+  $("profileSecurityEmail").textContent=currentUser.email||"No email linked";
+  $("profileSecurityEmailStatus").textContent=emailVerified?"Verified":"Unverified";
+  const phoneVerified=!!currentUser.phone_confirmed_at;
+  $("profileSecurityPhone").textContent=currentUser.phone||currentProfile.phone||"No verified phone linked";
+  $("profilePhoneVerification").textContent=phoneVerified?"Verified":"Not verified";
+  updateProfileCompletion();
 }
 function updateProfileCompletion(){
-  const fields=[currentProfile?.full_name,currentProfile?.phone,currentProfile?.email||currentUser?.email,currentProfile?.address,preferences.type,preferences.area,preferences.budget];
-  const pct=Math.round(fields.filter(Boolean).length/fields.length*100);
-  $("profileCompletion").textContent=pct+"%";$("profileCompletionSide").textContent=pct+"%";$("profileProgress").style.width=pct+"%"
+  const d=studentProfileDetails||{};
+  const fields=[currentProfile?.full_name,currentProfile?.phone,currentUser?.email,d.gender,d.date_of_birth,d.current_city,d.college_institute,d.course,d.current_year,preferences.type,preferences.area,preferences.budget,d.bio];
+  const pct=Math.round(fields.filter(v=>v!==null&&v!==undefined&&String(v).trim()!=="").length/fields.length*100);
+  $("profileCompletion").textContent=pct+"%";$("profileCompletionSide").textContent=pct+"%";$("profileProgress").style.width=pct+"%";
+  $("profileCompletionHint").textContent=pct===100?"Your profile is complete. Great work!":(fields.filter(v=>v!==null&&v!==undefined&&String(v).trim()!=="").length+" of "+fields.length+" profile details completed.");
 }
 $("saveProfileBtn").addEventListener("click",async()=>{
   if(!currentUser){showToast("Please login again.");return}
   const button=$("saveProfileBtn"),fullName=$("profileFullName").value.trim(),phone=$("profilePhone").value.trim(),address=$("profileAddress").value.trim();
   if(!fullName){showToast("Please enter your name.");$("profileFullName").focus();return}
-  button.disabled=true;button.textContent="Saving...";
+  if(phone&&!/^[+]?[-() 0-9]{7,18}$/.test(phone)){showToast("Please enter a valid phone number.");$("profilePhone").focus();return}
+  const dateOfBirth=$("profileDateOfBirth").value;
+  if(dateOfBirth&&dateOfBirth>new Date().toISOString().slice(0,10)){showToast("Date of birth cannot be in the future.");$("profileDateOfBirth").focus();return}
+  const budget=$("prefBudget").value.trim();
+  if(budget&&(!Number.isFinite(Number(budget))||Number(budget)<=0)){showToast("Please enter a valid positive monthly budget.");$("prefBudget").focus();return}
+  button.disabled=true;button.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Saving...';
   try{
-    const {data,error}=await supabaseClient.from("profiles").update({full_name:fullName,phone:phone||null,address:address||null}).eq("id",currentUser.id).select("id,full_name,phone,email,address,role").single();
+    const {data,error}=await supabaseClient.from("profiles").update({full_name:fullName,phone:phone||null,address:address||null}).eq("id",currentUser.id).select("id,full_name,phone,email,address,role,student_id,created_at,status").single();
     if(error)throw error;
-    currentProfile=data;
-    try{
-      await saveStudentPreferences({
-        type:$("prefType").value,
-        area:$("prefArea").value.trim(),
-        budget:$("prefBudget").value.trim()
-      });
-    }catch(preferenceError){
-      renderProfile();
-      throw new Error("Profile details were saved, but preferences were not: "+preferenceError.message);
-    }
-    renderProfile();showToast("Profile and preferences updated successfully.")
-  }catch(e){console.error(e);showToast(e.message||"Profile could not be updated.")}
-  finally{button.disabled=false;button.textContent="Save Profile"}
+    const details={
+      user_id:currentUser.id,gender:$("profileGender").value||null,date_of_birth:dateOfBirth||null,
+      current_city:$("profileCity").value.trim()||null,current_state:$("profileState").value.trim()||null,
+      college_institute:$("profileCollege").value.trim()||null,course:$("profileCourse").value.trim()||null,
+      education_level:$("profileEducationLevel").value||null,current_year:$("profileCurrentYear").value||null,
+      coaching_institute:$("profileCoachingInstitute").value.trim()||null,
+      preferred_study_city:$("profilePreferredCity").value.trim()||null,
+      accommodation_preference:$("profileAccommodation").value||null,hostel_pg_preference:$("profileHostelPgPreference").value||null,
+      food_preference:$("profileFoodPreference").value||null,study_space_preference:$("profileStudySpacePreference").value||null,
+      bio:$("profileBio").value.trim()||null,
+      interests:$("profileInterests").value.split(",").map(x=>x.trim()).filter(Boolean).slice(0,30),
+      preferred_study_environment:$("profileStudyEnvironment").value||null
+    };
+    if(details.bio&&details.bio.length>500)throw new Error("Bio must be 500 characters or fewer.");
+    const {data:detailData,error:detailError}=await supabaseClient.from("student_profile_details").upsert(details,{onConflict:"user_id"}).select("*").single();
+    if(detailError)throw detailError;
+    currentProfile=data;studentProfileDetails=detailData;
+    await saveStudentPreferences({type:$("prefType").value,area:$("prefArea").value.trim(),budget});
+    renderProfile();showToast("Your complete student profile has been saved.");
+  }catch(e){console.error("Student profile save failed:",e);showToast(e.message||"Profile could not be updated.");}
+  finally{button.disabled=false;button.innerHTML='<i class="fa-regular fa-floppy-disk"></i> Save Profile';}
+});
+$("profilePhotoChooseBtn").disabled=false;
+$("profilePhotoChooseBtn").addEventListener("click",()=> $("profilePhotoInput").click());
+$("profilePhotoInput").addEventListener("change",async(event)=>{
+  const file=event.target.files?.[0];if(!file)return;
+  const allowed=["image/jpeg","image/png","image/webp"];
+  if(!allowed.includes(file.type)||file.size>3*1024*1024){showToast("Choose JPG, PNG or WebP under 3 MB.");event.target.value="";return;}
+  const button=$("profilePhotoChooseBtn");button.disabled=true;button.textContent="Uploading...";
+  const path=currentUser.id+"/"+Date.now()+"-"+file.name.toLowerCase().replace(/[^a-z0-9._-]/g,"-").slice(-80);
+  try{
+    const {error:uploadError}=await supabaseClient.storage.from("student-avatars").upload(path,file,{contentType:file.type,upsert:false});
+    if(uploadError)throw uploadError;
+    const {data,error}=await supabaseClient.from("student_profile_details").upsert({user_id:currentUser.id,avatar_path:path},{onConflict:"user_id"}).select("*").single();
+    if(error){await supabaseClient.storage.from("student-avatars").remove([path]);throw error;}
+    studentProfileDetails=data;
+    const {data:signed,error:signedError}=await supabaseClient.storage.from("student-avatars").createSignedUrl(path,3600);
+    if(signedError)throw signedError;
+    renderStudentAvatar(signed.signedUrl);showToast("Profile photo updated.");
+  }catch(error){console.error("Profile photo upload:",error);showToast(error.message||"Photo upload failed.");}
+  finally{button.disabled=false;button.innerHTML='<i class="fa-solid fa-camera"></i> Upload photo';event.target.value="";}
+});
+$("profilePasswordAction").addEventListener("click",async()=>{
+  if(!currentUser?.email){showToast("No email address is linked to this account.");return;}
+  const {error}=await supabaseClient.auth.resetPasswordForEmail(currentUser.email,{redirectTo:location.origin+"/auth.html"});
+  if(error){showToast(error.message||"Password reset email could not be sent.");return;}
+  showToast("Password reset instructions sent to your email.");
 });
 
 async function loadBookings(){
