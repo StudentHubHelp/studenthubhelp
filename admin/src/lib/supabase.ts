@@ -1227,6 +1227,19 @@ export async function fetchAllDataFromSupabase() {
         "student"
     ) as UserProfile[];
 
+  try {
+    const directory = await fetchAdminStudentDirectory();
+    const directoryById = new Map(directory.map((student: any) => [String(student.id), student]));
+    result.students = result.students.map((student) => ({
+      ...student,
+      ...(directoryById.get(String(student.id)) || {}),
+    }));
+  } catch (error: any) {
+    result.loadErrors.push(`student_directory: ${error?.message || "Unable to load student profile details"}`);
+    result.connectionOk = false;
+    console.warn("Admin student directory enrichment failed:", error?.message || error);
+  }
+
   result.owners =
     profiles.filter(
       (profile: any) =>
@@ -1677,4 +1690,31 @@ export async function fetchAdminStudent360Profile(studentId: string) {
   }
 
   return { ...payload, avatar_url: avatarUrl };
+}
+
+
+/* =========================================================
+   ADMIN STUDENT DIRECTORY + PRIVATE AVATARS
+========================================================= */
+
+export async function fetchAdminStudentDirectory() {
+  const { data, error } = await supabase.rpc("admin_list_student_directory");
+  if (error) throw error;
+
+  const students = Array.isArray(data) ? data : [];
+  return Promise.all(students.map(async (student: any) => {
+    const avatarPath = String(student.details?.avatar_path || "").trim();
+    if (!avatarPath) return { ...student, avatar_url: null };
+
+    const { data: signed, error: avatarError } = await supabase.storage
+      .from("student-avatars")
+      .createSignedUrl(avatarPath, 15 * 60);
+
+    if (avatarError) {
+      console.warn("Student directory avatar could not be signed:", avatarError.message);
+      return { ...student, avatar_url: null };
+    }
+
+    return { ...student, avatar_url: signed?.signedUrl || null };
+  }));
 }
