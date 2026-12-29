@@ -1796,6 +1796,23 @@ export async function fetchAdminOwner360Profile(ownerId: string) {
   };
 }
 
+export async function fetchAdminOwnerPropertyForEdit(ownerId: string, propertyId: string, propertyTable: string): Promise<PropertyItem> {
+  const allowedTables: PropertyType[] = ['hostels', 'tiffins', 'libraries', 'cafes', 'bookstores'];
+  if (!ownerId || !propertyId || !allowedTables.includes(propertyTable as PropertyType)) {
+    throw new Error('Invalid linked Owner property reference.');
+  }
+  const table = propertyTable as PropertyType;
+  const { data, error } = await supabase
+    .from(table)
+    .select('*')
+    .eq('id', propertyId)
+    .eq('owner_id', ownerId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error('This property is no longer linked to the selected Owner or is unavailable.');
+  return normalizeProperty(data, table);
+}
+
 export async function reviewAdminOwnerVerificationDocument(
   documentId: string,
   status: "under_review" | "approved" | "rejected",
