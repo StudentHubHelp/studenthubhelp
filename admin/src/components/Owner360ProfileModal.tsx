@@ -2,12 +2,14 @@ import React from 'react';
 import { Building2, Copy, MapPin, ShieldCheck, UserRound, X } from 'lucide-react';
 import { Owner360Profile, UserProfile } from '../types';
 import { shortDate } from '../lib/supabase';
+import { OwnerVerificationReviewPanel } from './OwnerVerificationReviewPanel';
 
 interface Owner360ProfileModalProps {
   owner: UserProfile;
   profile: Owner360Profile | null;
   loading: boolean;
   onClose: () => void;
+  onReviewDocument: (documentId: string, status: 'under_review' | 'approved' | 'rejected', adminNote: string) => Promise<void>;
 }
 
 const valueOrDash = (value: unknown) => {
@@ -23,7 +25,7 @@ const Field = ({ label, value }: { label: string; value: unknown }) => (
   </div>
 );
 
-export const Owner360ProfileModal: React.FC<Owner360ProfileModalProps> = ({ owner, profile, loading, onClose }) => {
+export const Owner360ProfileModal: React.FC<Owner360ProfileModalProps> = ({ owner, profile, loading, onClose, onReviewDocument }) => {
   const data = profile?.profile || owner;
   const details = profile?.details || {};
   const properties = profile?.properties || [];
@@ -141,6 +143,11 @@ export const Owner360ProfileModal: React.FC<Owner360ProfileModalProps> = ({ owne
                   <Field label="WhatsApp" value={details.whatsapp_number} />
                 </div>
               </section>
+              <OwnerVerificationReviewPanel
+                documents={profile.documents}
+                auditHistory={profile.verification_activity}
+                onReviewDocument={onReviewDocument}
+              />
               <section className="rounded-2xl border border-slate-800 bg-[#0a1a31] p-5">
                 <div className="flex items-center gap-2 text-sm font-extrabold"><Building2 className="w-4 h-4 text-cyan-300" /> Linked property summary</div>
                 <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2.5">
