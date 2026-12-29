@@ -36,6 +36,7 @@ import {
   deletePropertyFromSupabase,
   propVerified,
   fetchAdminStudent360Profile,
+  updateAdminStudent360Profile,
 } from './lib/supabase';
 
 import { Sidebar } from './components/Sidebar';
@@ -223,6 +224,23 @@ export default function App() {
     } finally {
       setStudent360Loading(false);
     }
+  }, [showToast]);
+
+  const handleSaveStudentProfile = useCallback(async (
+    studentId: string,
+    profilePatch: Record<string, unknown>,
+    detailsPatch: Record<string, unknown>,
+    preferencesPatch: Record<string, unknown>
+  ) => {
+    const updated = await updateAdminStudent360Profile(studentId, profilePatch, detailsPatch, preferencesPatch);
+    setStudent360Profile(updated as Student360Profile);
+    if (updated.profile) {
+      setStudents((prev) => prev.map((student) => String(student.id) === String(studentId)
+        ? { ...student, ...updated.profile, avatar_url: updated.avatar_url }
+        : student));
+      setUserProfileModal((prev) => prev && String(prev.id) === String(studentId) ? { ...prev, ...updated.profile } : prev);
+    }
+    showToast('Student profile updated and activity logged.');
   }, [showToast]);
 
   // =========================================================
@@ -2265,6 +2283,7 @@ export default function App() {
           }
           student360Profile={student360Profile}
           student360Loading={student360Loading}
+          onSaveStudentProfile={handleSaveStudentProfile}
           onClose={() => {
             setUserProfileModal(null);
             setStudent360Profile(null);
