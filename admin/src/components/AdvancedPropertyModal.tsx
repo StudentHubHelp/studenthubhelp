@@ -9,6 +9,7 @@ interface AdvancedPropertyModalProps {
   onClose: () => void;
   onSave: (property: PropertyItem) => Promise<void>;
   allowIncompleteContact?: boolean;
+  readOnlyFields?: string[];
 }
 
 const BOOLEAN_COLUMNS = new Set([
@@ -159,7 +160,7 @@ async function makeBookstorePropertyId() {
   return Math.max(currentMax + 1, 1);
 }
 
-export const AdvancedPropertyModal: React.FC<AdvancedPropertyModalProps> = ({ property, initialType, onClose, onSave, allowIncompleteContact = false }) => {
+export const AdvancedPropertyModal: React.FC<AdvancedPropertyModalProps> = ({ property, initialType, onClose, onSave, allowIncompleteContact = false, readOnlyFields = [] }) => {
   const selectedType = initialType;
   const columns = PROPERTY_TABLE_COLUMNS[selectedType] || PROPERTY_TABLE_COLUMNS.hostels;
   const config = propertyConfig[selectedType];
@@ -385,7 +386,7 @@ export const AdvancedPropertyModal: React.FC<AdvancedPropertyModalProps> = ({ pr
                   const value = formData[field];
                   const isBoolean = BOOLEAN_COLUMNS.has(field);
                   const isNumber = NUMBER_COLUMNS.has(field);
-                  const isReadonly = READONLY_COLUMNS.has(field);
+                  const isReadonly = READONLY_COLUMNS.has(field) || readOnlyFields.includes(field);
                   const isTextarea = TEXTAREA_COLUMNS.has(field);
                   const required = ['name','city','phone','area','address'].includes(field);
                   const valueForInput = displayValue(value);
