@@ -4,6 +4,8 @@ import { Owner360Profile, Owner360Property, UserProfile } from '../types';
 import { shortDate } from '../lib/supabase';
 import { OwnerVerificationReviewPanel } from './OwnerVerificationReviewPanel';
 import { OwnerAdminNotesPanel } from './OwnerAdminNotesPanel';
+import { Owner360EditModal } from './Owner360EditModal';
+import { useState } from 'react';
 
 interface Owner360ProfileModalProps {
   owner: UserProfile;
@@ -14,6 +16,7 @@ interface Owner360ProfileModalProps {
   onOpenProperty: (property: Owner360Property) => void;
   onSetAccountStatus: (status: 'active' | 'disabled') => Promise<void>;
   onSaveNote: (note: string, noteType: 'internal' | 'follow_up' | 'support', followUpAt: string | null, isPinned: boolean, noteId: string | null) => Promise<void>;
+  onSaveOwnerEdit: (profilePatch: Record<string, unknown>, detailsPatch: Record<string, unknown>) => Promise<void>;
 }
 
 const valueOrDash = (value: unknown) => {
@@ -29,7 +32,9 @@ const Field = ({ label, value }: { label: string; value: unknown }) => (
   </div>
 );
 
-export const Owner360ProfileModal: React.FC<Owner360ProfileModalProps> = ({ owner, profile, loading, onClose, onReviewDocument, onOpenProperty, onSetAccountStatus, onSaveNote }) => {
+export const Owner360ProfileModal: React.FC<Owner360ProfileModalProps> = ({ owner, profile, loading, onClose, onReviewDocument, onOpenProperty, onSetAccountStatus, onSaveNote, onSaveOwnerEdit }) => {
+  const [editOwnerOpen, setEditOwnerOpen] = useState(false);
+  const [savingOwnerEdit, setSavingOwnerEdit] = useState(false);
   const data = profile?.profile || owner;
   const details = profile?.details || {};
   const properties = profile?.properties || [];
@@ -58,7 +63,10 @@ export const Owner360ProfileModal: React.FC<Owner360ProfileModalProps> = ({ owne
             <h2 id="owner-360-title" className="mt-1 text-xl sm:text-2xl font-extrabold">{data.full_name || 'Owner profile'}</h2>
             <div className="mt-1 text-xs text-slate-400">{data.owner_code || 'Owner ID pending'} · {details.business_name || data.property || 'Business not added'}</div>
           </div>
-          <button type="button" onClick={onClose} className="shrink-0 rounded-xl border border-slate-700 bg-slate-900 p-2 text-slate-300 hover:text-white" aria-label="Close Owner 360 profile"><X className="w-4 h-4" /></button>
+          <div className="flex shrink-0 items-center gap-2">
+            {profile && <button type="button" onClick={() => setEditOwnerOpen(true)} className="rounded-xl border border-cyan-400/25 bg-cyan-400/10 px-3 py-2 text-[10px] font-extrabold text-cyan-200 hover:bg-cyan-400/15">Edit Owner</button>}
+            <button type="button" onClick={onClose} className="rounded-xl border border-slate-700 bg-slate-900 p-2 text-slate-300 hover:text-white" aria-label="Close Owner 360 profile"><X className="w-4 h-4" /></button>
+          </div>
         </header>
         <div className="overflow-y-auto p-4 sm:p-7 space-y-5">
           {loading ? <div className="py-20 text-center text-sm text-slate-400">Loading secure Owner 360° profile…</div>
@@ -226,6 +234,20 @@ export const Owner360ProfileModal: React.FC<Owner360ProfileModalProps> = ({ owne
               </section>
             </>}
         </div>
+        {editOwnerOpen && profile && <Owner360EditModal
+          profile={profile}
+          saving={savingOwnerEdit}
+          onClose={() => { if (!savingOwnerEdit) setEditOwnerOpen(false); }}
+          onSave={async (profilePatch, detailsPatch) => {
+            setSavingOwnerEdit(true);
+            try {
+              await onSaveOwnerEdit(profilePatch, detailsPatch);
+              setEditOwnerOpen(false);
+            } finally {
+              setSavingOwnerEdit(false);
+            }
+          }}
+        />}
       </section>
     </div>
   );
