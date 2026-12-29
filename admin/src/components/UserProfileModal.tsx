@@ -1,6 +1,7 @@
 import React from 'react';
 import { UserProfile, PropertyItem, StudentBooking, ReviewItem } from '../types';
 import { fmtDate, normalizePhone } from '../lib/supabase';
+import { Student360Profile } from '../types';
 import { X, User, Phone, Mail, MapPin, Calendar, Building, BookOpen, Star, ShieldCheck, Ban, CheckCircle, Trash2 } from 'lucide-react';
 
 interface UserProfileModalProps {
@@ -12,6 +13,8 @@ interface UserProfileModalProps {
   onToggleStatus: (id: string, currentlyDisabled: boolean) => void;
   onDeleteUser: (id: string) => void;
   onViewProperty: (property: PropertyItem) => void;
+  student360Profile?: Student360Profile | null;
+  student360Loading?: boolean;
 }
 
 export const UserProfileModal: React.FC<UserProfileModalProps> = ({
@@ -23,6 +26,8 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   onToggleStatus,
   onDeleteUser,
   onViewProperty,
+  student360Profile,
+  student360Loading = false,
 }) => {
   if (!user) return null;
 
@@ -44,11 +49,11 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
   // Match bookings and reviews for student
   const userBookings = (bookings || []).filter((b) => {
-    return String(b.student_id) === String(user.id) || (normPhone && normalizePhone(b.student_phone) === normPhone);
+    return String(b.student_id) === String(user.id);
   });
 
   const userReviews = (reviews || []).filter((r) => {
-    return String(r.student_id) === String(user.id) || String(r.student_name).toLowerCase() === String(user.full_name).toLowerCase();
+    return String(r.student_id || r.user_id) === String(user.id);
   });
 
   return (
