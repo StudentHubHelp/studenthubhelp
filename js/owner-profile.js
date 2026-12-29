@@ -40,7 +40,9 @@
       ? '<textarea id="' + esc(fieldId) + '" name="' + esc(name) + '" maxlength="1200">' + val(value) + '</textarea>'
       : '<input id="' + esc(fieldId) + '" name="' + esc(name) + '" type="' + esc(inputType) + '" value="' + val(value) + '"' +
         (inputType === "url" ? ' maxlength="300" placeholder="https://"' : "") +
-        (inputType === "number" ? ' min="-180" max="2200" step="any"' : "") +
+        (inputType === "number" && name === "latitude" ? ' min="-90" max="90" step="any"' : "") +
+        (inputType === "number" && name === "longitude" ? ' min="-180" max="180" step="any"' : "") +
+        (inputType === "number" && name === "established_year" ? ' min="1800" max="2200" step="1"' : "") +
         (inputType === "email" ? ' maxlength="254"' : "") +
         (readOnly ? ' readonly aria-readonly="true"' : "") + '>';
     return '<div class="owner-profile-field' + (full ? ' full' : '') + '">' +
