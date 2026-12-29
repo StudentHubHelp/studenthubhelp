@@ -60,9 +60,11 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   const studentActivity = student360Profile?.activity || [];
   const propertyLabel = (record: any) => {
     if (record.property_name) return record.property_name;
+    const rawType = String(record.property_table || record.property_type || '').toLowerCase();
+    const normalizedType = rawType.endsWith('s') ? rawType : ({ hostel: 'hostels', pg: 'hostels', tiffin: 'tiffins', mess: 'tiffins', library: 'libraries', cafe: 'cafes', bookstore: 'bookstores' } as Record<string, string>)[rawType] || rawType;
     const match = properties.find((property) =>
       String(property.id) === String(record.property_id) &&
-      (!record.property_type || String((property as any)._source_table || '').toLowerCase() === String(record.property_type).toLowerCase())
+      (!normalizedType || String((property as any)._source_table || '').toLowerCase() === normalizedType)
     );
     return match?.name || record.property_id || 'Listing';
   };
@@ -401,6 +403,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                         </span>
                       </div>
                       <p className="text-xs text-slate-300 mt-1 italic">"{r.review || r.review_text || r.published_review_text || r.pending_review_text || r.comment || '—'}"</p>
+                      <div className="text-[10px] text-slate-500 mt-2">{r.status || 'Submitted'} · {fmtDate(r.created_at)}</div>
                     </div>
                   ))}
                 </div>
@@ -486,7 +489,10 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
           <div className="flex gap-2">
             <button
-              onClick={() => onToggleStatus(user.id, isDisabled)}
+              onClick={() => {
+                const action = isDisabled ? 'enable' : 'disable';
+                if (window.confirm(`Are you sure you want to ${action} this student account?`)) onToggleStatus(user.id, isDisabled);
+              }}
               className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors ${
                 isDisabled
                   ? 'bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 border border-emerald-500/30'
