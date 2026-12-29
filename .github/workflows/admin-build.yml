@@ -128,5 +128,18 @@ jobs:
           git add admin owner-dashboard.html
           git diff --cached --quiet || git commit -m "Build director admin with review workflow [skip ci]"
           # Integrate commits that landed while the build was running; never force-push.
-          git pull --rebase origin main
+          # If another Admin build updated the generated HTML at the same time,
+          # keep this run's freshly built HTML while replaying the generated-assets commit.
+          if ! git pull --rebase origin main; then
+            conflicts="$(git diff --name-only --diff-filter=U)"
+            if [ "$conflicts" = "admin/index.html" ]; then
+              cp /tmp/admin-build/index.html admin/index.html
+              git add admin/index.html
+              GIT_EDITOR=true git rebase --continue
+            else
+              git rebase --abort
+              echo "Unable to safely rebase Admin production build. Conflicts: $conflicts"
+              exit 1
+            fi
+          fi
           git push
