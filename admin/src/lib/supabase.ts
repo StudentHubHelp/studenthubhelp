@@ -1770,10 +1770,38 @@ export async function fetchAdminOwner360Profile(ownerId: string) {
     signPrivateImage(payload.details?.profile_photo_path),
     signPrivateImage(payload.details?.business_logo_path),
   ]);
+  const documents = await Promise.all((Array.isArray(payload.documents) ? payload.documents : []).map(async (document: any) => {
+    const path = String(document.storage_path || "").trim();
+    if (!path) return { ...document, signed_url: null };
+    const { data: signed, error: signedError } = await supabase.storage
+      .from("owner-verification-documents")
+      .createSignedUrl(path, 15 * 60);
+    if (signedError) {
+      console.warn("Owner verification document could not be signed:", signedError.message);
+      return { ...document, signed_url: null };
+    }
+    return { ...document, signed_url: signed?.signedUrl || null };
+  }));
 
   return {
     ...payload,
+    documents,
     profile_photo_url: profilePhotoUrl,
     business_logo_url: businessLogoUrl,
   };
+}
+
+export async function reviewAdminOwnerVerificationDocument(
+  documentId: string,
+  status: "under_review" | "approved" | "rejected",
+  adminNote: string
+) {
+  if (!documentId) throw new Error("Verification document ID is required.");
+  const { data, error } = await supabase.rpc("admin_review_owner_verification_document", {
+    p_document_id: documentId,
+    p_status: status,
+    p_admin_note: adminNote || null,
+  });
+  if (error) throw error;
+  return data;
 }
