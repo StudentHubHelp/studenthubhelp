@@ -162,3 +162,28 @@ test("admin student avatars open a shared accessible full-size preview without e
   assert.match(adminAvatarPreview, /z-\[700\]/);
   assert.doesNotMatch(adminAvatarPreview, /createPublicUrl|publicUrl/i);
 });
+
+
+test("student dashboard defers the five-table Explore catalog until the user opens Explore", () => {
+  const init = student.match(/async function init\(\)\s*\{[\s\S]*?\n\}/)?.[0] || "";
+  assert.ok(init.includes("loadBookings()"));
+  assert.ok(init.includes("loadReviews()"));
+  assert.doesNotMatch(init, /loadExploreProperties\(\)/);
+  assert.match(student, /if\(section===\"explore\"\)loadExploreProperties\(\)/);
+});
+
+test("student profile, collections and preferences hydrate concurrently after account identity is confirmed", () => {
+  const accountLoader = student.match(/async function loadAccount\(\)\s*\{[\s\S]*?\n\}/)?.[0] || "";
+  assert.match(accountLoader, /Promise\.all\(\[/);
+  for (const loader of ["loadStudentProfileDetails()", "loadStudentCollections(true)", "loadStudentPreferences(true)"]) {
+    assert.ok(accountLoader.includes(loader), `Missing concurrent startup loader: ${loader}`);
+  }
+});
+
+test("owner first paint avoids duplicate OwnerProfile loading and defers secondary panels", () => {
+  assert.match(owner, /async function loadProperties\(refreshRelated=true,refreshProfile=true\)/);
+  const init = owner.match(/async function init\(\)\s*\{[\s\S]*?\n\}/)?.[0] || "";
+  assert.match(init, /loadProperties\(false,false\)/);
+  assert.match(init, /void Promise\.all\(\[/);
+  assert.doesNotMatch(init, /await Promise\.all\(\[\s*loadBookings\(\)/);
+});
