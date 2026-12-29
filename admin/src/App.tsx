@@ -709,10 +709,10 @@ export default function App() {
         );
 
       setProperties((prev) => {
-        const idx = prev.findIndex(
-          (p) =>
-            String(p.id) ===
-            String(result.id)
+        const resultTable = String((result as any)._source_table || (saved as any)._source_table || '').toLowerCase();
+        const idx = prev.findIndex((p) =>
+          String(p.id) === String(result.id) &&
+          String((p as any)._source_table || '').toLowerCase() === resultTable
         );
 
         if (idx >= 0) {
@@ -2481,6 +2481,7 @@ export default function App() {
           onSave={
             handleSaveProperty
           }
+          readOnlyFields={owner360Target ? ['owner_id'] : []}
         />
       )}
 
