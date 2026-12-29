@@ -11,6 +11,7 @@ const verification = await readFile(new URL("../supabase/migrations/202612290602
 const hardening = await readFile(new URL("../supabase/migrations/20261229060420_tighten_owner_profile_data_and_storage_grants.sql", import.meta.url), "utf8");
 const mapCoordinates = await readFile(new URL("../supabase/migrations/20261229060914_add_owner_profile_map_coordinates.sql", import.meta.url), "utf8");
 const adminReview = await readFile(new URL("../supabase/migrations/20261229061202_secure_owner_verification_admin_review_audit.sql", import.meta.url), "utf8");
+const auditGrants = await readFile(new URL("../supabase/migrations/20261229061259_restrict_owner_verification_audit_log_writes.sql", import.meta.url), "utf8");
 const ownerCodeGuard = await readFile(new URL("../supabase/migrations/20261229060703_enforce_server_generated_owner_code.sql", import.meta.url), "utf8");
 
 test("owner profile uses one page with seven section cards and separate image identities", () => {
@@ -111,4 +112,9 @@ test("owner verification review is admin-only, allowlisted and audit logged", ()
   assert.ok(adminReview.includes("owner_verification_audit_logs"));
   assert.ok(adminReview.includes("revoke update on table public.owner_verification_documents from authenticated"));
   assert.ok(adminReview.includes("revoke all on function public.admin_review_owner_verification_document(uuid,text,text) from public, anon"));
+});
+
+test("owner verification audit log cannot be written directly by authenticated clients", () => {
+  assert.ok(auditGrants.includes("revoke all on table public.owner_verification_audit_logs from public, anon, authenticated"));
+  assert.ok(auditGrants.includes("grant select on table public.owner_verification_audit_logs to authenticated"));
 });
