@@ -1646,3 +1646,35 @@ export async function deletePropertyFromSupabase(
 
   return true;
 }
+
+
+/* =========================================================
+   SECURE ADMIN STUDENT 360 PROFILE
+========================================================= */
+
+export async function fetchAdminStudent360Profile(studentId: string) {
+  if (!studentId) throw new Error("Student ID is required.");
+
+  const { data, error } = await supabase.rpc("admin_get_student_360", {
+    p_student_id: studentId,
+  });
+
+  if (error) throw error;
+  if (!data || typeof data !== "object" || !(data as any).profile) {
+    throw new Error("Student profile data is unavailable.");
+  }
+
+  const payload = data as Record<string, any>;
+  let avatarUrl: string | null = null;
+  const avatarPath = String(payload.details?.avatar_path || "").trim();
+
+  if (avatarPath) {
+    const { data: signed, error: avatarError } = await supabase.storage
+      .from("student-avatars")
+      .createSignedUrl(avatarPath, 15 * 60);
+    if (!avatarError) avatarUrl = signed?.signedUrl || null;
+    else console.warn("Student avatar could not be signed:", avatarError.message);
+  }
+
+  return { ...payload, avatar_url: avatarUrl };
+}
