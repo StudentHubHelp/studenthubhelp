@@ -177,18 +177,15 @@
       field("country", "Country", details.country || "India") +
       '</div>' + saveButton("Save Address");
 
-    const docsHtml = documents.length ? documents.map(function (doc) {
+    const docsHtml = documents.length ? (await Promise.all(documents.map(async function (doc) {
+      const url = await signedUrl(DOC_BUCKET, doc.storage_path, 600);
       return '<div class="owner-profile-doc"><div><strong>' + esc(String(doc.document_type || "other").replace(/_/g, " ")) +
         '</strong><small>Submitted ' + esc(dateLabel(doc.submitted_at)) +
-        (doc.admin_note ? '<br>' + esc(doc.admin_note) : '') + '</small></div>' +
+        (doc.admin_note ? '<br>' + esc(doc.admin_note) : '') +
+        (url ? '<br><a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">View document</a>' : '') +
+        '</small></div>' +
         '<span class="owner-profile-status ' + statusClass(doc.status) + '">' + esc(doc.status || "pending") + '</span></div>';
-    }).join("") : '<div class="owner-profile-empty">No verification documents submitted yet. Upload the applicable document when you are ready.</div>';
-    const verification = '<div class="owner-profile-security-note">Your identity and business documents are stored privately. Only your account and authorized StudentHubHelp administrators can access them.</div>' +
-      '<form id="ownerVerificationUploadForm" class="owner-profile-grid" style="margin-top:14px">' +
-      selectField("document_type", "Document Type", "identity", [["identity", "Identity Proof"], ["address", "Address Proof"], ["business_registration", "Business Registration"], ["other", "Other"]]) +
-      '<div class="owner-profile-field"><label>Choose Document</label><input name="verification_file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" required><small class="owner-profile-hint">PDF, JPG, PNG or WebP · Maximum 10 MB</small></div>' +
-      '<div class="owner-profile-field full"><button class="owner-profile-btn primary" type="submit">Upload Verification Document</button></div></form>' +
-      '<div class="owner-profile-docs">' + docsHtml + '</div>';
+    }))).join("") : '<div class="owner-profile-empty">No verification documents submitted yet. Upload the applicable document when you are ready.</div>';
 
     const created = dateLabel(profile.created_at || currentUser.created_at);
     const lastLogin = dateLabel(currentUser.last_sign_in_at);
@@ -262,6 +259,7 @@
       detailPayload.business_description = String(data.business_description || "").trim().slice(0, 1500);
       detailPayload.established_year = data.established_year ? Number(data.established_year) : null;
       detailPayload.website = String(data.website || "").trim().slice(0, 300) || null;
+      profilePayload = { property: detailPayload.business_name || null };
       if (detailPayload.website && !/^https?:\/\//i.test(detailPayload.website)) {
         toast("Website must start with http:// or https://.", "error"); return;
       }
@@ -353,7 +351,7 @@
     if (!/^\+[1-9]\d{7,14}$/.test(phone)) {
       toast("Enter a valid international phone number, including country code (example: +91…).", "error"); return;
     }
-    if (phone === String(currentUser.phone || "")) {
+    if (phone === String((currentProfile && currentProfile.phone) || "")) {
       toast("This is already your verified login phone number."); return;
     }
     const result = await db.auth.updateUser({ phone: phone });
