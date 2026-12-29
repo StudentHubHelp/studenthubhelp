@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const student = await readFile(new URL("../student-dashboard.html", import.meta.url), "utf8");
 const owner = await readFile(new URL("../owner-dashboard.html", import.meta.url), "utf8");
 const design = await readFile(new URL("../dashboard-pro.css", import.meta.url), "utf8");
+const studentIdMigration = await readFile(new URL("../supabase/migrations/20261229051145_add_permanent_student_codes_and_record_links.sql", import.meta.url), "utf8");
 
 test("both dashboards load the shared Dashboard Pro stylesheet", () => {
   assert.match(student, /href=["']dashboard-pro\.css["']/);
@@ -53,4 +54,30 @@ test("student and owner dashboard titles remain descriptive and private", () => 
   assert.ok(owner.includes('<meta name="robots" content="noindex,nofollow,noarchive">'));
   assert.doesNotMatch(student.split("<title>")[1]?.split("</title>")[0] || "", /best/i);
   assert.doesNotMatch(owner.split("<title>")[1]?.split("</title>")[0] || "", /best/i);
+});
+
+
+test("student dashboard displays the permanent SH student code in both profile locations", () => {
+  assert.match(student, /id=["']topStudentCode["']/);
+  assert.match(student, /student_id,student_code,created_at/);
+  assert.match(student, /profileStudentId.*Student ID:/);
+  assert.match(student, /topStudentCode.*Student ID:/);
+  assert.match(student, /currentProfile\?\.student_code/);
+});
+
+test("student bookings and support requests carry the server-linked student code", () => {
+  assert.match(student, /Student ID: \$\{escapeHtml\(currentProfile\?\.student_code/);
+  assert.match(student, /Student ID: \$\{currentProfile\?\.student_code/);
+  assert.match(student, /studentCode:currentProfile\?\.student_code/);
+});
+
+test("student code migration protects uniqueness, permanence and server-side generation", () => {
+  assert.match(studentIdMigration, /create sequence if not exists public\.student_code_seq/i);
+  assert.match(studentIdMigration, /profiles_student_code_unique_idx/i);
+  assert.match(studentIdMigration, /create or replace function private\.assign_student_code/i);
+  assert.match(studentIdMigration, /create trigger zz_assign_student_code/i);
+  assert.match(studentIdMigration, /new\.student_code is distinct from old\.student_code/i);
+  assert.match(studentIdMigration, /create trigger zz_sync_student_booking_code/i);
+  assert.match(studentIdMigration, /create trigger zz_sync_property_report_student_code/i);
+  assert.match(studentIdMigration, /revoke all on sequence public\.student_code_seq from public, anon, authenticated/i);
 });
