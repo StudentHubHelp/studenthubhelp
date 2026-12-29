@@ -333,3 +333,41 @@ export interface Student360Profile {
   activity: Record<string, any>[];
   avatar_url?: string | null;
 }
+
+
+export interface Owner360Property {
+  id: string;
+  property_table: string;
+  name?: string | null;
+  category?: string | null;
+  area?: string | null;
+  city?: string | null;
+  address?: string | null;
+  phone?: string | null;
+  status?: string | null;
+  verified?: boolean | null;
+  image?: string | null;
+  slug?: string | null;
+  google_maps_url?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  [key: string]: any;
+}
+
+export interface Owner360Profile {
+  profile: UserProfile & { owner_code?: string };
+  auth: {
+    email_confirmed_at?: string | null;
+    phone_confirmed_at?: string | null;
+    last_sign_in_at?: string | null;
+    created_at?: string | null;
+    app_provider?: string | null;
+  };
+  details: Record<string, any>;
+  documents: Array<Record<string, any>>;
+  verification_activity: Array<Record<string, any>>;
+  properties: Owner360Property[];
+  activity: Array<Record<string, any>>;
+  profile_photo_url?: string | null;
+  business_logo_url?: string | null;
+}
