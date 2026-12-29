@@ -330,5 +330,6 @@ export interface Student360Profile {
   reports: PropertyReport[];
   saved_properties: Record<string, any>[];
   comparisons: Record<string, any>[];
+  activity: Record<string, any>[];
   avatar_url?: string | null;
 }
