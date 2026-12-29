@@ -1,5 +1,5 @@
 import React from 'react';
-import { Building2, Copy, ShieldCheck, UserRound, X } from 'lucide-react';
+import { Building2, Copy, MapPin, ShieldCheck, UserRound, X } from 'lucide-react';
 import { Owner360Profile, UserProfile } from '../types';
 import { shortDate } from '../lib/supabase';
 
@@ -90,6 +90,43 @@ export const Owner360ProfileModal: React.FC<Owner360ProfileModalProps> = ({ owne
                     <Field label="Website" value={details.website} />
                   </div>
                 </div>
+              </section>
+              <section className="rounded-2xl border border-slate-800 bg-[#0a1a31] p-5">
+                <div className="text-sm font-extrabold">Personal information</div>
+                <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
+                  <Field label="Full name" value={data.full_name} />
+                  <Field label="Owner ID" value={data.owner_code} />
+                  <Field label="Date of birth" value={details.date_of_birth} />
+                  <Field label="Gender" value={details.gender} />
+                  <Field label="About owner" value={details.bio} />
+                  <Field label="Account created" value={profile.auth?.created_at || data.created_at} />
+                  <Field label="Profile updated" value={details.updated_at} />
+                </div>
+              </section>
+              <section className="rounded-2xl border border-slate-800 bg-[#0a1a31] p-5">
+                <div className="text-sm font-extrabold">Business information</div>
+                <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
+                  <Field label="Business name" value={details.business_name || data.property} />
+                  <Field label="Business type" value={details.business_type} />
+                  <Field label="Categories" value={details.business_categories} />
+                  <Field label="Established year" value={details.established_year} />
+                  <Field label="Website" value={details.website} />
+                  <Field label="Business description" value={details.business_description} />
+                </div>
+              </section>
+              <section className="rounded-2xl border border-slate-800 bg-[#0a1a31] p-5">
+                <div className="flex items-center gap-2 text-sm font-extrabold"><MapPin className="w-4 h-4 text-cyan-300" /> Address & location</div>
+                <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
+                  <Field label="Address line 1" value={details.address_line1 || data.address} />
+                  <Field label="Address line 2" value={details.address_line2} />
+                  <Field label="City" value={details.city} />
+                  <Field label="State" value={details.state} />
+                  <Field label="PIN code" value={details.pincode} />
+                  <Field label="Country" value={details.country} />
+                  <Field label="Latitude" value={details.latitude} />
+                  <Field label="Longitude" value={details.longitude} />
+                </div>
+                {details.latitude != null && details.longitude != null && <a className="inline-flex mt-3 text-xs font-bold text-cyan-300 hover:text-cyan-200" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(String(details.latitude) + ',' + String(details.longitude))}`}>Open registered location in Google Maps</a>}
               </section>
               <section className="rounded-2xl border border-slate-800 bg-[#0a1a31] p-5">
                 <div className="flex items-center gap-2 text-sm font-extrabold"><ShieldCheck className="w-4 h-4 text-cyan-300" /> Account & contact snapshot</div>
