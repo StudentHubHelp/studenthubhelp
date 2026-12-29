@@ -108,7 +108,7 @@ test("Owner 360 lists exact linked properties and supports public, map and Admin
   assert.match(modal, /View listing/);
   assert.match(modal, /google_maps_url/);
   assert.match(modal, /onOpenProperty\(property\)/);
-  assert.match(app, /handleOpenPropertyEditor\(matchingProperty, ownerProperty\.property_table as PropertyType\)/);
+  assert.match(app, /fetchAdminOwnerPropertyForEdit/);
   assert.match(migration, /where h\.owner_id = p_owner_id/);
 });
 
