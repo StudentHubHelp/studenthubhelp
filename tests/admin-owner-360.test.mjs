@@ -6,6 +6,8 @@ const component = await readFile(new URL("../admin/src/components/OwnerManagemen
 const app = await readFile(new URL("../admin/src/App.tsx", import.meta.url), "utf8");
 const modal = await readFile(new URL("../admin/src/components/Owner360ProfileModal.tsx", import.meta.url), "utf8");
 const reviewPanel = await readFile(new URL("../admin/src/components/OwnerVerificationReviewPanel.tsx", import.meta.url), "utf8");
+const notesPanel = await readFile(new URL("../admin/src/components/OwnerAdminNotesPanel.tsx", import.meta.url), "utf8");
+const notesMigration = await readFile(new URL("../supabase/migrations/20261229081836_owner_admin_notes_private_rpc.sql", import.meta.url), "utf8");
 const loader = await readFile(new URL("../admin/src/lib/supabase.ts", import.meta.url), "utf8");
 const migration = await readFile(new URL("../supabase/migrations/20261229081128_admin_owner_360_secure_read.sql", import.meta.url), "utf8");
 const statusMigration = await readFile(new URL("../supabase/migrations/20261229081658_admin_owner_account_security_activity.sql", import.meta.url), "utf8");
@@ -119,4 +121,20 @@ test("Owner account security actions use an Admin-only audited RPC", () => {
   assert.match(statusMigration, /security_audit_log/);
   assert.match(statusMigration, /revoke all on function public\.admin_set_owner_account_status/);
   assert.match(statusGuardMigration, /p_status is null or p_status not in/);
+});
+
+test("Owner Admin notes are private, audited and support follow-ups and editing", () => {
+  assert.match(loader, /admin_list_owner_notes/);
+  assert.match(loader, /admin_save_owner_note/);
+  assert.match(modal, /OwnerAdminNotesPanel/);
+  assert.match(app, /handleSaveOwnerNote/);
+  assert.match(notesPanel, /Internal note/);
+  assert.match(notesPanel, /Follow-up/);
+  assert.match(notesPanel, /Support remark/);
+  assert.match(notesPanel, /Pin this note/);
+  assert.match(notesPanel, /Edit/);
+  assert.match(notesMigration, /alter table public\.owner_admin_notes enable row level security/);
+  assert.match(notesMigration, /revoke all on table public\.owner_admin_notes from anon, authenticated/);
+  assert.match(notesMigration, /public\.is_admin\(\) or public\.is_director_admin\(\)/);
+  assert.match(notesMigration, /security_audit_log/);
 });
