@@ -57,6 +57,10 @@ test("owner profile images use private storage, signed URLs and owner folder iso
   assert.match(foundation, /storage\.foldername\(name\)/i);
   assert.match(hardening, /profile_photo_path like .*\/profile\/%/i);
   assert.match(hardening, /business_logo_path like .*\/business\/%/i);
+  assert.match(profile, /const verification =/);
+  assert.match(profile, /id="ownerVerificationUploadForm"/);
+  assert.match(profile, /name="verification_file"/);
+  assert.match(profile, /Submitted Documents/);
   assert.match(profile, /createSignedUrl\(path, seconds \|\| 900\)/);
   assert.match(profile, /signedUrl\(DOC_BUCKET, doc\.storage_path, 600\)/);
 });
