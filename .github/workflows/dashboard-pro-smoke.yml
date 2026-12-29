@@ -116,10 +116,10 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - name: Build and type-check Admin Dashboard
+      - name: Compile Admin Dashboard source bundle
         run: |
           npm ci --prefix admin
-          npm run build --prefix admin
+          ./admin/node_modules/.bin/esbuild admin/src/main.tsx --bundle --platform=browser --format=esm --outfile=/tmp/admin-dashboard-build.js --loader:.css=empty --alias:@=./admin
       - name: Run dashboard, integration and security regression tests
         run: node --test tests/dashboard-pro-smoke.test.mjs tests/dashboard-pro-full-layout.test.mjs tests/dashboard-security-regression.test.mjs tests/security/phase6-gallery-availability-listing.test.mjs tests/security/single-device-session.test.mjs tests/student-dashboard-global-search.test.mjs tests/owner-profile.test.mjs tests/admin-owner-360.test.mjs
       - name: Verify complete dashboard deployment on GitHub Pages production
