@@ -7,6 +7,7 @@ const owner = await readFile(new URL("../owner-dashboard.html", import.meta.url)
 const design = await readFile(new URL("../dashboard-pro.css", import.meta.url), "utf8");
 const studentIdMigration = await readFile(new URL("../supabase/migrations/20261229051145_add_permanent_student_codes_and_record_links.sql", import.meta.url), "utf8");
 const studentIdGuardMigration = await readFile(new URL("../supabase/migrations/20261229051500_guard_student_code_profile_updates.sql", import.meta.url), "utf8");
+const studentIdPermanenceMigration = await readFile(new URL("../supabase/migrations/20261229052000_enforce_student_code_permanence_for_all_updates.sql", import.meta.url), "utf8");
 
 test("both dashboards load the shared Dashboard Pro stylesheet", () => {
   assert.match(student, /href=["']dashboard-pro\.css["']/);
@@ -87,4 +88,11 @@ test("student code migration protects uniqueness, permanence and server-side gen
 test("student ID immutability trigger also fires when only student_code is updated", () => {
   assert.match(studentIdGuardMigration, /before update of student_id, student_code on public\.profiles/i);
   assert.match(studentIdGuardMigration, /execute function private\.prevent_student_id_self_change/i);
+});
+
+
+test("student codes remain immutable for every profile writer after assignment", () => {
+  assert.match(studentIdPermanenceMigration, /old\.student_code is not null[\s\S]*new\.student_code is distinct from old\.student_code/i);
+  assert.match(studentIdPermanenceMigration, /new\.student_code := old\.student_code/i);
+  assert.match(studentIdPermanenceMigration, /old\.student_code is null/i);
 });
