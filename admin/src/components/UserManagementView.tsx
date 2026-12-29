@@ -281,6 +281,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                               }}
                               className="w-9 h-9 rounded-xl bg-slate-800 border border-slate-700 overflow-hidden shrink-0 cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-cyan-400"
                               title="View full-size profile photo"
+                              aria-haspopup="dialog"
                               aria-label={`View ${u.full_name || 'student'} profile photo`}
                             >
                               <img src={u.avatar_url} alt="" className="w-full h-full object-cover" />
