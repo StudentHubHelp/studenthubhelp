@@ -10,6 +10,7 @@ const foundation = await readFile(new URL("../supabase/migrations/20261229060148
 const verification = await readFile(new URL("../supabase/migrations/20261229060228_owner_verification_documents_private_storage.sql", import.meta.url), "utf8");
 const hardening = await readFile(new URL("../supabase/migrations/20261229060420_tighten_owner_profile_data_and_storage_grants.sql", import.meta.url), "utf8");
 const mapCoordinates = await readFile(new URL("../supabase/migrations/20261229060914_add_owner_profile_map_coordinates.sql", import.meta.url), "utf8");
+const adminReview = await readFile(new URL("../supabase/migrations/20261229061202_secure_owner_verification_admin_review_audit.sql", import.meta.url), "utf8");
 const ownerCodeGuard = await readFile(new URL("../supabase/migrations/20261229060703_enforce_server_generated_owner_code.sql", import.meta.url), "utf8");
 
 test("owner profile uses one page with seven section cards and separate image identities", () => {
@@ -100,4 +101,14 @@ test("owner registered address supports validated optional map coordinates", () 
   assert.ok(mapCoordinates.includes("longitude between -180 and 180"));
   assert.ok(profile.includes('field("latitude", "Latitude"'));
   assert.ok(profile.includes('field("longitude", "Longitude"'));
+});
+
+test("owner verification review is admin-only, allowlisted and audit logged", () => {
+  assert.ok(adminReview.includes("public.admin_review_owner_verification_document"));
+  assert.ok(adminReview.includes("security definer"));
+  assert.ok(adminReview.includes("public.is_admin() or public.is_director_admin()"));
+  assert.ok(adminReview.includes("'under_review','approved','rejected'"));
+  assert.ok(adminReview.includes("owner_verification_audit_logs"));
+  assert.ok(adminReview.includes("revoke update on table public.owner_verification_documents from authenticated"));
+  assert.ok(adminReview.includes("revoke all on function public.admin_review_owner_verification_document(uuid,text,text) from public, anon"));
 });
