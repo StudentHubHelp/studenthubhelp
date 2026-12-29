@@ -40,6 +40,7 @@
       ? '<textarea id="' + esc(fieldId) + '" name="' + esc(name) + '" maxlength="1200">' + val(value) + '</textarea>'
       : '<input id="' + esc(fieldId) + '" name="' + esc(name) + '" type="' + esc(inputType) + '" value="' + val(value) + '"' +
         (inputType === "url" ? ' maxlength="300" placeholder="https://"' : "") +
+        (inputType === "number" ? ' min="-180" max="2200" step="any"' : "") +
         (inputType === "email" ? ' maxlength="254"' : "") +
         (readOnly ? ' readonly aria-readonly="true"' : "") + '>';
     return '<div class="owner-profile-field' + (full ? ' full' : '') + '">' +
@@ -181,6 +182,8 @@
       field("state", "State", details.state || "") +
       field("pincode", "PIN Code", details.pincode || "", "text") +
       field("country", "Country", details.country || "India") +
+      field("latitude", "Latitude", details.latitude == null ? "" : details.latitude, "number", "Optional map coordinate (−90 to 90).") +
+      field("longitude", "Longitude", details.longitude == null ? "" : details.longitude, "number", "Optional map coordinate (−180 to 180).") +
       '</div>' + saveButton("Save Address");
 
     const docsHtml = documents.length ? (await Promise.all(documents.map(async function (doc) {
@@ -278,6 +281,14 @@
       ["address_line1","address_line2","city","state","pincode","country"].forEach(function (key) {
         detailPayload[key] = String(data[key] || "").trim().slice(0, 180);
       });
+      detailPayload.latitude = data.latitude === "" ? null : Number(data.latitude);
+      detailPayload.longitude = data.longitude === "" ? null : Number(data.longitude);
+      if (detailPayload.latitude !== null && (!Number.isFinite(detailPayload.latitude) || detailPayload.latitude < -90 || detailPayload.latitude > 90)) {
+        toast("Latitude must be between -90 and 90.", "error"); return;
+      }
+      if (detailPayload.longitude !== null && (!Number.isFinite(detailPayload.longitude) || detailPayload.longitude < -180 || detailPayload.longitude > 180)) {
+        toast("Longitude must be between -180 and 180.", "error"); return;
+      }
       profilePayload = {
         address: [detailPayload.address_line1, detailPayload.address_line2, detailPayload.city,
           detailPayload.state, detailPayload.pincode, detailPayload.country].filter(Boolean).join(", ").slice(0, 600)
