@@ -226,6 +226,7 @@ export default function App() {
     }
   }, [showToast]);
 
+  // Student 360 admin edits are persisted through the allowlisted, audited Supabase RPC.
   const handleSaveStudentProfile = useCallback(async (
     studentId: string,
     profilePatch: Record<string, unknown>,
