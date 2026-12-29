@@ -7,6 +7,12 @@ on:
       - "dashboard-design-system.css"
       - "student-dashboard-ui.css"
       - "owner-dashboard-ui.css"
+      - "css/owner-profile.css"
+      - "js/owner-profile.js"
+      - "tests/owner-profile.test.mjs"
+      - "supabase/migrations/20261229060148_owner_profile_foundation_and_private_media.sql"
+      - "supabase/migrations/20261229060228_owner_verification_documents_private_storage.sql"
+      - "supabase/migrations/20261229060420_tighten_owner_profile_data_and_storage_grants.sql"
       - "auth.html"
       - "student-dashboard.html"
       - "student-dashboard-search-engine.js"
@@ -44,6 +50,12 @@ on:
       - "dashboard-design-system.css"
       - "student-dashboard-ui.css"
       - "owner-dashboard-ui.css"
+      - "css/owner-profile.css"
+      - "js/owner-profile.js"
+      - "tests/owner-profile.test.mjs"
+      - "supabase/migrations/20261229060148_owner_profile_foundation_and_private_media.sql"
+      - "supabase/migrations/20261229060228_owner_verification_documents_private_storage.sql"
+      - "supabase/migrations/20261229060420_tighten_owner_profile_data_and_storage_grants.sql"
       - "student-dashboard.html"
       - "student-dashboard-search-engine.js"
       - "search-query-parser.js"
@@ -90,6 +102,7 @@ jobs:
           node-version: 22
       - name: Run dashboard, integration and security regression tests
         run: node --test tests/dashboard-pro-smoke.test.mjs tests/dashboard-pro-full-layout.test.mjs tests/dashboard-security-regression.test.mjs tests/security/phase6-gallery-availability-listing.test.mjs tests/security/single-device-session.test.mjs tests/student-dashboard-global-search.test.mjs
+        run: node --test tests/dashboard-pro-smoke.test.mjs tests/dashboard-pro-full-layout.test.mjs tests/dashboard-security-regression.test.mjs tests/security/phase6-gallery-availability-listing.test.mjs tests/security/single-device-session.test.mjs tests/student-dashboard-global-search.test.mjs tests/owner-profile.test.mjs
       - name: Verify complete dashboard deployment on GitHub Pages production
         if: github.event_name == 'push'
         shell: bash
@@ -111,6 +124,8 @@ jobs:
             pause_css_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/booking-pause.css" -w '%{http_code}' https://studenthubhelp.in/css/booking-pause.css || true)
             booking_js_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/booking-control.js" -w '%{http_code}' https://studenthubhelp.in/js/booking-control.js || true)
             listing_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/add-listing.html" -w '%{http_code}' https://studenthubhelp.in/add-listing.html || true)
+            owner_profile_css_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/owner-profile.css" -w '%{http_code}' https://studenthubhelp.in/css/owner-profile.css || true)
+            owner_profile_js_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/owner-profile.js" -w '%{http_code}' https://studenthubhelp.in/js/owner-profile.js || true)
 
             auth_single_session=false
             student_session_guard=false
@@ -131,6 +146,8 @@ jobs:
             isolated_pages=false
             mobile_nav_ok=false
             no_browser_secrets=false
+            owner_profile_markup_ok=false
+            owner_profile_assets_ok=false
 
             if grep -Fq 'signOut({scope:"others"})' "$tmpdir/auth.html" && grep -Fq 'Single-device security could not be confirmed' "$tmpdir/auth.html"; then auth_single_session=true; fi
             if grep -Fq 'rpc("validate_dashboard_session")' "$tmpdir/student.html" && grep -Fq 'startStudentSessionMonitor()' "$tmpdir/student.html"; then student_session_guard=true; fi
@@ -170,14 +187,16 @@ jobs:
             if grep -q 'id="sidebarOverlay"' "$tmpdir/student.html" &&
                grep -q 'id="ownerSidebarOverlay"' "$tmpdir/owner.html"; then mobile_nav_ok=true; fi
             if ! grep -Eqi 'SUPABASE_SERVICE_ROLE_KEY|SUPABASE_SECRET_KEYS|service_role' "$tmpdir/student.html" "$tmpdir/owner.html"; then no_browser_secrets=true; fi
+            if grep -q 'id="ownerProfileRoot"' "$tmpdir/owner.html" && grep -q '/css/owner-profile.css' "$tmpdir/owner.html" && grep -q '/js/owner-profile.js' "$tmpdir/owner.html"; then owner_profile_markup_ok=true; fi
+            if [[ "$owner_profile_css_status" == "200" && "$owner_profile_js_status" == "200" ]] && grep -q 'owner-profile-card' "$tmpdir/owner-profile.css" && grep -q 'owner-verification-documents' "$tmpdir/owner-profile.js"; then owner_profile_assets_ok=true; fi
 
-            echo "Attempt $attempt/20: auth=$auth_status/$auth_single_session student=$student_status/$student_session_guard owner=$owner_status/$owner_session_guard titles(student=$student_title_ok owner=$owner_title_ok) links(student=$student_links owner=$owner_links) student-code-ui=$student_code_ui_ok design=$design_status/$design_ok shared=$shared_status/$shared_ok theme=$site_theme_status/$site_theme_ok student-ui=$student_ui_status/$student_ui_ok owner-ui=$owner_ui_status/$owner_ui_ok pause-css=$pause_css_status/$pause_css_ok booking-js=$booking_js_status/$booking_js_ok listing=$listing_status/$listing_form_ok isolated=$isolated_pages mobile-nav=$mobile_nav_ok no-secrets=$no_browser_secrets"
+            echo "Attempt $attempt/20: auth=$auth_status/$auth_single_session student=$student_status/$student_session_guard owner=$owner_status/$owner_session_guard titles(student=$student_title_ok owner=$owner_title_ok) links(student=$student_links owner=$owner_links) student-code-ui=$student_code_ui_ok design=$design_status/$design_ok shared=$shared_status/$shared_ok theme=$site_theme_status/$site_theme_ok student-ui=$student_ui_status/$student_ui_ok owner-ui=$owner_ui_status/$owner_ui_ok pause-css=$pause_css_status/$pause_css_ok booking-js=$booking_js_status/$booking_js_ok listing=$listing_status/$listing_form_ok owner-profile-assets(css=$owner_profile_css_status js=$owner_profile_js_status markup=$owner_profile_markup_ok assets=$owner_profile_assets_ok) isolated=$isolated_pages mobile-nav=$mobile_nav_ok no-secrets=$no_browser_secrets"
 
             if [[ "$auth_status" == "200" && "$auth_single_session" == "true" && "$student_status" == "200" && "$student_session_guard" == "true" && "$owner_status" == "200" && "$owner_session_guard" == "true" &&
                   "$design_status" == "200" && "$shared_status" == "200" &&
                   "$site_theme_status" == "200" && "$student_ui_status" == "200" &&
                   "$owner_ui_status" == "200" && "$pause_css_status" == "200" &&
-                  "$booking_js_status" == "200" && "$listing_status" == "200" && "$listing_form_ok" == "true" && "$student_title_ok" == "true" && "$owner_title_ok" == "true" &&
+                  "$booking_js_status" == "200" && "$listing_status" == "200" && "$listing_form_ok" == "true" && "$owner_profile_css_status" == "200" && "$owner_profile_js_status" == "200" && "$owner_profile_markup_ok" == "true" && "$owner_profile_assets_ok" == "true" && "$student_title_ok" == "true" && "$owner_title_ok" == "true" &&
                   "$student_links" == "true" && "$student_code_ui_ok" == "true" && "$owner_links" == "true" && "$design_ok" == "true" &&
                   "$shared_ok" == "true" && "$site_theme_ok" == "true" &&
                   "$student_ui_ok" == "true" && "$owner_ui_ok" == "true" &&
