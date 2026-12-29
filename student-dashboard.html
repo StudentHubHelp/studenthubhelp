@@ -478,7 +478,7 @@
             <div class="profile-security-list">
               <div class="profile-security-row"><span class="profile-security-icon"><i class="fa-regular fa-envelope"></i></span><div><strong>Email address</strong><small id="profileSecurityEmail">Linked to your sign-in account</small></div><span class="profile-security-status" id="profileSecurityEmailStatus">Checking</span></div>
               <div class="profile-security-row"><span class="profile-security-icon"><i class="fa-solid fa-mobile-screen-button"></i></span><div><strong>Phone number</strong><small id="profileSecurityPhone">Add a phone number to your profile</small></div><span class="profile-security-status" id="profilePhoneVerification">Not verified</span></div>
-              <div class="profile-security-row"><span class="profile-security-icon"><i class="fa-solid fa-key"></i></span><div><strong>Password</strong><small>Keep your sign-in credentials secure.</small></div><span class="profile-security-action" id="profilePasswordAction">Password settings</span></div>
+              <div class="profile-security-row"><span class="profile-security-icon"><i class="fa-solid fa-key"></i></span><div><strong>Password</strong><small>Keep your sign-in credentials secure.</small></div><button type="button" class="profile-security-action" id="profilePasswordAction">Send password reset link</button></div>
               <div class="profile-security-row"><span class="profile-security-icon"><i class="fa-solid fa-shield-halved"></i></span><div><strong>Account protection</strong><small>Your account is protected by StudentHubHelp sign-in.</small></div><span class="profile-security-status">Protected</span></div>
             </div>
             <div class="profile-security-footnote"><i class="fa-solid fa-circle-info"></i> Email and phone verification will reflect your actual account verification status.</div>
@@ -1035,7 +1035,7 @@ async function loadAccount(){
   currentUser=session.user;
   if(!await validateStudentDashboardSession(true))return false;
   hydrateStudentLocalState();
-  const {data:profile,error}=await supabaseClient.from("profiles").select("id,full_name,phone,email,address,role,student_id,created_at").eq("id",currentUser.id).maybeSingle();
+  const {data:profile,error}=await supabaseClient.from("profiles").select("id,full_name,phone,email,address,role,student_id,created_at,status").eq("id",currentUser.id).maybeSingle();
   if(error){console.error("Profile error:",error);showToast("Unable to load your profile.");return false}
   if(!profile?.role){document.body.innerHTML='<div class="min-h-screen flex items-center justify-center p-6 bg-white text-black"><div class="card p-8 rounded-3xl max-w-lg text-center"><div class="text-4xl">⚠️</div><h1 class="text-xl font-black mt-4">Profile role not found</h1><p class="text-black/60 mt-3">Your account role could not be verified. Please contact the administrator.</p></div></div>';return false}
   const role=String(profile.role).toLowerCase().trim();
