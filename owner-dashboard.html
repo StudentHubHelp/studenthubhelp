@@ -33,6 +33,7 @@
 
 <link rel="stylesheet"
 href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="/css/owner-profile.css?v=20261229">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -2660,65 +2661,20 @@ body:not(.student-dashboard):has(#section-overview) button:focus-visible,body:no
 
 </section>
 
-<!-- ================= PROFILE ================= -->
+<!-- ================= OWNER PROFILE WORKSPACE ================= -->
 
 <section class="section" id="section-profile">
-
   <div class="card">
-
     <div class="card-head">
-
       <div>
-        <div class="card-title">
-          My Profile
-        </div>
-
-        <div class="card-sub">
-          Manage your owner account information
-        </div>
+        <div class="card-title">My Profile</div>
+        <div class="card-sub">Manage your personal identity, business information and account security</div>
       </div>
-
     </div>
-
-    <form id="profileForm">
-
-      <div class="form-grid">
-
-        <div class="field">
-          <label>Full Name</label>
-          <input id="profileName">
-        </div>
-
-        <div class="field">
-          <label>Email</label>
-          <input id="profileEmail" type="email" disabled>
-        </div>
-
-        <div class="field">
-          <label>Phone</label>
-          <input id="profilePhone">
-        </div>
-
-        <div class="field">
-          <label>Property / Business</label>
-          <input id="profileProperty">
-        </div>
-
-        <div class="field full">
-          <label>Address</label>
-          <textarea id="profileAddress"></textarea>
-        </div>
-
-      </div>
-
-      <button class="btn primary">
-        Save Profile
-      </button>
-
-    </form>
-
+    <div id="ownerProfileRoot" class="owner-profile-root" aria-live="polite">
+      <div class="owner-profile-empty">Loading your owner profile…</div>
+    </div>
   </div>
-
 </section>
 
 </div>
@@ -3333,6 +3289,8 @@ async function loadProfile(){
     "profileProperty"
   ).value =
     currentProfile.property || "";
+
+  if(window.OwnerProfile) await window.OwnerProfile.load();
 
 }
 
@@ -6220,6 +6178,7 @@ document.addEventListener(
 
 </script>
 
+<script src="/js/owner-profile.js?v=20261229" defer></script>
 <script src="/chatbot/chatbot.js" defer></script>
 </body>
 </html>
