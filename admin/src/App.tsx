@@ -2362,6 +2362,17 @@ export default function App() {
           profile={owner360Profile}
           loading={owner360Loading}
           onReviewDocument={handleReviewOwnerDocument}
+          onOpenProperty={(ownerProperty) => {
+            const matchingProperty = properties.find((property) =>
+              String(property.id) === String(ownerProperty.id) &&
+              String((property as any)._source_table || '').toLowerCase() === String(ownerProperty.property_table).toLowerCase()
+            );
+            if (!matchingProperty) {
+              showToast('This linked property is not available in the current Admin property dataset.', 'error');
+              return;
+            }
+            handleOpenPropertyEditor(matchingProperty, ownerProperty.property_table as PropertyType);
+          }}
           onClose={() => {
             setOwner360Target(null);
             setOwner360Profile(null);
