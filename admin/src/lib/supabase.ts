@@ -1813,6 +1813,21 @@ export async function fetchAdminOwnerPropertyForEdit(ownerId: string, propertyId
   return normalizeProperty(data, table);
 }
 
+export async function updateAdminOwner360Profile(
+  ownerId: string,
+  profilePatch: Record<string, unknown>,
+  detailsPatch: Record<string, unknown>
+) {
+  if (!ownerId) throw new Error("Owner ID is required.");
+  const { data, error } = await supabase.rpc("admin_update_owner_360", {
+    p_owner_id: ownerId,
+    p_profile_patch: profilePatch,
+    p_details_patch: detailsPatch,
+  });
+  if (error) throw error;
+  return data;
+}
+
 export async function reviewAdminOwnerVerificationDocument(
   documentId: string,
   status: "under_review" | "approved" | "rejected",
