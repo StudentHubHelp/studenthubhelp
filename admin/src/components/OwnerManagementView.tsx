@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { BriefcaseBusiness, Building2, CalendarDays, CheckCircle2, Clock3, Eye, Filter, Mail, MapPin, Phone, Search, ShieldAlert, UserRound, XCircle } from 'lucide-react';
+import { BriefcaseBusiness, Building2, CalendarDays, CheckCircle2, Clock3, Eye, Filter, Mail, Phone, Search, ShieldAlert, UserRound, XCircle } from 'lucide-react';
 import { PropertyItem, UserProfile } from '../types';
-import { supabase, normalizePhone, shortDate } from '../lib/supabase';
+import { supabase, shortDate } from '../lib/supabase';
 
 type OwnerDirectoryRow = UserProfile & {
   owner_code?: string;
