@@ -6,8 +6,8 @@ const student = await readFile(new URL("../student-dashboard.html", import.meta.
 const owner = await readFile(new URL("../owner-dashboard.html", import.meta.url), "utf8");
 const design = await readFile(new URL("../dashboard-pro.css", import.meta.url), "utf8");
 const studentIdMigration = await readFile(new URL("../supabase/migrations/20261229051145_add_permanent_student_codes_and_record_links.sql", import.meta.url), "utf8");
-const studentIdGuardMigration = await readFile(new URL("../supabase/migrations/20261229051500_guard_student_code_profile_updates.sql", import.meta.url), "utf8");
-const studentIdPermanenceMigration = await readFile(new URL("../supabase/migrations/20261229052000_enforce_student_code_permanence_for_all_updates.sql", import.meta.url), "utf8");
+const studentIdGuardMigration = await readFile(new URL("../supabase/migrations/20261229051409_guard_student_code_profile_updates.sql", import.meta.url), "utf8");
+const studentIdPermanenceMigration = await readFile(new URL("../supabase/migrations/20261229051454_enforce_student_code_permanence_for_all_updates.sql", import.meta.url), "utf8");
 
 test("both dashboards load the shared Dashboard Pro stylesheet", () => {
   assert.match(student, /href=["']dashboard-pro\.css["']/);
