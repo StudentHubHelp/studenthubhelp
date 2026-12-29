@@ -1,6 +1,6 @@
 import React from 'react';
 import { Building2, Copy, MapPin, ShieldCheck, UserRound, X } from 'lucide-react';
-import { Owner360Profile, UserProfile } from '../types';
+import { Owner360Profile, Owner360Property, UserProfile } from '../types';
 import { shortDate } from '../lib/supabase';
 import { OwnerVerificationReviewPanel } from './OwnerVerificationReviewPanel';
 
@@ -10,6 +10,7 @@ interface Owner360ProfileModalProps {
   loading: boolean;
   onClose: () => void;
   onReviewDocument: (documentId: string, status: 'under_review' | 'approved' | 'rejected', adminNote: string) => Promise<void>;
+  onOpenProperty: (property: Owner360Property) => void;
 }
 
 const valueOrDash = (value: unknown) => {
@@ -25,7 +26,7 @@ const Field = ({ label, value }: { label: string; value: unknown }) => (
   </div>
 );
 
-export const Owner360ProfileModal: React.FC<Owner360ProfileModalProps> = ({ owner, profile, loading, onClose, onReviewDocument }) => {
+export const Owner360ProfileModal: React.FC<Owner360ProfileModalProps> = ({ owner, profile, loading, onClose, onReviewDocument, onOpenProperty }) => {
   const data = profile?.profile || owner;
   const details = profile?.details || {};
   const properties = profile?.properties || [];
@@ -154,6 +155,39 @@ export const Owner360ProfileModal: React.FC<Owner360ProfileModalProps> = ({ owne
                   {categories.map(([label, table]) => <Field key={table} label={label} value={properties.filter((property) => property.property_table === table).length} />)}
                 </div>
                 <p className="mt-3 text-[10px] text-slate-500">Counts include only records connected by the permanent Owner account ID.</p>
+              </section>
+              <section className="rounded-2xl border border-slate-800 bg-[#0a1a31] p-5">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="text-sm font-extrabold">Owner properties</div>
+                  <span className="text-[10px] font-bold text-cyan-300">{properties.length} linked listings</span>
+                </div>
+                {properties.length === 0
+                  ? <div className="mt-4 rounded-xl border border-dashed border-slate-700 p-5 text-center text-xs text-slate-400">No property records are currently linked to this Owner ID.</div>
+                  : <div className="mt-4 space-y-3">
+                    {properties.map((property) => {
+                      const typeSlug: Record<string, string> = { hostels: 'hostel', tiffins: 'tiffin', libraries: 'library', cafes: 'cafe', bookstores: 'bookstore' };
+                      const publicType = typeSlug[property.property_table];
+                      const publicHref = property.slug && publicType ? '/properties/' + publicType + '/' + encodeURIComponent(property.slug) + '/' : '';
+                      const hasImage = typeof property.image === 'string' && /^https?:\/\//i.test(property.image);
+                      return <div key={property.property_table + ':' + property.id} className="flex flex-col sm:flex-row gap-3 rounded-xl border border-slate-800 bg-slate-950/45 p-3.5">
+                        {hasImage ? <img src={property.image || ''} alt="" className="h-20 w-full sm:w-28 rounded-lg object-cover border border-slate-800" /> : <div className="h-20 w-full sm:w-28 rounded-lg bg-slate-900 flex items-center justify-center"><Building2 className="w-6 h-6 text-slate-600" /></div>}
+                        <div className="min-w-0 flex-1">
+                          <div className="font-bold text-sm text-white">{property.name || 'Unnamed property'}</div>
+                          <div className="mt-1 text-[10px] text-slate-400">{String(property.property_table).replaceAll('_', ' ')} · {property.area || 'Area not provided'} · {property.city || 'City not provided'}</div>
+                          <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px]">
+                            <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-1 text-slate-300">{property.status || 'Status not set'}</span>
+                            <span className={property.verified ? 'rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-1 text-emerald-300' : 'rounded-full border border-amber-500/25 bg-amber-500/10 px-2 py-1 text-amber-300'}>{property.verified ? 'Verified listing' : 'Not verified'}</span>
+                            <span className="text-slate-500">Added {property.created_at ? shortDate(property.created_at) : '—'}</span>
+                          </div>
+                        </div>
+                        <div className="flex sm:flex-col flex-wrap gap-2 shrink-0">
+                          {publicHref && <a href={publicHref} target="_blank" rel="noreferrer" className="rounded-lg border border-cyan-500/25 bg-cyan-500/10 px-3 py-2 text-center text-[10px] font-bold text-cyan-200">View listing</a>}
+                          {property.google_maps_url && <a href={property.google_maps_url} target="_blank" rel="noreferrer" className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-center text-[10px] font-bold text-slate-300">Map</a>}
+                          <button onClick={() => onOpenProperty(property)} className="rounded-lg border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-[10px] font-bold text-amber-200">Manage</button>
+                        </div>
+                      </div>;
+                    })}
+                  </div>}
               </section>
               <section className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
                 <Field label="Account created" value={profile.auth?.created_at ? new Date(profile.auth.created_at).toLocaleString() : data.created_at ? new Date(data.created_at).toLocaleString() : null} />
