@@ -49,7 +49,7 @@ test("owner profile images use private storage, signed URLs and owner folder iso
   assert.match(hardening, /profile_photo_path like .*\/profile\/%/i);
   assert.match(hardening, /business_logo_path like .*\/business\/%/i);
   assert.match(profile, /createSignedUrl\(path, seconds \|\| 900\)/);
-  assert.match(profile, /createSignedUrl\(path, 600\)/);
+  assert.match(profile, /signedUrl\(DOC_BUCKET, doc\.storage_path, 600\)/);
 });
 
 test("owner verification documents remain private and owner cannot self-approve or alter review status", () => {
