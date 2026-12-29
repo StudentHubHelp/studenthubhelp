@@ -3205,21 +3205,23 @@ async function checkAuth(){
    PROFILE
 ========================================================= */
 
-async function loadProfile(){
+async function loadProfile(refresh=true){
 
   if(!currentUser)
     return;
 
-  let profile = null;
-
-  const { data } =
-    await db
+  // checkAuth already fetched and authorized the current profile during startup.
+  // Reuse that row for first paint; later realtime/manual refreshes still re-fetch.
+  let profile = currentProfile || null;
+  if(refresh || !profile){
+    const { data, error } = await db
       .from("profiles")
       .select("*")
       .eq("id",currentUser.id)
       .maybeSingle();
-
-  profile = data || null;
+    if(error) throw error;
+    profile = data || null;
+  }
 
   currentProfile =
     profile || {
@@ -6053,7 +6055,7 @@ async function init(){
   // Load only the data needed to render the first workspace. Profile details
   // are loaded by loadProfile(); avoid a duplicate OwnerProfile.load() call.
   await Promise.all([
-    loadProfile(),
+    loadProfile(false),
     loadProperties(false,false)
   ]);
 
