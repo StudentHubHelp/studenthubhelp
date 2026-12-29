@@ -116,6 +116,7 @@ jobs:
             student_session_guard=false
             owner_session_guard=false
             student_links=false
+            student_code_ui_ok=false
             owner_links=false
             student_title_ok=false
             owner_title_ok=false
@@ -136,6 +137,10 @@ jobs:
             if grep -Fq 'rpc("validate_dashboard_session")' "$tmpdir/owner.html" && grep -Fq 'startOwnerSessionMonitor()' "$tmpdir/owner.html"; then owner_session_guard=true; fi
             if grep -Fq '<title>Student Dashboard | StudentHubHelp</title>' "$tmpdir/student.html" && grep -Fq 'name="robots" content="noindex,nofollow,noarchive"' "$tmpdir/student.html"; then student_title_ok=true; fi
             if grep -Fq '<title>Owner Dashboard | StudentHubHelp</title>' "$tmpdir/owner.html" && grep -Fq 'name="robots" content="noindex,nofollow,noarchive"' "$tmpdir/owner.html"; then owner_title_ok=true; fi
+
+            if grep -Fq 'id="topStudentCode"' "$tmpdir/student.html" &&
+               grep -Fq 'id="profileStudentId"' "$tmpdir/student.html" &&
+               grep -Fq 'student_id,student_code,created_at' "$tmpdir/student.html"; then student_code_ui_ok=true; fi
 
             if grep -q 'href="dashboard-design-system.css"' "$tmpdir/student.html" &&
                grep -q 'href="dashboard-pro.css"' "$tmpdir/student.html" &&
@@ -166,14 +171,14 @@ jobs:
                grep -q 'id="ownerSidebarOverlay"' "$tmpdir/owner.html"; then mobile_nav_ok=true; fi
             if ! grep -Eqi 'SUPABASE_SERVICE_ROLE_KEY|SUPABASE_SECRET_KEYS|service_role' "$tmpdir/student.html" "$tmpdir/owner.html"; then no_browser_secrets=true; fi
 
-            echo "Attempt $attempt/20: auth=$auth_status/$auth_single_session student=$student_status/$student_session_guard owner=$owner_status/$owner_session_guard titles(student=$student_title_ok owner=$owner_title_ok) links(student=$student_links owner=$owner_links) design=$design_status/$design_ok shared=$shared_status/$shared_ok theme=$site_theme_status/$site_theme_ok student-ui=$student_ui_status/$student_ui_ok owner-ui=$owner_ui_status/$owner_ui_ok pause-css=$pause_css_status/$pause_css_ok booking-js=$booking_js_status/$booking_js_ok listing=$listing_status/$listing_form_ok isolated=$isolated_pages mobile-nav=$mobile_nav_ok no-secrets=$no_browser_secrets"
+            echo "Attempt $attempt/20: auth=$auth_status/$auth_single_session student=$student_status/$student_session_guard owner=$owner_status/$owner_session_guard titles(student=$student_title_ok owner=$owner_title_ok) links(student=$student_links owner=$owner_links) student-code-ui=$student_code_ui_ok design=$design_status/$design_ok shared=$shared_status/$shared_ok theme=$site_theme_status/$site_theme_ok student-ui=$student_ui_status/$student_ui_ok owner-ui=$owner_ui_status/$owner_ui_ok pause-css=$pause_css_status/$pause_css_ok booking-js=$booking_js_status/$booking_js_ok listing=$listing_status/$listing_form_ok isolated=$isolated_pages mobile-nav=$mobile_nav_ok no-secrets=$no_browser_secrets"
 
             if [[ "$auth_status" == "200" && "$auth_single_session" == "true" && "$student_status" == "200" && "$student_session_guard" == "true" && "$owner_status" == "200" && "$owner_session_guard" == "true" &&
                   "$design_status" == "200" && "$shared_status" == "200" &&
                   "$site_theme_status" == "200" && "$student_ui_status" == "200" &&
                   "$owner_ui_status" == "200" && "$pause_css_status" == "200" &&
                   "$booking_js_status" == "200" && "$listing_status" == "200" && "$listing_form_ok" == "true" && "$student_title_ok" == "true" && "$owner_title_ok" == "true" &&
-                  "$student_links" == "true" && "$owner_links" == "true" && "$design_ok" == "true" &&
+                  "$student_links" == "true" && "$student_code_ui_ok" == "true" && "$owner_links" == "true" && "$design_ok" == "true"
                   "$shared_ok" == "true" && "$site_theme_ok" == "true" &&
                   "$student_ui_ok" == "true" && "$owner_ui_ok" == "true" &&
                   "$pause_css_ok" == "true" && "$booking_js_ok" == "true" &&
