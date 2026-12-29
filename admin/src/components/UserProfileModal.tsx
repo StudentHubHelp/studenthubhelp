@@ -56,6 +56,36 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
     return String(r.student_id || r.user_id) === String(user.id);
   });
 
+  const studentDetails = student360Profile?.details || {};
+  const studentPreferences = student360Profile?.preferences || {};
+  const studentAuth = student360Profile?.auth || {};
+  const displayValue = (value: any) => {
+    if (value === null || value === undefined || String(value).trim() === '') return 'Not provided';
+    if (Array.isArray(value)) return value.length ? value.join(', ') : 'Not provided';
+    return String(value);
+  };
+  const studentInfoRows = [
+    ['Gender', studentDetails.gender],
+    ['Date of Birth', studentDetails.date_of_birth],
+    ['Current City', studentDetails.current_city],
+    ['Current State', studentDetails.current_state],
+    ['College / Institute', studentDetails.college_institute],
+    ['Course', studentDetails.course],
+    ['Education Level', studentDetails.education_level],
+    ['Current Year', studentDetails.current_year],
+    ['Coaching Institute', studentDetails.coaching_institute],
+    ['Study Stream', studentDetails.study_stream],
+    ['Preferred Study City', studentDetails.preferred_study_city],
+    ['Preferred Area', studentDetails.preferred_area || studentPreferences.preferred_area],
+    ['Preferred Category', studentPreferences.preferred_type],
+    ['Monthly Budget', studentPreferences.preferred_budget ? `₹${studentPreferences.preferred_budget}` : null],
+    ['Accommodation', studentDetails.accommodation_preference || studentDetails.hostel_pg_preference],
+    ['Food Preference', studentDetails.food_preference],
+    ['Study Space', studentDetails.study_space_preference],
+    ['Study Environment', studentDetails.preferred_study_environment],
+    ['Interests', studentDetails.interests],
+  ];
+
   return (
     <div
       className="fixed inset-0 z-[500] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200"
@@ -148,6 +178,52 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             <div className="text-sm font-bold text-slate-200 mt-1">{fmtDate(user.created_at)}</div>
           </div>
         </div>
+
+        {!isOwner && (
+          <div className="space-y-4 mb-5">
+            <section className="rounded-2xl border border-slate-800 bg-[#0a1530] p-4">
+              <h4 className="text-sm font-bold text-cyan-300 flex items-center gap-2 mb-3"><User className="w-4 h-4" /> Personal & Academic Details</h4>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {studentInfoRows.slice(0, 10).map(([label, value]) => (
+                  <div key={label} className="min-w-0 rounded-xl bg-[#0d1838] border border-slate-800/70 p-3">
+                    <div className="text-[10px] uppercase tracking-wide text-slate-500 font-bold">{label}</div>
+                    <div className="text-xs font-semibold text-slate-200 mt-1 break-words">{displayValue(value)}</div>
+                  </div>
+                ))}
+              </div>
+              {studentDetails.bio && <p className="mt-3 rounded-xl bg-[#0d1838] border border-slate-800/70 p-3 text-xs leading-relaxed text-slate-300">{studentDetails.bio}</p>}
+            </section>
+
+            <section className="rounded-2xl border border-slate-800 bg-[#0a1530] p-4">
+              <h4 className="text-sm font-bold text-cyan-300 flex items-center gap-2 mb-3"><GraduationCap className="w-4 h-4" /> Student Preferences</h4>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {studentInfoRows.slice(10).map(([label, value]) => (
+                  <div key={label} className="min-w-0 rounded-xl bg-[#0d1838] border border-slate-800/70 p-3">
+                    <div className="text-[10px] uppercase tracking-wide text-slate-500 font-bold">{label}</div>
+                    <div className="text-xs font-semibold text-slate-200 mt-1 break-words">{displayValue(value)}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <section className="rounded-2xl border border-slate-800 bg-[#0a1530] p-4">
+              <h4 className="text-sm font-bold text-cyan-300 flex items-center gap-2 mb-3"><ShieldCheck className="w-4 h-4" /> Account Verification & Access</h4>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {[
+                  ['Email Verification', studentAuth.email_confirmed_at ? 'Verified' : 'Not verified'],
+                  ['Phone Verification', studentAuth.phone_confirmed_at ? 'Verified' : 'Not verified'],
+                  ['Sign-in Provider', studentAuth.app_provider],
+                  ['Last Login', studentAuth.last_sign_in_at ? fmtDate(studentAuth.last_sign_in_at) : 'No login record'],
+                ].map(([label, value]) => (
+                  <div key={label} className="rounded-xl bg-[#0d1838] border border-slate-800/70 p-3">
+                    <div className="text-[10px] uppercase tracking-wide text-slate-500 font-bold">{label}</div>
+                    <div className="text-xs font-semibold text-slate-200 mt-1 break-words">{displayValue(value)}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+        )}
 
         {/* Role-specific section */}
         {isOwner ? (
