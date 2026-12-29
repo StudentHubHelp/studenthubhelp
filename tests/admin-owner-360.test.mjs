@@ -81,3 +81,15 @@ test("Owner verification panel supports preview, audit trail and reviewed decisi
   assert.match(reviewPanel, /Mark under review/);
   assert.match(reviewPanel, /onReviewDocument\(id, status, note\)/);
 });
+
+test("Owner verification panel supports private preview and audited review decisions", () => {
+  assert.match(modal, /OwnerVerificationReviewPanel/);
+  assert.match(loader, /owner-verification-documents/);
+  assert.match(loader, /createSignedUrl\(path, 15 \* 60\)/);
+  assert.match(loader, /admin_review_owner_verification_document/);
+  assert.match(app, /handleReviewOwnerDocument/);
+  assert.match(reviewPanel, /Preview private document/);
+  assert.match(reviewPanel, /Reject & request re-upload/);
+  assert.match(reviewPanel, /Verification audit history/);
+  assert.match(reviewPanel, /Mark under review/);
+});
