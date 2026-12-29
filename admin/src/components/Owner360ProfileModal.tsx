@@ -3,6 +3,7 @@ import { Building2, Copy, MapPin, ShieldCheck, UserRound, X } from 'lucide-react
 import { Owner360Profile, Owner360Property, UserProfile } from '../types';
 import { shortDate } from '../lib/supabase';
 import { OwnerVerificationReviewPanel } from './OwnerVerificationReviewPanel';
+import { OwnerAdminNotesPanel } from './OwnerAdminNotesPanel';
 
 interface Owner360ProfileModalProps {
   owner: UserProfile;
@@ -12,6 +13,7 @@ interface Owner360ProfileModalProps {
   onReviewDocument: (documentId: string, status: 'under_review' | 'approved' | 'rejected', adminNote: string) => Promise<void>;
   onOpenProperty: (property: Owner360Property) => void;
   onSetAccountStatus: (status: 'active' | 'disabled') => Promise<void>;
+  onSaveNote: (note: string, noteType: 'internal' | 'follow_up' | 'support', followUpAt: string | null, isPinned: boolean, noteId: string | null) => Promise<void>;
 }
 
 const valueOrDash = (value: unknown) => {
@@ -27,7 +29,7 @@ const Field = ({ label, value }: { label: string; value: unknown }) => (
   </div>
 );
 
-export const Owner360ProfileModal: React.FC<Owner360ProfileModalProps> = ({ owner, profile, loading, onClose, onReviewDocument, onOpenProperty, onSetAccountStatus }) => {
+export const Owner360ProfileModal: React.FC<Owner360ProfileModalProps> = ({ owner, profile, loading, onClose, onReviewDocument, onOpenProperty, onSetAccountStatus, onSaveNote }) => {
   const data = profile?.profile || owner;
   const details = profile?.details || {};
   const properties = profile?.properties || [];
@@ -216,6 +218,7 @@ export const Owner360ProfileModal: React.FC<Owner360ProfileModalProps> = ({ owne
                     })}
                   </div>}
               </section>
+              <OwnerAdminNotesPanel notes={profile.notes || []} onSaveNote={onSaveNote} />
               <section className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
                 <Field label="Account created" value={profile.auth?.created_at ? new Date(profile.auth.created_at).toLocaleString() : data.created_at ? new Date(data.created_at).toLocaleString() : null} />
                 <Field label="Profile last updated" value={details.updated_at ? new Date(details.updated_at).toLocaleString() : null} />
