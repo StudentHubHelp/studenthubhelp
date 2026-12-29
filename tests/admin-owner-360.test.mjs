@@ -64,3 +64,10 @@ test("Owner 360 backend is admin-only, read-only and uses exact owner_id propert
   assert.match(migration, /where b\.owner_id = p_owner_id/);
   assert.doesNotMatch(modal, /password/i);
 });
+
+
+test("Owner 360 includes personal, business, contact and registered address sections", () => {
+  for (const field of ["Personal information", "Date of birth", "Gender", "About owner", "Business information", "Established year", "Business description", "Address & location", "Address line 1", "PIN code", "Latitude", "Longitude", "Preferred contact", "Alternate phone", "WhatsApp"]) {
+    assert.ok(modal.includes(field), "Missing Owner 360 detail: " + field);
+  }
+});
