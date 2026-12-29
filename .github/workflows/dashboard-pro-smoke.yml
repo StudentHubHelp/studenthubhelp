@@ -141,6 +141,17 @@ jobs:
             auth_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/auth.html" -w '%{http_code}' https://studenthubhelp.in/auth.html || true)
             student_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/student.html" -w '%{http_code}' https://studenthubhelp.in/student-dashboard.html || true)
             owner_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/owner.html" -w '%{http_code}' https://studenthubhelp.in/owner-dashboard.html || true)
+            admin_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/admin.html" -w '%{http_code}' https://studenthubhelp.in/admin/ || true)
+            admin_js_status=000
+            admin_bundle_owner360=false
+            admin_asset=$(grep -oE 'src="/admin/assets/index-[^"]+\.js"' "$tmpdir/admin.html" 2>/dev/null | head -1 | cut -d '"' -f 2 || true)
+            if [[ -n "$admin_asset" ]]; then
+              admin_js_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 30 -o "$tmpdir/admin.js" -w '%{http_code}' "https://studenthubhelp.in$admin_asset" || true)
+              if grep -Fq 'Owner 360' "$tmpdir/admin.js" &&
+                 grep -Fq 'Owner properties' "$tmpdir/admin.js" &&
+                 grep -Fq 'Admin notes' "$tmpdir/admin.js" &&
+                 grep -Fq 'Reject & request re-upload' "$tmpdir/admin.js"; then admin_bundle_owner360=true; fi
+            fi
             design_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/dashboard-design-system.css" -w '%{http_code}' https://studenthubhelp.in/dashboard-design-system.css || true)
             shared_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/dashboard-pro.css" -w '%{http_code}' https://studenthubhelp.in/dashboard-pro.css || true)
             site_theme_status=$(curl -sSL -A "$user_agent" --connect-timeout 5 --max-time 20 -o "$tmpdir/site-theme.css" -w '%{http_code}' https://studenthubhelp.in/assets/css/site-theme.css || true)
@@ -215,9 +226,9 @@ jobs:
             if grep -q 'id="ownerProfileRoot"' "$tmpdir/owner.html" && grep -q '/css/owner-profile.css' "$tmpdir/owner.html" && grep -q '/js/owner-profile.js' "$tmpdir/owner.html"; then owner_profile_markup_ok=true; fi
             if [[ "$owner_profile_css_status" == "200" && "$owner_profile_js_status" == "200" ]] && grep -q 'owner-profile-card' "$tmpdir/owner-profile.css" && grep -q 'owner-verification-documents' "$tmpdir/owner-profile.js"; then owner_profile_assets_ok=true; fi
 
-            echo "Attempt $attempt/20: auth=$auth_status/$auth_single_session student=$student_status/$student_session_guard owner=$owner_status/$owner_session_guard titles(student=$student_title_ok owner=$owner_title_ok) links(student=$student_links owner=$owner_links) student-code-ui=$student_code_ui_ok design=$design_status/$design_ok shared=$shared_status/$shared_ok theme=$site_theme_status/$site_theme_ok student-ui=$student_ui_status/$student_ui_ok owner-ui=$owner_ui_status/$owner_ui_ok pause-css=$pause_css_status/$pause_css_ok booking-js=$booking_js_status/$booking_js_ok listing=$listing_status/$listing_form_ok owner-profile-assets(css=$owner_profile_css_status js=$owner_profile_js_status markup=$owner_profile_markup_ok assets=$owner_profile_assets_ok) isolated=$isolated_pages mobile-nav=$mobile_nav_ok no-secrets=$no_browser_secrets"
+            echo "Attempt $attempt/20: auth=$auth_status/$auth_single_session student=$student_status/$student_session_guard owner=$owner_status/$owner_session_guard admin=$admin_status/$admin_js_status/$admin_bundle_owner360 titles(student=$student_title_ok owner=$owner_title_ok) links(student=$student_links owner=$owner_links) student-code-ui=$student_code_ui_ok design=$design_status/$design_ok shared=$shared_status/$shared_ok theme=$site_theme_status/$site_theme_ok student-ui=$student_ui_status/$student_ui_ok owner-ui=$owner_ui_status/$owner_ui_ok pause-css=$pause_css_status/$pause_css_ok booking-js=$booking_js_status/$booking_js_ok listing=$listing_status/$listing_form_ok owner-profile-assets(css=$owner_profile_css_status js=$owner_profile_js_status markup=$owner_profile_markup_ok assets=$owner_profile_assets_ok) isolated=$isolated_pages mobile-nav=$mobile_nav_ok no-secrets=$no_browser_secrets"
 
-            if [[ "$auth_status" == "200" && "$auth_single_session" == "true" && "$student_status" == "200" && "$student_session_guard" == "true" && "$owner_status" == "200" && "$owner_session_guard" == "true" &&
+            if [[ "$auth_status" == "200" && "$auth_single_session" == "true" && "$student_status" == "200" && "$student_session_guard" == "true" && "$owner_status" == "200" && "$owner_session_guard" == "true" && "$admin_status" == "200" && "$admin_js_status" == "200" && "$admin_bundle_owner360" == "true" &&
                   "$design_status" == "200" && "$shared_status" == "200" &&
                   "$site_theme_status" == "200" && "$student_ui_status" == "200" &&
                   "$owner_ui_status" == "200" && "$pause_css_status" == "200" &&
@@ -228,7 +239,7 @@ jobs:
                   "$pause_css_ok" == "true" && "$booking_js_ok" == "true" &&
                   "$isolated_pages" == "true" && "$mobile_nav_ok" == "true" &&
                   "$no_browser_secrets" == "true" ]]; then
-              echo "GitHub Pages production verified: auth single-session routing, both dashboard session guards, dashboard titles/noindex, shared/page-specific assets, booking pause controls, mobile navigation and browser secret checks passed."
+              echo "GitHub Pages production verified: Admin Owner 360 bundle, auth single-session routing, both dashboard session guards, dashboard titles/noindex, shared/page-specific assets, booking pause controls, mobile navigation and browser secret checks passed."
               exit 0
             fi
             sleep 10
