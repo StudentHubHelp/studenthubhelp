@@ -61,7 +61,7 @@ export const OwnerAdminNotesPanel: React.FC<OwnerAdminNotesPanelProps> = ({ note
   return (
     <section className="rounded-2xl border border-slate-800 bg-[#0a1a31] p-5">
       <div className="flex items-center gap-2 text-sm font-extrabold"><FileText className="w-4 h-4 text-cyan-300" /> Admin notes & internal records</div>
-      <p className="mt-1 text-[10px] text-slate-500">Private to authorized Admin / Director accounts. Owners cannot read these notes.</p>
+      <p className="mt-1 text-[10px] text-slate-500">Private to authorized Admin / Director accounts. Owners cannot read these notes; note changes are recorded in the security audit trail.</p>
       <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950/45 p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="text-xs font-bold text-slate-200">{editingId ? 'Edit internal note' : 'Add internal note'}</div>
