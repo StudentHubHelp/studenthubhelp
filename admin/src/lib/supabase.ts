@@ -1718,3 +1718,20 @@ export async function fetchAdminStudentDirectory() {
     return { ...student, avatar_url: signed?.signedUrl || null };
   }));
 }
+
+
+export async function updateAdminStudent360Profile(
+  studentId: string,
+  profilePatch: Record<string, unknown>,
+  detailsPatch: Record<string, unknown>,
+  preferencesPatch: Record<string, unknown> = {}
+) {
+  const { error } = await supabase.rpc("admin_update_student_360", {
+    p_student_id: studentId,
+    p_profile_patch: profilePatch,
+    p_details_patch: detailsPatch,
+    p_preferences_patch: preferencesPatch,
+  });
+  if (error) throw error;
+  return fetchAdminStudent360Profile(studentId);
+}
