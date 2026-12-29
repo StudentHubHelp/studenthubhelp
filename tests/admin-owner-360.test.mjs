@@ -111,7 +111,7 @@ test("Owner 360 lists exact linked properties and supports public, map and Admin
 
 
 test("Owner account security actions use an Admin-only audited RPC", () => {
-  assert.match(lib, /admin_set_owner_account_status/);
+  assert.match(loader, /admin_set_owner_account_status/);
   assert.match(app, /handleSetOwnerAccountStatus/);
   assert.match(app, /window\.confirm/);
   assert.match(modal, /Suspend owner/);
