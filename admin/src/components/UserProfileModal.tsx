@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { UserProfile, PropertyItem, StudentBooking, ReviewItem } from '../types';
 import { fmtDate, normalizePhone } from '../lib/supabase';
 import { Student360Profile } from '../types';
@@ -15,6 +15,7 @@ interface UserProfileModalProps {
   onViewProperty: (property: PropertyItem) => void;
   student360Profile?: Student360Profile | null;
   student360Loading?: boolean;
+  onSaveStudentProfile?: (studentId: string, profilePatch: Record<string, unknown>, detailsPatch: Record<string, unknown>, preferencesPatch: Record<string, unknown>) => Promise<void>;
 }
 
 export const UserProfileModal: React.FC<UserProfileModalProps> = ({
@@ -28,7 +29,12 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   onViewProperty,
   student360Profile,
   student360Loading = false,
+  onSaveStudentProfile,
 }) => {
+  const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [editError, setEditError] = useState('');
+  const [editForm, setEditForm] = useState<Record<string, string>>({});
   if (!user) return null;
 
   const role = user.role || 'user';
@@ -187,7 +193,81 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
         {!isOwner && (
           <div className="space-y-4 mb-5">
             <section className="rounded-2xl border border-slate-800 bg-[#0a1530] p-4">
-              <h4 className="text-sm font-bold text-cyan-300 flex items-center gap-2 mb-3"><User className="w-4 h-4" /> Personal & Academic Details</h4>
+              <div className="flex items-center justify-between gap-3 mb-3">
+                <h4 className="text-sm font-bold text-cyan-300 flex items-center gap-2"><User className="w-4 h-4" /> Personal & Academic Details</h4>
+                {onSaveStudentProfile && !isEditing && <button type="button" onClick={() => {
+                  setEditError('');
+                  setEditForm({
+                    full_name: user.full_name || '',
+                    phone: user.phone || '',
+                    address: user.address || '',
+                    gender: studentDetails.gender || '',
+                    date_of_birth: studentDetails.date_of_birth || '',
+                    current_city: studentDetails.current_city || '',
+                    current_state: studentDetails.current_state || '',
+                    college_institute: studentDetails.college_institute || '',
+                    course: studentDetails.course || '',
+                    education_level: studentDetails.education_level || '',
+                    current_year: studentDetails.current_year || '',
+                    coaching_institute: studentDetails.coaching_institute || '',
+                    study_stream: studentDetails.study_stream || '',
+                    preferred_study_city: studentDetails.preferred_study_city || '',
+                    preferred_area: studentDetails.preferred_area || studentPreferences.preferred_area || '',
+                    preferred_type: studentPreferences.preferred_type || '',
+                    preferred_budget: studentPreferences.preferred_budget == null ? '' : String(studentPreferences.preferred_budget),
+                    accommodation_preference: studentDetails.accommodation_preference || '',
+                    hostel_pg_preference: studentDetails.hostel_pg_preference || '',
+                    food_preference: studentDetails.food_preference || '',
+                    study_space_preference: studentDetails.study_space_preference || '',
+                    preferred_study_environment: studentDetails.preferred_study_environment || '',
+                    bio: studentDetails.bio || '',
+                  });
+                  setIsEditing(true);
+                }} className="text-xs font-bold px-3 py-2 rounded-lg bg-cyan-500/10 border border-cyan-400/20 text-cyan-200 hover:bg-cyan-500/20">Edit Details</button>}
+              </div>
+              {isEditing ? (
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {[
+                    ['full_name','Full Name'],['phone','Phone'],['address','Address'],['gender','Gender'],['date_of_birth','Date of Birth'],['current_city','Current City'],['current_state','Current State'],['college_institute','College / Institute'],['course','Course'],['education_level','Education Level'],['current_year','Current Year'],['coaching_institute','Coaching Institute'],['study_stream','Study Stream'],['preferred_study_city','Preferred Study City'],['preferred_area','Preferred Area'],['preferred_type','Preferred Category'],['preferred_budget','Monthly Budget (₹)'],['accommodation_preference','Accommodation'],['hostel_pg_preference','Hostel / PG Preference'],['food_preference','Food Preference'],['study_space_preference','Study Space'],['preferred_study_environment','Study Environment'],['bio','About Student']
+                  ].map(([key,label]) => (
+                    <label key={key} className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                      {label}
+                      <input
+                        type={key === 'date_of_birth' ? 'date' : key === 'preferred_budget' ? 'number' : 'text'}
+                        min={key === 'preferred_budget' ? '0' : undefined}
+                        value={editForm[key] || ''}
+                        onChange={(event) => setEditForm((prev) => ({ ...prev, [key]: event.target.value }))}
+                        className="mt-1 w-full rounded-lg bg-[#081026] border border-slate-700 px-3 py-2 text-xs normal-case text-white outline-none focus:border-cyan-400"
+                      />
+                    </label>
+                  ))}
+                  {editError && <p className="sm:col-span-2 lg:col-span-3 text-xs text-rose-300">{editError}</p>}
+                  <div className="sm:col-span-2 lg:col-span-3 flex justify-end gap-2">
+                    <button type="button" disabled={isSaving} onClick={() => setIsEditing(false)} className="px-4 py-2 rounded-lg bg-slate-800 text-slate-200 text-xs font-bold">Cancel</button>
+                    <button type="button" disabled={isSaving || !editForm.full_name?.trim()} onClick={async () => {
+                      setIsSaving(true); setEditError('');
+                      try {
+                        await onSaveStudentProfile?.(user.id,
+                          { full_name: editForm.full_name.trim(), phone: editForm.phone.trim(), address: editForm.address.trim() },
+                          {
+                            gender: editForm.gender, date_of_birth: editForm.date_of_birth, current_city: editForm.current_city,
+                            current_state: editForm.current_state, college_institute: editForm.college_institute, course: editForm.course,
+                            education_level: editForm.education_level, current_year: editForm.current_year, coaching_institute: editForm.coaching_institute,
+                            study_stream: editForm.study_stream, preferred_study_city: editForm.preferred_study_city, preferred_area: editForm.preferred_area,
+                            accommodation_preference: editForm.accommodation_preference, hostel_pg_preference: editForm.hostel_pg_preference,
+                            food_preference: editForm.food_preference, study_space_preference: editForm.study_space_preference,
+                            preferred_study_environment: editForm.preferred_study_environment, bio: editForm.bio,
+                          },
+                          { preferred_type: editForm.preferred_type, preferred_area: editForm.preferred_area, preferred_budget: editForm.preferred_budget }
+                        );
+                        setIsEditing(false);
+                      } catch (error: any) {
+                        setEditError(error?.message || 'Unable to save student details.');
+                      } finally { setIsSaving(false); }
+                    }} className="px-4 py-2 rounded-lg bg-cyan-500 text-slate-950 text-xs font-extrabold disabled:opacity-50">{isSaving ? 'Saving…' : 'Save Changes'}</button>
+                  </div>
+                </div>
+              ) : (
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {studentInfoRows.slice(0, 10).map(([label, value]) => (
                   <div key={label} className="min-w-0 rounded-xl bg-[#0d1838] border border-slate-800/70 p-3">
@@ -196,7 +276,8 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   </div>
                 ))}
               </div>
-              {studentDetails.bio && <p className="mt-3 rounded-xl bg-[#0d1838] border border-slate-800/70 p-3 text-xs leading-relaxed text-slate-300">{studentDetails.bio}</p>}
+              )}
+              {!isEditing && studentDetails.bio && <p className="mt-3 rounded-xl bg-[#0d1838] border border-slate-800/70 p-3 text-xs leading-relaxed text-slate-300">{studentDetails.bio}</p>}
             </section>
 
             <section className="rounded-2xl border border-slate-800 bg-[#0a1530] p-4">
