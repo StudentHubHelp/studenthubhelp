@@ -137,7 +137,8 @@
       '</div><div class="owner-profile-divider"></div>' +
       '<div class="owner-profile-upload">' + avatar +
       '<div class="owner-profile-upload-copy"><strong>Profile Photo</strong><small>JPG, PNG or WebP · Maximum 5 MB · Private to your account</small></div>' +
-      '<label class="owner-profile-btn" for="ownerProfilePhotoInput">Upload Photo</label>' +
+      '<div class="owner-profile-inline"><label class="owner-profile-btn" for="ownerProfilePhotoInput">Upload Photo</label>' +
+      '<button class="owner-profile-btn" type="button" data-action="remove-image" data-kind="profile"' + (details.profile_photo_path ? "" : " disabled") + '>Remove</button></div>' +
       '<input id="ownerProfilePhotoInput" data-upload-kind="profile" type="file" accept="image/jpeg,image/png,image/webp" hidden></div>' +
       saveButton("Save Personal Information");
 
@@ -151,7 +152,8 @@
       '</div><div class="owner-profile-divider"></div>' +
       '<div class="owner-profile-upload">' + logo +
       '<div class="owner-profile-upload-copy"><strong>Business Logo</strong><small>Separate from your personal profile photo · JPG, PNG or WebP · Maximum 5 MB</small></div>' +
-      '<label class="owner-profile-btn" for="ownerBusinessLogoInput">Upload Logo</label>' +
+      '<div class="owner-profile-inline"><label class="owner-profile-btn" for="ownerBusinessLogoInput">Upload Logo</label>' +
+      '<button class="owner-profile-btn" type="button" data-action="remove-image" data-kind="business"' + (details.business_logo_path ? "" : " disabled") + '>Remove</button></div>' +
       '<input id="ownerBusinessLogoInput" data-upload-kind="business" type="file" accept="image/jpeg,image/png,image/webp" hidden></div>' +
       saveButton("Save Business Information");
 
