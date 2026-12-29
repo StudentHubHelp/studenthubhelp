@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { StudentAvatarPreview } from './StudentAvatarPreview';
 import { UserProfile, PropertyItem, StudentBooking, ReviewItem } from '../types';
 import { fmtDate, normalizePhone } from '../lib/supabase';
 import { Student360Profile } from '../types';
@@ -35,6 +36,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   const [isSaving, setIsSaving] = useState(false);
   const [editError, setEditError] = useState('');
   const [editForm, setEditForm] = useState<Record<string, string>>({});
+  const [isPhotoPreviewOpen, setIsPhotoPreviewOpen] = useState(false);
   if (!user) return null;
 
   const role = user.role || 'user';
@@ -112,11 +114,21 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
         {/* Header */}
         <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-800">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-cyan-400 to-blue-600 text-slate-950 flex items-center justify-center font-bold text-2xl shadow-lg overflow-hidden shrink-0">
-              {student360Profile?.avatar_url ? (
-                <img src={student360Profile.avatar_url} alt={user.full_name || 'Student profile'} className="w-full h-full object-cover" />
-              ) : user.full_name ? user.full_name.charAt(0).toUpperCase() : <User className="w-7 h-7" />}
-            </div>
+            {(student360Profile?.avatar_url || user.avatar_url) ? (
+              <button
+                type="button"
+                onClick={() => setIsPhotoPreviewOpen(true)}
+                className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-slate-800 border border-slate-700 shadow-lg overflow-hidden shrink-0 cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-cyan-400"
+                title="View full-size profile photo"
+                aria-label="View full-size student profile photo"
+              >
+                <img src={student360Profile?.avatar_url || user.avatar_url} alt={user.full_name || 'Student profile'} className="w-full h-full object-cover" />
+              </button>
+            ) : (
+              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-cyan-400 to-blue-600 text-slate-950 flex items-center justify-center font-bold text-2xl shadow-lg overflow-hidden shrink-0">
+                {user.full_name ? user.full_name.charAt(0).toUpperCase() : <User className="w-7 h-7" />}
+              </div>
+            )}
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-xl font-bold text-white">{user.full_name || 'User Profile'}</h3>
@@ -519,6 +531,12 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           </div>
         </div>
       </div>
+      <StudentAvatarPreview
+        src={student360Profile?.avatar_url || user.avatar_url || null}
+        alt={`${user.full_name || 'Student'} profile photo`}
+        open={isPhotoPreviewOpen}
+        onClose={() => setIsPhotoPreviewOpen(false)}
+      />
     </div>
   );
 };
