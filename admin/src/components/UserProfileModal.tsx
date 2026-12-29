@@ -2,7 +2,7 @@ import React from 'react';
 import { UserProfile, PropertyItem, StudentBooking, ReviewItem } from '../types';
 import { fmtDate, normalizePhone } from '../lib/supabase';
 import { Student360Profile } from '../types';
-import { X, User, Phone, Mail, MapPin, Calendar, Building, BookOpen, Star, ShieldCheck, Ban, CheckCircle, Trash2 } from 'lucide-react';
+import { X, User, Phone, Mail, MapPin, Calendar, Building, BookOpen, Star, ShieldCheck, Ban, CheckCircle, Trash2, Copy, GraduationCap } from 'lucide-react';
 
 interface UserProfileModalProps {
   user: UserProfile | null;
@@ -64,13 +64,15 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
       }}
     >
       <div
-        className="relative w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-3xl shadow-2xl border border-slate-700/60 bg-[#081026] text-white p-6 font-sans animate-in zoom-in-95 duration-200"
+        className="relative w-full h-[100dvh] max-h-[100dvh] sm:h-auto sm:max-h-[92vh] max-w-5xl overflow-y-auto rounded-none sm:rounded-3xl shadow-2xl border border-slate-700/60 bg-[#081026] text-white p-4 sm:p-6 font-sans animate-in zoom-in-95 duration-200"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-800">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 flex items-center justify-center font-bold text-xl shadow-lg">
-              {user.full_name ? user.full_name.charAt(0).toUpperCase() : <User className="w-6 h-6" />}
+            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-cyan-400 to-blue-600 text-slate-950 flex items-center justify-center font-bold text-2xl shadow-lg overflow-hidden shrink-0">
+              {student360Profile?.avatar_url ? (
+                <img src={student360Profile.avatar_url} alt={user.full_name || 'Student profile'} className="w-full h-full object-cover" />
+              ) : user.full_name ? user.full_name.charAt(0).toUpperCase() : <User className="w-7 h-7" />}
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -94,7 +96,14 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   {isDisabled ? 'Disabled' : 'Active'}
                 </span>
               </div>
-              <p className="text-xs text-slate-400 mt-1 font-mono">ID: #{user.id}</p>
+              {!isOwner ? (
+                <div className="flex items-center gap-2 mt-1.5">
+                  <span className="text-sm font-mono font-extrabold tracking-wide text-cyan-300">{student360Profile?.profile?.student_code || user.student_code || 'Student ID pending'}</span>
+                  {(student360Profile?.profile?.student_code || user.student_code) && (
+                    <button type="button" onClick={() => navigator.clipboard?.writeText(String(student360Profile?.profile?.student_code || user.student_code || ''))} className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white" title="Copy Student ID"><Copy className="w-3.5 h-3.5" /></button>
+                  )}
+                </div>
+              ) : <p className="text-xs text-slate-400 mt-1 font-mono">Account ID: #{user.id}</p>}
             </div>
           </div>
           <button
@@ -104,6 +113,13 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             <X className="w-4 h-4" />
           </button>
         </div>
+
+        {student360Loading && (
+          <div className="my-4 rounded-xl border border-cyan-500/20 bg-cyan-500/5 px-4 py-3 text-xs text-cyan-200 flex items-center gap-2">
+            <span className="w-3.5 h-3.5 rounded-full border-2 border-cyan-300/30 border-t-cyan-300 animate-spin" />
+            Loading secure student information…
+          </div>
+        )}
 
         {/* Contact info grid */}
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 my-5">
