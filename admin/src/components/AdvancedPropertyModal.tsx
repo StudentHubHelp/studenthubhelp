@@ -336,7 +336,7 @@ export const AdvancedPropertyModal: React.FC<AdvancedPropertyModalProps> = ({ pr
   };
 
   return (
-    <div className="property-editor-spatial-overlay fixed inset-0 z-[500] flex items-center justify-center p-3 sm:p-5 bg-black/80" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="property-editor-spatial-overlay fixed inset-0 z-[900] flex items-center justify-center p-3 sm:p-5 bg-black/80" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <style>{SPATIAL_EDITOR_STYLES}</style>
       <div className="property-editor-spatial-panel relative w-full max-w-6xl max-h-[94vh] flex flex-col rounded-3xl overflow-hidden shadow-2xl border border-amber-500/30 bg-[#081026] text-white">
         <div className="property-editor-spatial-header p-5 border-b border-slate-800 flex items-center justify-between gap-4 bg-[#0a1430] shrink-0">
