@@ -1,5 +1,5 @@
 import React from 'react';
-import { Building2, CalendarDays, CheckCircle2, Clock3, Copy, Mail, MapPin, Phone, ShieldCheck, UserRound, X } from 'lucide-react';
+import { Building2, Copy, ShieldCheck, UserRound, X } from 'lucide-react';
 import { Owner360Profile, UserProfile } from '../types';
 import { shortDate } from '../lib/supabase';
 
