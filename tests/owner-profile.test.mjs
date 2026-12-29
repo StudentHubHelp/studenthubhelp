@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { Script } from "node:vm";
 
 const owner = await readFile(new URL("../owner-dashboard.html", import.meta.url), "utf8");
 const profile = await readFile(new URL("../js/owner-profile.js", import.meta.url), "utf8");
@@ -19,6 +20,8 @@ test("owner profile uses one page with seven section cards and separate image id
   assert.match(profile, /Profile Photo/);
   assert.match(profile, /Business Logo/);
   assert.doesNotMatch(owner, /id="profileForm"/);
+  assert.doesNotMatch(owner, /getElementById\("profileForm"\)/);
+  assert.match(profile, /const readOnly = name === "owner_code" \|\| name === "email"/);
 });
 
 test("owner profile fields save only to the authenticated owner's profile and details record", () => {
@@ -74,4 +77,8 @@ test("profile UI is responsive, scoped and keeps all owner dashboard sections un
   for (const id of ["overview","properties","manage","gallery","bookings","availability","reviews","verification","add-listing","claim","requests","profile"]) {
     assert.ok(owner.includes('id="section-' + id + '"'), "Missing existing owner section: " + id);
   }
+});
+
+test("owner profile client script parses as valid JavaScript", () => {
+  assert.doesNotThrow(() => new Script(profile));
 });
