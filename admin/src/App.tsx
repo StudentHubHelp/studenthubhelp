@@ -45,6 +45,7 @@ import { Header } from './components/Header';
 const OverviewView = lazy(() => import('./components/OverviewView').then((m) => ({ default: m.OverviewView })));
 const AnalyticsView = lazy(() => import('./components/AnalyticsView').then((m) => ({ default: m.AnalyticsView })));
 const UserManagementView = lazy(() => import('./components/UserManagementView').then((m) => ({ default: m.UserManagementView })));
+const OwnerManagementView = lazy(() => import('./components/OwnerManagementView').then((m) => ({ default: m.OwnerManagementView })));
 const PropertiesView = lazy(() => import('./components/PropertiesView').then((m) => ({ default: m.PropertiesView })));
 const UnverifiedPropertiesView = lazy(() => import('./components/UnverifiedPropertiesView').then((m) => ({ default: m.UnverifiedPropertiesView })));
 const PartnerManagementView = lazy(() => import('./components/PartnerManagementView').then((m) => ({ default: m.PartnerManagementView })));
@@ -1794,15 +1795,22 @@ export default function App() {
             />
           )}
 
+          {/* OWNER MANAGEMENT */}
+          {currentTab === 'owners' && (
+            <OwnerManagementView
+              owners={owners}
+              properties={properties}
+              onOpenOwner={handleOpenUserProfile}
+            />
+          )}
+
           {/* USER MANAGEMENT */}
 
           {(
             currentTab ===
               'user-management' ||
             currentTab ===
-              'students' ||
-            currentTab ===
-              'owners'
+              'students'
           ) && (
             <UserManagementView
               students={
