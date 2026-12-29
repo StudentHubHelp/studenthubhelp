@@ -39,6 +39,7 @@ import {
   fetchAdminStudent360Profile,
   updateAdminStudent360Profile,
   fetchAdminOwner360Profile,
+  fetchAdminOwnerPropertyForEdit,
   reviewAdminOwnerVerificationDocument,
   setAdminOwnerAccountStatus,
   saveAdminOwnerNote,
@@ -736,6 +737,14 @@ export default function App() {
         property: null,
         type: 'hostels',
       });
+      if (owner360Target) {
+        try {
+          const refreshedOwner = await fetchAdminOwner360Profile(owner360Target.id);
+          setOwner360Profile(refreshedOwner as Owner360Profile);
+        } catch (refreshError) {
+          console.warn('Owner 360 profile refresh after property save failed:', refreshError);
+        }
+      }
     } catch (err: any) {
       showToast(
         'Unable to save the property. Please check the details and try again.',
@@ -2394,16 +2403,17 @@ export default function App() {
           onReviewDocument={handleReviewOwnerDocument}
           onSetAccountStatus={handleSetOwnerAccountStatus}
           onSaveNote={handleSaveOwnerNote}
-          onOpenProperty={(ownerProperty) => {
-            const matchingProperty = properties.find((property) =>
-              String(property.id) === String(ownerProperty.id) &&
-              String((property as any)._source_table || '').toLowerCase() === String(ownerProperty.property_table).toLowerCase()
-            );
-            if (!matchingProperty) {
-              showToast('This linked property is not available in the current Admin property dataset.', 'error');
-              return;
+          onOpenProperty={async (ownerProperty) => {
+            try {
+              const linkedProperty = await fetchAdminOwnerPropertyForEdit(
+                owner360Target.id,
+                String(ownerProperty.id),
+                String(ownerProperty.property_table)
+              );
+              handleOpenPropertyEditor(linkedProperty, ownerProperty.property_table as PropertyType);
+            } catch (error: any) {
+              showToast(error?.message || 'Unable to load this Owner property for editing.', 'error');
             }
-            handleOpenPropertyEditor(matchingProperty, ownerProperty.property_table as PropertyType);
           }}
           onClose={() => {
             setOwner360Target(null);
