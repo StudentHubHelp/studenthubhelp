@@ -37,7 +37,7 @@
     const readOnly = name === "owner_code" || name === "email";
     const fieldId = "owner-profile-field-" + String(name).replace(/[^a-z0-9_-]/gi, "-");
     const control = isTextarea
-      ? '<textarea name="' + esc(name) + '" maxlength="1200">' + val(value) + '</textarea>'
+      ? '<textarea id="' + esc(fieldId) + '" name="' + esc(name) + '" maxlength="1200">' + val(value) + '</textarea>'
       : '<input id="' + esc(fieldId) + '" name="' + esc(name) + '" type="' + esc(inputType) + '" value="' + val(value) + '"' +
         (inputType === "url" ? ' maxlength="300" placeholder="https://"' : "") +
         (inputType === "email" ? ' maxlength="254"' : "") +
