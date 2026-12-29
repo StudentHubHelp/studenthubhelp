@@ -7,6 +7,8 @@ const app = await readFile(new URL("../admin/src/App.tsx", import.meta.url), "ut
 const modal = await readFile(new URL("../admin/src/components/Owner360ProfileModal.tsx", import.meta.url), "utf8");
 const reviewPanel = await readFile(new URL("../admin/src/components/OwnerVerificationReviewPanel.tsx", import.meta.url), "utf8");
 const notesPanel = await readFile(new URL("../admin/src/components/OwnerAdminNotesPanel.tsx", import.meta.url), "utf8");
+const ownerEditPanel = await readFile(new URL("../admin/src/components/Owner360EditModal.tsx", import.meta.url), "utf8");
+const ownerUpdateMigration = await readFile(new URL("../supabase/migrations/20261229100000_admin_update_owner_360_profile_with_audit.sql", import.meta.url), "utf8");
 const notesMigration = await readFile(new URL("../supabase/migrations/20261229081836_owner_admin_notes_private_rpc.sql", import.meta.url), "utf8");
 const smokeWorkflow = await readFile(new URL("../.github/workflows/dashboard-pro-smoke.yml", import.meta.url), "utf8");
 const loader = await readFile(new URL("../admin/src/lib/supabase.ts", import.meta.url), "utf8");
@@ -147,4 +149,30 @@ test("Production verification checks the deployed Admin Owner 360 bundle and key
   assert.match(smokeWorkflow, /Admin notes/);
   assert.match(smokeWorkflow, /Reject & request re-upload/);
   assert.match(smokeWorkflow, /admin_bundle_owner360/);
+});
+
+test("Owner 360 Manage loads the exact linked property by owner, table and ID", () => {
+  assert.match(loader, /fetchAdminOwnerPropertyForEdit/);
+  assert.match(loader, /allowedTables: PropertyType\[\] = \['hostels', 'tiffins', 'libraries', 'cafes', 'bookstores'\]/);
+  assert.match(loader, /\.eq\('id', propertyId\)/);
+  assert.match(loader, /\.eq\('owner_id', ownerId\)/);
+  assert.match(app, /fetchAdminOwnerPropertyForEdit\(/);
+  assert.doesNotMatch(app, /This linked property is not available in the current Admin property dataset/);
+  assert.match(modal, /onClick=\{\(\) => onOpenProperty\(property\)\}/);
+});
+
+test("Owner 360 Edit Owner saves approved fields through a protected RPC", () => {
+  assert.match(modal, /Edit Owner/);
+  assert.match(modal, /Owner360EditModal/);
+  assert.match(app, /handleSaveOwner360Edit/);
+  assert.match(loader, /admin_update_owner_360/);
+  assert.match(ownerEditPanel, /Personal & contact/);
+  assert.match(ownerEditPanel, /Business identity/);
+  assert.match(ownerEditPanel, /Address & map location/);
+  assert.match(ownerEditPanel, /Owner ID, login email, role, account status, verification decisions and credentials cannot be changed/);
+  assert.match(ownerUpdateMigration, /public\.is_director_admin\(\) or public\.is_admin\(\)/);
+  assert.match(ownerUpdateMigration, /'full_name','phone','address','property'/);
+  assert.match(ownerUpdateMigration, /'date_of_birth'.*'business_name'/s);
+  assert.match(ownerUpdateMigration, /owner_profile_updated/);
+  assert.match(ownerUpdateMigration, /revoke all on function public\.admin_update_owner_360\(uuid,jsonb,jsonb\) from public, anon/);
 });
