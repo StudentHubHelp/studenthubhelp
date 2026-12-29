@@ -1111,7 +1111,17 @@ $("saveProfileBtn").addEventListener("click",async()=>{
   const dateOfBirth=$("profileDateOfBirth").value;
   if(dateOfBirth&&dateOfBirth>new Date().toISOString().slice(0,10)){showToast("Date of birth cannot be in the future.");$("profileDateOfBirth").focus();return}
   const budget=$("prefBudget").value.trim();
+  if(fullName.length>120){showToast("Name must be 120 characters or fewer.");$("profileFullName").focus();return}
+  if(phone.length>24){showToast("Phone number is too long.");$("profilePhone").focus();return}
+  if(address.length>300){showToast("Address must be 300 characters or fewer.");$("profileAddress").focus();return}
   if(budget&&(!Number.isFinite(Number(budget))||Number(budget)<=0)){showToast("Please enter a valid positive monthly budget.");$("prefBudget").focus();return}
+  const bioValue=$("profileBio").value.trim();
+  const areaValue=$("prefArea").value.trim();
+  const selectedType=$("prefType").value;
+  const allowedPreferenceTypes=["","Hostel / PG","Tiffin / Mess","Library","Cafe","Bookstore"];
+  if(bioValue.length>500){showToast("Bio must be 500 characters or fewer.");$("profileBio").focus();return}
+  if(areaValue.length>120){showToast("Preferred area must be 120 characters or fewer.");$("prefArea").focus();return}
+  if(!allowedPreferenceTypes.includes(selectedType)){showToast("Please choose a valid accommodation type.");$("prefType").focus();return}
   button.disabled=true;button.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Saving...';
   try{
     const {data,error}=await supabaseClient.from("profiles").update({full_name:fullName,phone:phone||null,address:address||null}).eq("id",currentUser.id).select("id,full_name,phone,email,address,role,student_id,created_at,status").single();
@@ -1129,7 +1139,6 @@ $("saveProfileBtn").addEventListener("click",async()=>{
       interests:$("profileInterests").value.split(",").map(x=>x.trim()).filter(Boolean).slice(0,30),
       preferred_study_environment:$("profileStudyEnvironment").value||null
     };
-    if(details.bio&&details.bio.length>500)throw new Error("Bio must be 500 characters or fewer.");
     const {data:detailData,error:detailError}=await supabaseClient.from("student_profile_details").upsert(details,{onConflict:"user_id"}).select("*").single();
     if(detailError)throw detailError;
     currentProfile=data;studentProfileDetails=detailData;
@@ -1144,18 +1153,30 @@ $("profilePhotoInput").addEventListener("change",async(event)=>{
   const file=event.target.files?.[0];if(!file)return;
   const allowed=["image/jpeg","image/png","image/webp"];
   if(!allowed.includes(file.type)||file.size>3*1024*1024){showToast("Choose JPG, PNG or WebP under 3 MB.");event.target.value="";return;}
+  if(!currentUser){showToast("Please login again.");event.target.value="";return;}
   const button=$("profilePhotoChooseBtn");button.disabled=true;button.textContent="Uploading...";
+  const previousPath=studentProfileDetails?.avatar_path||"";
   const path=currentUser.id+"/"+Date.now()+"-"+file.name.toLowerCase().replace(/[^a-z0-9._-]/g,"-").slice(-80);
+  let uploaded=false;
   try{
     const {error:uploadError}=await supabaseClient.storage.from("student-avatars").upload(path,file,{contentType:file.type,upsert:false});
     if(uploadError)throw uploadError;
-    const {data,error}=await supabaseClient.from("student_profile_details").upsert({user_id:currentUser.id,avatar_path:path},{onConflict:"user_id"}).select("*").single();
-    if(error){await supabaseClient.storage.from("student-avatars").remove([path]);throw error;}
-    studentProfileDetails=data;
+    uploaded=true;
     const {data:signed,error:signedError}=await supabaseClient.storage.from("student-avatars").createSignedUrl(path,3600);
     if(signedError)throw signedError;
-    renderStudentAvatar(signed.signedUrl);showToast("Profile photo updated.");
-  }catch(error){console.error("Profile photo upload:",error);showToast(error.message||"Photo upload failed.");}
+    const {data,error}=await supabaseClient.from("student_profile_details").upsert({user_id:currentUser.id,avatar_path:path},{onConflict:"user_id"}).select("*").single();
+    if(error)throw error;
+    studentProfileDetails=data;
+    renderStudentAvatar(signed.signedUrl);
+    if(previousPath&&previousPath!==path){
+      const {error:removeError}=await supabaseClient.storage.from("student-avatars").remove([previousPath]);
+      if(removeError)console.warn("Previous profile photo cleanup failed:",removeError);
+    }
+    showToast("Profile photo updated.");
+  }catch(error){
+    if(uploaded){const {error:cleanupError}=await supabaseClient.storage.from("student-avatars").remove([path]);if(cleanupError)console.warn("New profile photo cleanup failed:",cleanupError);}
+    console.error("Profile photo upload:",error);showToast(error.message||"Photo upload failed.");
+  }
   finally{button.disabled=false;button.innerHTML='<i class="fa-solid fa-camera"></i> Upload photo';event.target.value="";}
 });
 $("profilePasswordAction").addEventListener("click",async()=>{
