@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { StudentAvatarPreview } from './StudentAvatarPreview';
 import { UserProfile, PropertyItem, StudentBooking, ReviewItem } from '../types';
 import { shortDate, normalizePhone, exportToCSV } from '../lib/supabase';
 import {
@@ -49,6 +50,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
   const [activeTab, setActiveTab] = useState<'all' | 'students' | 'owners'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'disabled'>('all');
+  const [previewImage, setPreviewImage] = useState<{ src: string; alt: string } | null>(null);
 
   const allUsers = useMemo(() => {
     return [
@@ -270,9 +272,24 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
                       {/* Name & ID */}
                       <td className="p-4">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-xl bg-slate-800 border border-slate-700 text-amber-300 font-bold flex items-center justify-center shrink-0 overflow-hidden">
-                            {u.avatar_url ? <img src={u.avatar_url} alt="" className="w-full h-full object-cover" /> : (u.full_name ? u.full_name.charAt(0).toUpperCase() : 'U')}
-                          </div>
+                          {u.avatar_url ? (
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                setPreviewImage({ src: u.avatar_url, alt: `${u.full_name || 'Student'} profile photo` });
+                              }}
+                              className="w-9 h-9 rounded-xl bg-slate-800 border border-slate-700 overflow-hidden shrink-0 cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-cyan-400"
+                              title="View full-size profile photo"
+                              aria-label={`View ${u.full_name || 'student'} profile photo`}
+                            >
+                              <img src={u.avatar_url} alt="" className="w-full h-full object-cover" />
+                            </button>
+                          ) : (
+                            <div className="w-9 h-9 rounded-xl bg-slate-800 border border-slate-700 text-amber-300 font-bold flex items-center justify-center shrink-0 overflow-hidden">
+                              {u.full_name ? u.full_name.charAt(0).toUpperCase() : 'U'}
+                            </div>
+                          )}
                           <div>
                             <div className="font-bold text-slate-100 hover:text-amber-300 transition-colors">
                               {u.full_name || 'User Profile'}
@@ -439,6 +456,12 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({
           </table>
         </div>
       </div>
+      <StudentAvatarPreview
+        src={previewImage?.src || null}
+        alt={previewImage?.alt || 'Student profile photo'}
+        open={Boolean(previewImage)}
+        onClose={() => setPreviewImage(null)}
+      />
     </div>
   );
 };
