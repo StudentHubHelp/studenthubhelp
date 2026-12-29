@@ -104,3 +104,16 @@ test("Owner 360 lists exact linked properties and supports public, map and Admin
   assert.match(app, /handleOpenPropertyEditor\(matchingProperty, ownerProperty\.property_table as PropertyType\)/);
   assert.match(migration, /where h\.owner_id = p_owner_id/);
 });
+
+
+test("Owner account security actions use an Admin-only audited RPC", () => {
+  assert.match(lib, /admin_set_owner_account_status/);
+  assert.match(app, /handleSetOwnerAccountStatus/);
+  assert.match(app, /window\.confirm/);
+  assert.match(modal, /Suspend owner/);
+  assert.match(modal, /Reactivate owner/);
+  assert.match(modal, /Activity history/);
+  assert.match(migration, /create or replace function public\.admin_set_owner_account_status/);
+  assert.match(migration, /security_audit_log/);
+  assert.match(migration, /revoke all on function public\.admin_set_owner_account_status/);
+});
