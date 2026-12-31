@@ -1,6 +1,6 @@
 # StudentHubHelp Cinematic Opening Experience
 
-Status: design baseline for implementation; not enabled on production.
+Status: implementation foundation in draft PR #213; not enabled on production.
 Branch: feat/cinematic-scroll-intro
 
 ## Approved experience
@@ -40,6 +40,17 @@ At any point, scroll-up must reverse the main camera/scene timeline. Ambient ani
 6. The phone's visual screen is a curated, perspective-matched preview of the actual Homepage. At the final transition, that preview is crossfaded/masked into the existing live DOM. A live cross-origin iframe or a screenshot-only final Homepage is not acceptable.
 7. The existing Homepage continues its normal data loading behind the intro. After reveal, native page scrolling resumes.
 8. If WebGL, model loading, or animation initialization fails, remove the intro host and show the existing Homepage without blocking interaction.
+
+## 3D scene node and coordinate contract
+
+- Use glTF standard Y-up coordinates, meters, and a consistent world origin across all scene files.
+- The camera rig starts at (0, 1.55, 7.5) and travels through the room along the negative Z axis; models must be authored to this path.
+- `Gate_Left` and `Gate_Right` are separate meshes with hinge pivots at the door jambs.
+- `Student_Rig` is the root node for the seated student; the phone is held in the student's hands and is aligned to the camera path.
+- `Phone_Screen` is a UV-mapped mesh plane with its front normal facing the camera path.
+- `Room_Key_Light` is a real glTF light node with an intensity property.
+- Student animation clips must be named `Breathing`, `PhoneScroll`, and `HandIdle`; room ambient clip may be named `CurtainIdle`.
+- Scene assembly must be previewed with the production camera positions before exporting the final GLBs.
 
 ## Asset requirements
 
@@ -85,16 +96,16 @@ All models must be original, licensed for commercial use, or accompanied by docu
 - Avoid layout shifts: intro host is fixed/overlayed and does not mutate the underlying Homepage layout.
 - Never change SEO titles, descriptions, canonical tags, robots directives, sitemap generation, JSON-LD, or indexing behavior.
 
-## Implementation phases
+## Implementation phases and current status
 
 1. Existing website audit — completed separately.
-2. 3D scene blueprint — this document.
-3. Production 3D asset creation and licensing — requires finished GLB assets.
-4. Scroll timeline/controller implementation.
-5. Live Homepage screen/reveal integration.
-6. Responsive/performance optimization.
-7. Browser/device QA.
-8. GitHub CI, review, deployment and production verification.
+2. 3D scene blueprint — completed in this document.
+3. Production 3D asset creation and licensing — blocked; no approved matching GLB assets have been added yet.
+4. Scroll timeline/controller — isolated implementation scaffold committed; requires model-contract and browser validation.
+5. Live Homepage screen/reveal integration — intentionally not wired into `index.html` until assets and visual QA are ready.
+6. Responsive/performance optimization — scoped CSS and rendering safeguards added; device profiling remains pending.
+7. Browser/device QA — pending real assets and browser testing.
+8. GitHub CI/review/deployment — draft PR #213 and a quality-gate workflow created; Actions results and production deployment are not yet verified.
 
 ## Release gates
 
