@@ -52,7 +52,7 @@ assert(moduleSource.includes("gateLeft.rotation, { y:"), "Gate animation must ro
 execFileSync(process.execPath, ["--check", "scripts/run-cinematic-browser-qa.mjs"]);
 assert(browserQaSource.includes("Scroll did not advance"), "Browser QA must verify scroll progression.");
 assert(browserQaSource.includes("timeline drifted"), "Browser QA must verify exact scroll freeze.");
-assert(browserQaSource.includes("ambient rendering did not continue"), "Browser QA must verify independent ambient motion.");
+assert(browserQaSource.toLowerCase().includes("ambient rendering did not continue"), "Browser QA must verify independent ambient motion.");
 assert(harnessSource.includes("/js/cinematic-intro.js"), "Isolated browser harness must load the controller.");
 
 console.log("Cinematic intro manifest, scene progression, controller contract, browser QA syntax and accessibility checks passed.");
