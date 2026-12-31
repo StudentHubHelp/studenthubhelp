@@ -9,15 +9,11 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 OUT = os.path.join(ROOT, "production", "cinematic")
 os.makedirs(OUT, exist_ok=True)
 ASSET_DIR = os.environ.get("MPFB_ASSET_PACK_DIR", "/tmp/mpfb-packs")
-MPFB_SOURCE = os.environ.get("MPFB_SOURCE", "/tmp/mpfb2/src")
 BLEND_OUT = os.path.join(OUT, "studenthubhelp-student-prototype.blend")
 PREVIEW_OUT = os.path.join(OUT, "student-character-preview.png")
 
-if not os.path.isdir(MPFB_SOURCE):
-    raise RuntimeError("MPFB source folder missing: " + MPFB_SOURCE)
-sys.path.insert(0, MPFB_SOURCE)
-import mpfb
-mpfb.register()
+if not any(name.endswith(".mpfb") or name == "mpfb" for name in sys.modules):
+    raise RuntimeError("MPFB 2.0.18 extension is not enabled in this Blender runtime")
 
 def dynamic_import(package_suffix, symbol):
     import importlib
