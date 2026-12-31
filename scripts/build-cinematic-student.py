@@ -191,16 +191,16 @@ for side, target_x, pole_x in (("l", -1.93, -2.35), ("r", -1.77, -1.35)):
     )
     ik_objects.extend([target, pole])
 bpy.context.view_layer.update()
-# Bake the solved IK pose into the armature's pose channels before GLB export.
-bpy.context.view_layer.objects.active = rig
-rig.select_set(True)
-bpy.ops.object.mode_set(mode="POSE")
-bpy.ops.pose.select_all(action="SELECT")
-bpy.ops.pose.visual_transform_apply()
-bpy.ops.object.mode_set(mode="OBJECT")
+# Bake the evaluated IK matrices directly into pose channels; this is reliable in headless Blender.
+bpy.context.view_layer.update()
+baked_pose_matrices = {bone.name: bone.matrix.copy() for bone in rig.pose.bones}
 for pose_bone_data in rig.pose.bones:
     for constraint in list(pose_bone_data.constraints):
         pose_bone_data.constraints.remove(constraint)
+bpy.context.view_layer.update()
+for pose_bone_data in rig.pose.bones:
+    if pose_bone_data.name in baked_pose_matrices:
+        pose_bone_data.matrix = baked_pose_matrices[pose_bone_data.name]
 for helper in ik_objects:
     bpy.data.objects.remove(helper, do_unlink=True)
 bpy.context.view_layer.update()
