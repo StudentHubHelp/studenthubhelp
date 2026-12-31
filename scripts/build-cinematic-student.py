@@ -345,9 +345,9 @@ for hair_object in bpy.data.objects:
         print("STUDENT_HAIR_REPLACED", hair_object.name, "->", dark_hair.name)
 
 # Lower the student's gaze toward the phone while retaining the natural seated pose.
-pose_bone("neck", "x", 0.04)
-pose_bone("head", "x", 0.12)
-pose_bone("head", "z", -0.06)
+pose_bone("neck", "x", 0.08)
+pose_bone("head", "x", 0.24)
+pose_bone("head", "z", -0.10)
 bpy.context.view_layer.update()
 
 # Put the phone exactly between the posed hands, slightly forward toward the camera.
