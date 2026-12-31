@@ -27,6 +27,14 @@ jobs:
       - name: Checkout cinematic branch
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
+      - name: Cache MPFB source and CC0 asset packs
+        uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57 # v4.2.0
+        with:
+          path: |
+            /tmp/mpfb2
+            /tmp/mpfb-packs
+          key: shh-mpfb-2.0.18-cc0-assets-v1
+
       - name: Install Blender runtime libraries
         run: |
           sudo apt-get update
@@ -84,6 +92,8 @@ jobs:
           "$RUNNER_TEMP/blender/blender" -b --python scripts/install-cinematic-mpfb.py
 
       - name: Generate original hostel environment scene
+        env:
+          SKIP_PREVIEW_RENDER: "1"
         run: |
           "$RUNNER_TEMP/blender/blender" -b --python scripts/build-cinematic-environment.py
           test -s production/cinematic/studenthubhelp-environment-blockout.blend
