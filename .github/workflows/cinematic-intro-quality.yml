@@ -15,6 +15,7 @@ on:
       - 'scripts/build-cinematic-environment.py'
       - 'scripts/export-cinematic-assets.py'
       - 'tests/cinematic-harness.html'
+      - 'index.html'
       - '.github/workflows/cinematic-student-build.yml'
       - '.github/workflows/cinematic-intro-quality.yml'
   push:
@@ -56,11 +57,15 @@ jobs:
       - name: Validate manifest and source syntax
         run: node scripts/check-cinematic-intro.mjs
 
-      - name: Confirm production activation remains gated
+      - name: Validate optional Homepage activation
         shell: bash
         run: |
           if grep -q 'cinematic-intro.js' index.html; then
-            echo 'Unexpected production activation before required 3D assets are ready.'
-            exit 1
+            grep -q '"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"' index.html
+            grep -q 'cinematic-intro.css' index.html
+            test -s assets/cinematic/homepage-screen.webp
+            node scripts/check-cinematic-glb.mjs
+            echo 'Homepage intro is wired with the complete validated runtime asset package.'
+          else
+            echo 'Homepage intro remains safely gated; no production script is imported.'
           fi
-          echo 'Production Homepage remains untouched; intro activation is gated on production assets.'
