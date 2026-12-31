@@ -15,6 +15,9 @@ for (const name of files) {
   execFileSync(bin, [
     "optimize", input, output,
     "--compress", "meshopt",
+    "--meshopt-level", "medium",
+    "--simplify", "false",
+    "--palette", "false",
     "--texture-compress", "webp",
     "--texture-size", "1024",
     "--flatten", "false",
