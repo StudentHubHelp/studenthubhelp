@@ -84,7 +84,7 @@ def choose_asset(paths, terms):
 skin_paths = [p for p in AssetService.list_mhmat_assets("skins")
               if "female" not in os.path.basename(str(p)).lower()]
 skin_path = choose_asset(skin_paths, [
-    ("young", "asian", "male"), ("middleage", "asian", "male"),
+    ("bronze", "male"), ("young", "asian", "male"), ("middleage", "asian", "male"),
     ("young", "male"), ("middleage", "male"), ("male",)
 ])
 if skin_path:
@@ -155,10 +155,67 @@ for name, axis, angle in (
     ("thigh_l", "x", -1.05), ("thigh_r", "x", -1.05),
     ("calf_l", "x", 1.72), ("calf_r", "x", 1.72),
     ("spine_03", "x", -0.10),
-    ("upperarm_l", "x", -0.45), ("upperarm_r", "x", -0.45),
-    ("lowerarm_l", "x", -0.95), ("lowerarm_r", "x", -0.95),
 ):
     pose_bone(name, axis, angle)
+bpy.context.view_layer.update()
+
+# Use two-bone IK to bring both hands to the phone instead of leaving the arms at the sides.
+def add_ik_hand(side, target_location, pole_location):
+    target = bpy.data.objects.new("SHH_IK_Target_" + side, None)
+    target.empty_display_type = "SPHERE"
+    target.empty_display_size = 0.035
+    scene.collection.objects.link(target)
+    target.location = target_location
+    pole = bpy.data.objects.new("SHH_IK_Pole_" + side, None)
+    pole.empty_display_type = "CIRCLE"
+    pole.empty_display_size = 0.025
+    scene.collection.objects.link(pole)
+    pole.location = pole_location
+    lower = rig.pose.bones.get("lowerarm_" + side)
+    if not lower:
+        raise RuntimeError("Missing lowerarm IK bone for " + side)
+    constraint = lower.constraints.new("IK")
+    constraint.name = "StudentHubHelp phone grip IK " + side
+    constraint.target = target
+    constraint.pole_target = pole
+    constraint.chain_count = 2
+    constraint.use_stretch = False
+    return target, pole, constraint
+
+ik_objects = []
+for side, target_x, pole_x in (("l", -1.93, -2.35), ("r", -1.77, -1.35)):
+    target, pole, constraint = add_ik_hand(
+        side,
+        (target_x, 13.10, 1.55),
+        (pole_x, 13.38, 1.72)
+    )
+    ik_objects.extend([target, pole])
+bpy.context.view_layer.update()
+# Bake the solved IK pose into the armature's pose channels before GLB export.
+bpy.context.view_layer.objects.active = rig
+rig.select_set(True)
+bpy.ops.object.mode_set(mode="POSE")
+bpy.ops.pose.select_all(action="SELECT")
+bpy.ops.pose.visual_transform_apply()
+bpy.ops.object.mode_set(mode="OBJECT")
+for pose_bone_data in rig.pose.bones:
+    for constraint in list(pose_bone_data.constraints):
+        pose_bone_data.constraints.remove(constraint)
+for helper in ik_objects:
+    bpy.data.objects.remove(helper, do_unlink=True)
+bpy.context.view_layer.update()
+for name in ("upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r"):
+    bone = rig.pose.bones.get(name)
+    if bone:
+        world_position = rig.matrix_world @ bone.matrix
+        print("PHONE_GRIP_BONE_WORLD", name, tuple(round(v, 4) for v in world_position.translation))
+
+# Curl the fingers around the phone. The index finger receives a subtle independent idle clip.
+for side in ("l", "r"):
+    for finger in ("middle_01_", "ring_01_", "pinky_01_"):
+        pose_bone(finger + side, "y", 0.22)
+    pose_bone("thumb_01_" + side, "z", 0.18)
+pose_bone("index_01_r", "y", 0.24)
 bpy.context.view_layer.update()
 
 def material(name, color, metallic=0.0, roughness=0.5, emission=None):
@@ -209,7 +266,7 @@ if not eye_asset_added:
 phone_black = material("Phone graphite aluminium", (0.018, 0.022, 0.026), 0.72, 0.24)
 screen_mat = material("Phone screen placeholder - replace with live Homepage capture",
                       (0.025, 0.075, 0.065), 0.0, 0.2, (0.02, 0.12, 0.085))
-bpy.ops.mesh.primitive_cube_add(size=1, location=(-1.85, 13.02, 1.42))
+bpy.ops.mesh.primitive_cube_add(size=1, location=(-1.85, 13.10, 1.55))
 phone = bpy.context.object
 phone.name = "Phone_Body"
 phone.dimensions = (0.145, 0.018, 0.255)
@@ -222,7 +279,7 @@ phone.modifiers.new("Phone weighted normals", "WEIGHTED_NORMAL")
 for old in list(phone.users_collection): old.objects.unlink(phone)
 phone_col.objects.link(phone)
 
-bpy.ops.mesh.primitive_plane_add(size=1, location=(-1.85, 13.008, 1.42), rotation=(math.pi/2, 0, 0))
+bpy.ops.mesh.primitive_plane_add(size=1, location=(-1.85, 13.088, 1.55), rotation=(math.pi/2, 0, 0))
 screen = bpy.context.object
 screen.name = "Phone_Screen"
 screen.dimensions = (0.126, 0.226, 0)
@@ -266,7 +323,7 @@ def make_action(name, bone_name, component, values):
     rig.animation_data.action = None
 
 make_action("Breathing", "spine_03", 0, [(1, -0.10), (30, -0.075), (60, -0.10)])
-make_action("PhoneScroll", "index_01_r", 1, [(1, 0.02), (18, 0.12), (34, 0.02), (48, 0.10), (60, 0.02)])
+make_action("PhoneScroll", "index_01_r", 1, [(1, 0.24), (18, 0.31), (34, 0.24), (48, 0.29), (60, 0.24)])
 make_action("HandIdle", "hand_l", 2, [(1, -0.015), (30, 0.025), (60, -0.015)])
 
 # Make room light part of the room GLB export collection as well as its lighting collection.
