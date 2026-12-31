@@ -154,15 +154,15 @@ async function start() {
     scene.add(cameraRig);
     clock = new THREE.Clock();
     // The GLB scene contract places the entry gate on the negative-Z camera path.
-    camera.up.set(0, 0, 1);
-    cameraRig.position.set(0, -7.5, 2.55);
+    camera.up.set(0, 1, 0);
+    cameraRig.position.set(0, 1.55, 7.5);
     const lookQuaternion = (eye, target) => {
       const matrix = new THREE.Matrix4();
-      matrix.lookAt(eye, target, new THREE.Vector3(0, 0, 1));
+      matrix.lookAt(eye, target, new THREE.Vector3(0, 1, 0));
       return new THREE.Quaternion().setFromRotationMatrix(matrix);
     };
     cameraRig.quaternion.copy(lookQuaternion(
-      cameraRig.position, new THREE.Vector3(0, 11, 1.55)
+      cameraRig.position, new THREE.Vector3(0, 1.55, -13)
     ));
 
     const loader = new gltfModule.GLTFLoader();
@@ -205,15 +205,15 @@ async function start() {
     const initial = {
       position: cameraRig.position.clone(),
       rotation: cameraRig.rotation.clone(),
-      gateLeft: gateLeft.rotation.z,
-      gateRight: gateRight.rotation.z,
+      gateLeft: gateLeft.rotation.y,
+      gateRight: gateRight.rotation.y,
       screenScale: screen.scale.clone(),
       lightIntensity: roomLight.intensity
     };
 
     const phoneQuaternion = lookQuaternion(
-      new THREE.Vector3(-1.35, 11.8, 1.55),
-      new THREE.Vector3(-1.85, 13.02, 1.42)
+      new THREE.Vector3(-1.35, 1.55, -11.8),
+      new THREE.Vector3(-1.85, 1.42, -13.02)
     );
     const timeline = gsap.timeline({
       defaults: { ease: "none" },
@@ -233,11 +233,11 @@ async function start() {
     timeline
       .to(gateLeft.rotation, { z: initial.gateLeft + 1.18, duration: 0.15 }, 0)
       .to(gateRight.rotation, { z: initial.gateRight - 1.18, duration: 0.15 }, 0)
-      .to(cameraRig.position, { x: 0, y: 1.2, z: 1.62, duration: 0.35 }, 0.05)
-      .to(cameraRig.position, { x: 0, y: 8.6, z: 1.58, duration: 0.35 }, 0.35)
-      .to(cameraRig.position, { x: -1.35, y: 11.8, z: 1.55, duration: 0.35 }, 0.55)
+      .to(cameraRig.position, { x: 0, y: 1.55, z: 1.2, duration: 0.35 }, 0.05)
+      .to(cameraRig.position, { x: 0, y: 1.55, z: -8.6, duration: 0.35 }, 0.35)
+      .to(cameraRig.position, { x: -1.35, y: 1.55, z: -11.8, duration: 0.35 }, 0.55)
       .to(cameraRig.quaternion, { x: phoneQuaternion.x, y: phoneQuaternion.y, z: phoneQuaternion.z, w: phoneQuaternion.w, duration: 0.2 }, 0.55)
-      .to(cameraRig.position, { x: -1.85, y: 12.55, z: 1.42, duration: 0.2 }, 0.75)
+      .to(cameraRig.position, { x: -1.85, y: 1.42, z: -12.55, duration: 0.2 }, 0.75)
       .to(screen.scale, { x: 8, y: 8, z: 8, duration: 0.2 }, 0.75)
       .to(host.querySelector(".shh-cinematic-vignette"), { opacity: 0, duration: 0.05 }, 0.95);
 
