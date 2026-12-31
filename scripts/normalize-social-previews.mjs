@@ -72,6 +72,7 @@ function normalize(html, file) {
   const shareImage = isTop5 && existingOgImage ? existingOgImage : (isPropertyPage && isUsablePropertyImage ? existingOgImage : previewForFile(file));
   const title = (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [,'StudentHubHelp | Student Services Across India'])[1].replace(/<[^>]+>/g, '').trim();
   const description = (html.match(/<meta\b(?=[^>]*\bname=["']description["'])[^>]*\bcontent=["']([^"']*)["'][^>]*>/i) || [,'Discover hostels, PGs, tiffin services, libraries, cafes and bookstores with StudentHubHelp.'])[1];
+  const canonical = (html.match(/<link[^>]*rel="canonical"[^>]*href="([^"]+)"/i) || [,""])[1] || BASE_URL + "/";
 
   const rootSlug = !relative.includes('/') && relative.endsWith('.html') ? relative.slice(0, -5) : '';
   const citySlug = relative === 'student-cities.html' ? 'Student Cities' : (CITY_PREVIEW_SLUGS.has(rootSlug) ? rootSlug : '');
@@ -84,6 +85,7 @@ function normalize(html, file) {
     [/\bname=["']twitter:card["']/i, 'name="twitter:card"', 'summary_large_image'],
     [/\bproperty=["']og:title["']/i, 'property="og:title"', title],
     [/\bproperty=["']og:description["']/i, 'property="og:description"', description],
+    [/\bproperty=["']og:url["']/i, 'property="og:url"', canonical],
     [/\bproperty=["']og:type["']/i, 'property="og:type"', 'website'],
     [/\bproperty=["']og:site_name["']/i, 'property="og:site_name"', 'StudentHubHelp'],
   ];
