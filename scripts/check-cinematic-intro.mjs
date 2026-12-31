@@ -51,6 +51,10 @@ assert(moduleSource.includes("gateLeft.rotation, { y:"), "Gate animation must ro
 
 execFileSync(process.execPath, ["--check", "scripts/run-cinematic-browser-qa.mjs"]);
 execFileSync(process.execPath, ["--check", "scripts/check-cinematic-glb.mjs"]);
+execFileSync(process.execPath, ["--check", "scripts/optimize-cinematic-assets.mjs"]);
+const optimizerSource = fs.readFileSync("scripts/optimize-cinematic-assets.mjs", "utf8");
+assert(optimizerSource.includes('"--flatten", "false"'), "GLB optimization must preserve named node hierarchy.");
+assert(optimizerSource.includes('"--join", "false"'), "GLB optimization must preserve rig and gate nodes.");
 assert(browserQaSource.includes("Scroll did not advance"), "Browser QA must verify scroll progression.");
 assert(browserQaSource.includes("timeline drifted"), "Browser QA must verify exact scroll freeze.");
 assert(browserQaSource.toLowerCase().includes("ambient rendering did not continue"), "Browser QA must verify independent ambient motion.");
