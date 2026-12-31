@@ -135,6 +135,7 @@ jobs:
           test -s assets/cinematic/student.glb
           test -s assets/cinematic/phone.glb
           ls -lh assets/cinematic/*.glb
+            assets/cinematic/homepage-screen.webp
 
       - name: Optimize and validate cinematic GLB payloads
         shell: bash
@@ -144,6 +145,17 @@ jobs:
           GLTF_TRANSFORM_BIN=/tmp/gltf-transform/node_modules/.bin/gltf-transform node scripts/optimize-cinematic-assets.mjs
           node scripts/check-cinematic-glb.mjs
           ls -lh assets/cinematic/*.glb
+
+      - name: Capture current real Homepage for the phone screen
+        run: |
+          npm install --no-save playwright sharp
+          npx playwright install --with-deps chromium
+          STUDENTHUBHELP_HOMEPAGE_URL=https://studenthubhelp.in/ node scripts/capture-cinematic-homepage-screen.mjs
+          test -s assets/cinematic/homepage-screen.webp
+
+      - name: Run desktop and mobile cinematic browser QA
+        run: |
+          node scripts/run-cinematic-browser-qa.mjs
 
       - name: Upload Blender sources, previews and GLB prototypes
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
