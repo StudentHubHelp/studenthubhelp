@@ -152,6 +152,36 @@ for name, axis, angle in (
     pose_bone(name, axis, angle)
 bpy.context.view_layer.update()
 
+# Add simple custom eye geometry as a fallback if no separate eye asset pack is included.
+def add_eye(name, location, scale, mat):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16, radius=1, location=location)
+    obj = bpy.context.object
+    obj.name = name
+    obj.scale = scale
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    obj.data.materials.append(mat)
+    for poly in obj.data.polygons:
+        poly.use_smooth = True
+    for old in list(obj.users_collection):
+        old.objects.unlink(obj)
+    student_col.objects.link(obj)
+    head = rig.pose.bones.get("head")
+    if head:
+        world = obj.matrix_world.copy()
+        obj.parent = rig
+        obj.parent_type = "BONE"
+        obj.parent_bone = "head"
+        obj.matrix_world = world
+    return obj
+
+eye_white = material("Student eye ivory", (0.82, 0.78, 0.69), 0.0, 0.28)
+eye_iris = material("Student dark brown iris", (0.12, 0.045, 0.018), 0.0, 0.26)
+eye_pupil = material("Student pupil", (0.008, 0.006, 0.005), 0.0, 0.16)
+for side, x in (("L", -1.85 - 0.041), ("R", -1.85 + 0.041)):
+    add_eye("Student_Eye_White_" + side, (x, 13.525, 1.72), (0.026, 0.013, 0.018), eye_white)
+    add_eye("Student_Eye_Iris_" + side, (x, 13.510, 1.72), (0.011, 0.006, 0.012), eye_iris)
+    add_eye("Student_Eye_Pupil_" + side, (x, 13.503, 1.72), (0.005, 0.003, 0.007), eye_pupil)
+
 # Phone body and separate UV screen plane; screen texture is replaced by a real Homepage capture later.
 def material(name, color, metallic=0.0, roughness=0.5, emission=None):
     m = bpy.data.materials.new(name)
