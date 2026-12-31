@@ -67,7 +67,16 @@ try {
   await routeScreen(desktop);
   await desktop.goto("http://127.0.0.1:4173/tests/cinematic-harness.html", { waitUntil: "domcontentloaded" });
   await desktop.waitForSelector(".shh-cinematic-intro", { timeout: 30000 });
-  await desktop.waitForFunction(() => document.documentElement.classList.contains("shh-cinematic-active"), null, { timeout: 30000 });
+  await desktop.waitForFunction(() => document.documentElement.classList.contains("shh-cinematic-active"), null, { timeout: 30000 }).catch(async (error) => {
+    const hostState = await desktop.locator(".shh-cinematic-intro").evaluate((el) => ({
+      progress: el.dataset.progress || null,
+      clips: el.dataset.animationClips || null,
+      textureLoaded: el.dataset.screenTextureLoaded || null,
+      hostConnected: el.isConnected
+    })).catch(() => null);
+    throw new Error("Cinematic intro did not initialize. Host=" + JSON.stringify(hostState) +
+      "; browser diagnostics=" + errors.join(" | ") + "; wait=" + error.message);
+  });
   await desktop.evaluate(() => window.scrollTo(0, 900));
   await desktop.waitForTimeout(350);
   const progress1 = await desktop.locator(".shh-cinematic-intro").evaluate((el) => Number(el.dataset.progress || 0));
