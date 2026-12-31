@@ -64,9 +64,28 @@ try {
     if (message.type() === "warning" || message.type() === "error") errors.push("console: " + message.text());
   });
   desktop.on("requestfailed", (request) => errors.push("requestfailed: " + request.url() + " :: " + (request.failure()?.errorText || "unknown")));
+  await desktop.emulateMedia({ reducedMotion: "no-preference" });
   await routeScreen(desktop);
   await desktop.goto("http://127.0.0.1:4173/tests/cinematic-harness.html", { waitUntil: "domcontentloaded" });
-  await desktop.waitForSelector(".shh-cinematic-intro", { timeout: 30000 });
+  const preflight = await desktop.evaluate(async () => {
+    const files = ["hostel-entry.glb", "hostel-room.glb", "student.glb", "phone.glb", "homepage-screen.webp"];
+    const assets = await Promise.all(files.map(async (file) => {
+      try {
+        const response = await fetch("/assets/cinematic/" + file, { method: "HEAD", cache: "no-cache" });
+        return { file, status: response.status, ok: response.ok };
+      } catch (error) {
+        return { file, error: String(error), ok: false };
+      }
+    }));
+    return { reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches, assets };
+  });
+  console.log("CINEMATIC_PREFLIGHT=" + JSON.stringify(preflight));
+  assert(!preflight.reducedMotion, "Desktop browser unexpectedly prefers reduced motion.");
+  assert(preflight.assets.every((asset) => asset.ok), "Cinematic asset HEAD checks failed: " + JSON.stringify(preflight.assets));
+  await desktop.waitForSelector(".shh-cinematic-intro", { timeout: 30000 }).catch(async (error) => {
+    throw new Error("Cinematic host was not created. Preflight=" + JSON.stringify(preflight) +
+      "; browser diagnostics=" + errors.join(" | ") + "; wait=" + error.message);
+  });
   await desktop.waitForFunction(() => document.documentElement.classList.contains("shh-cinematic-active"), null, { timeout: 30000 }).catch(async (error) => {
     const hostState = await desktop.locator(".shh-cinematic-intro").evaluate((el) => ({
       progress: el.dataset.progress || null,
@@ -121,6 +140,7 @@ try {
   mobile.on("console", (message) => {
     if (message.type() === "warning" || message.type() === "error") errors.push("mobile console: " + message.text());
   });
+  await mobile.emulateMedia({ reducedMotion: "no-preference" });
   await routeScreen(mobile);
   await mobile.goto("http://127.0.0.1:4173/tests/cinematic-harness.html", { waitUntil: "domcontentloaded" });
   await mobile.waitForSelector(".shh-cinematic-intro", { timeout: 30000 });
