@@ -111,6 +111,9 @@ async function start() {
     revealHomepage(host);
   };
 
+  // Keep Skip usable while Three.js and the GLB files are still loading.
+  skip.addEventListener("click", finish, { once: true });
+
   const failOpen = () => {
     dispose();
     host.remove();
@@ -142,6 +145,7 @@ async function start() {
       import("https://cdn.jsdelivr.net/npm/gsap@3.12.5/ScrollTrigger.js"),
       import("https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js")
     ]);
+    if (disposed || !host.isConnected) return;
     gsap = gsapModule.gsap || gsapModule.default;
     ScrollTrigger = triggerModule.ScrollTrigger;
     gsap.registerPlugin(ScrollTrigger);
@@ -274,7 +278,6 @@ async function start() {
     };
     renderer.setAnimationLoop(render);
 
-    skip.addEventListener("click", finish, { once: true });
     cleanupCurrent = () => {
       ambientLight.kill();
       dispose();
