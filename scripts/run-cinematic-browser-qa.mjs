@@ -1,0 +1,108 @@
+import fs from "node:fs";
+import path from "node:path";
+import http from "node:http";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+const root = process.cwd();
+const mime = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".glb": "model/gltf-binary",
+  ".webp": "image/webp",
+  ".png": "image/png"
+};
+const server = http.createServer((req, res) => {
+  const pathname = decodeURIComponent(new URL(req.url, "http://127.0.0.1").pathname);
+  const target = path.resolve(root, "." + pathname);
+  if (!target.startsWith(root + path.sep) && target !== root) {
+    res.writeHead(403).end("Forbidden");
+    return;
+  }
+  fs.stat(target, (err, stat) => {
+    if (err || !stat.isFile()) {
+      res.writeHead(404).end("Not found");
+      return;
+    }
+    res.writeHead(200, { "Content-Type": mime[path.extname(target)] || "application/octet-stream" });
+    if (req.method === "HEAD") return res.end();
+    fs.createReadStream(target).pipe(res);
+  });
+});
+await new Promise((resolve) => server.listen(4173, "127.0.0.1", resolve));
+
+const png = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pY8AAAAASUVORK5CYII=",
+  "base64"
+);
+const browser = await chromium.launch({
+  headless: true,
+  args: ["--enable-webgl", "--use-gl=angle", "--use-angle=swiftshader", "--ignore-gpu-blocklist"]
+});
+const errors = [];
+const routeScreen = async (page) => page.route("**/assets/cinematic/homepage-screen.webp", async (route) => {
+  if (route.request().method() === "HEAD") {
+    await route.fulfill({ status: 200, headers: { "content-type": "image/png" } });
+  } else {
+    await route.fulfill({ status: 200, body: png, contentType: "image/png" });
+  }
+});
+const assert = (condition, message) => {
+  if (!condition) throw new Error(message);
+};
+
+try {
+  const desktop = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+  desktop.on("pageerror", (error) => errors.push(error.message));
+  await routeScreen(desktop);
+  await desktop.goto("http://127.0.0.1:4173/tests/cinematic-harness.html", { waitUntil: "domcontentloaded" });
+  await desktop.waitForSelector(".shh-cinematic-intro", { timeout: 30000 });
+  await desktop.waitForFunction(() => document.documentElement.classList.contains("shh-cinematic-active"), { timeout: 30000 });
+  await desktop.evaluate(() => window.scrollTo(0, 900));
+  await desktop.waitForTimeout(350);
+  const progress1 = await desktop.locator(".shh-cinematic-intro").evaluate((el) => Number(el.dataset.progress || 0));
+  const frames1 = await desktop.locator(".shh-cinematic-intro").evaluate((el) => Number(el.dataset.ambientFrames || 0));
+  assert(progress1 > 0.02, "Scroll did not advance the cinematic timeline.");
+  await desktop.waitForTimeout(700);
+  const progress2 = await desktop.locator(".shh-cinematic-intro").evaluate((el) => Number(el.dataset.progress || 0));
+  const frames2 = await desktop.locator(".shh-cinematic-intro").evaluate((el) => Number(el.dataset.ambientFrames || 0));
+  assert(Math.abs(progress2 - progress1) < 0.002, "Master timeline drifted after scroll stopped.");
+  assert(frames2 > frames1, "Ambient rendering did not continue while scroll was stopped.");
+  await desktop.evaluate(() => window.scrollTo(0, 250));
+  await desktop.waitForTimeout(300);
+  const progress3 = await desktop.locator(".shh-cinematic-intro").evaluate((el) => Number(el.dataset.progress || 0));
+  assert(progress3 < progress2, "Scrolling upward did not reverse the master timeline.");
+  await desktop.getByRole("button", { name: /skip intro/i }).click();
+  await desktop.waitForFunction(() => !document.querySelector(".shh-cinematic-intro"), { timeout: 5000 });
+  assert(!(await desktop.locator("html").evaluate((el) => el.classList.contains("shh-cinematic-active"))),
+    "Skip did not restore the underlying page.");
+  await desktop.close();
+
+  const reduced = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 1366, height: 768 } });
+  await routeScreen(reduced);
+  await reduced.goto("http://127.0.0.1:4173/tests/cinematic-harness.html", { waitUntil: "domcontentloaded" });
+  await reduced.waitForTimeout(900);
+  assert(await reduced.locator(".shh-cinematic-intro").count() === 0,
+    "Reduced-motion preference did not bypass the intro.");
+  await reduced.close();
+
+  const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  mobile.on("pageerror", (error) => errors.push(error.message));
+  await routeScreen(mobile);
+  await mobile.goto("http://127.0.0.1:4173/tests/cinematic-harness.html", { waitUntil: "domcontentloaded" });
+  await mobile.waitForSelector(".shh-cinematic-intro", { timeout: 30000 });
+  const skipBox = await mobile.getByRole("button", { name: /skip intro/i }).boundingBox();
+  assert(skipBox && skipBox.x >= 0 && skipBox.y >= 0 && skipBox.x + skipBox.width <= 390,
+    "Mobile skip control is outside the viewport.");
+  await mobile.getByRole("button", { name: /skip intro/i }).click();
+  await mobile.waitForFunction(() => !document.querySelector(".shh-cinematic-intro"), { timeout: 5000 });
+  await mobile.close();
+
+  assert(errors.length === 0, "Browser page errors: " + errors.join(" | "));
+  console.log("CINEMATIC_BROWSER_QA_PASS: scroll lock, reverse scroll, independent ambient frames, skip, reduced motion and mobile skip.");
+} finally {
+  await browser.close();
+  await new Promise((resolve) => server.close(resolve));
+}
