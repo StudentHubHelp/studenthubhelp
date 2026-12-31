@@ -5,7 +5,7 @@ Target spend: INR 0. No paid artists, subscriptions, credits, marketplace purcha
 
 ## Toolchain
 - Blender headless: procedural environment, lighting, rig adjustments and GLB export.
-- MPFB 2.0.18 (pinned): free/open-source Blender human generator with parametric character creation and automatic rigs; installed in the Blender 4.2.3 GitHub Actions runtime. Use the official MakeHuman system asset pack (CC0) for base skin, eyes, eyebrows, eyelashes, hair, teeth and system clothing, plus the official Skins 02, Shirts 01 and Pants 01 packs (CC0); the bronze male skin variant is preferred for the Indian student character. The student must still be styled, posed seated, fitted with a phone grip and animated before acceptance.
+- MPFB 2.0.18 (pinned): free/open-source Blender human generator with parametric character creation and automatic rigs; installed in the Blender 4.2.3 GitHub Actions runtime. Use the official MakeHuman system asset pack (CC0) for base skin, eyes, eyebrows, eyelashes, hair, teeth and system clothing, plus the official Skins 02, Shirts 01, Pants 01 and Poses 01 packs (CC0); the bronze male skin variant and a natural seated pose are used for the student. The student must still be styled, posed seated, fitted with a phone grip and animated before acceptance.
 - Ara 3D Gen: secondary candidate only; code is MIT, but generated/exported asset rights must be checked separately before use.
 - Three.js + GSAP ScrollTrigger: website-side scroll controller already scaffolded.
 
