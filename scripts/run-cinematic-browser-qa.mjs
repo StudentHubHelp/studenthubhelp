@@ -151,8 +151,29 @@ try {
   await mobile.waitForFunction(() => !document.querySelector(".shh-cinematic-intro"), { timeout: 5000 });
   await mobile.close();
 
+  const actualErrors = [];
+  const actual = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+  actual.on("pageerror", (error) => actualErrors.push(error.message));
+  await actual.emulateMedia({ reducedMotion: "no-preference" });
+  await actual.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
+  await actual.waitForSelector(".shh-cinematic-intro", { timeout: 30000 });
+  await actual.waitForFunction(() => document.documentElement.classList.contains("shh-cinematic-active"), null, { timeout: 30000 });
+  await actual.waitForFunction(() => document.querySelector(".shh-cinematic-intro")?.dataset.screenTextureLoaded === "true", null, { timeout: 20000 });
+  await actual.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await actual.waitForFunction(() => !document.querySelector(".shh-cinematic-intro"), null, { timeout: 20000 });
+  const revealedHomepage = await actual.evaluate(() => ({
+    header: Boolean(document.querySelector("header")),
+    main: Boolean(document.querySelector("main")),
+    scrollY: window.scrollY,
+    title: document.title
+  }));
+  assert(revealedHomepage.header && revealedHomepage.main && revealedHomepage.scrollY <= 2,
+    "Actual Homepage DOM was not revealed at the top after the cinematic timeline: " + JSON.stringify(revealedHomepage));
+  assert(actualErrors.length === 0, "Actual Homepage JavaScript errors: " + actualErrors.join(" | "));
+  await actual.close();
+
   assert(errors.length === 0, "Browser page errors: " + errors.join(" | "));
-  console.log("CINEMATIC_BROWSER_QA_PASS: scroll lock, reverse scroll, independent ambient frames, skip, reduced motion and mobile skip.");
+  console.log("CINEMATIC_BROWSER_QA_PASS: scroll lock, reverse scroll, independent ambient frames, skip, reduced motion, mobile skip and real Homepage DOM reveal.");
 } finally {
   await browser.close();
   await new Promise((resolve) => server.close(resolve));
