@@ -29,6 +29,7 @@ AssetService = dynamic_import("mpfb.services.assetservice", "AssetService")
 HumanObjectProperties = dynamic_import("mpfb.entities.objectproperties", "HumanObjectProperties")
 LocationService = dynamic_import("mpfb.services.locationservice", "LocationService")
 RigService = dynamic_import("mpfb.services.rigservice", "RigService")
+AnimationService = dynamic_import("mpfb.services.animationservice", "AnimationService")
 
 # Install the downloaded CC0 asset packs into MPFB's user data directory.
 user_data = LocationService.get_user_data()
@@ -153,43 +154,44 @@ def pose_bone(name, axis, angle):
     setattr(bone.rotation_euler, axis, angle)
 
 rig_type = RigService.identify_rig(rig)
-poses_root = LocationService.get_user_data("poses")
 pose_candidates = [
     "callharvey3d_sittingnatural",
     "callharvey3d_sittingdefault",
-    "anrico_sitting02",
     "anrico_sitting03",
+    "anrico_sitting02",
     "anrico_sitting04"
 ]
 pose_file = None
-preferred_pose_dir = rig_type + "_fk"
+pose_extension = None
 for candidate in pose_candidates:
-    candidate_path = os.path.join(poses_root, preferred_pose_dir, candidate + ".json")
-    if os.path.isfile(candidate_path):
-        pose_file = candidate_path
-        break
-if pose_file is None:
-    for walk_root, _, walk_files in os.walk(poses_root):
-        if os.path.basename(walk_root) not in (preferred_pose_dir, "default_fk"):
-            continue
-        for candidate in pose_candidates:
-            candidate_name = candidate + ".json"
-            if candidate_name in walk_files:
-                pose_file = os.path.join(walk_root, candidate_name)
+    for walk_root, _, walk_files in os.walk(ASSET_PACK_DIR):
+        for extension in (".bvh", ".json"):
+            expected = candidate + extension
+            if expected in walk_files:
+                pose_file = os.path.join(walk_root, expected)
+                pose_extension = extension
                 break
         if pose_file:
             break
+    if pose_file:
+        break
 if pose_file is None:
-    raise RuntimeError("No compatible CC0 sitting pose found for MPFB rig " + rig_type + " under " + poses_root)
-with open(pose_file, "r", encoding="utf-8") as pose_stream:
-    seated_pose = json.load(pose_stream)
+    raise RuntimeError("No CC0 sitting pose file found in downloaded Poses 01 pack under " + ASSET_PACK_DIR)
 bpy.context.view_layer.objects.active = rig
 rig.select_set(True)
-bpy.ops.object.mode_set(mode="POSE")
-RigService.set_pose_from_dict(rig, seated_pose, from_rest_pose=True)
-bpy.ops.object.mode_set(mode="OBJECT")
+if pose_extension == ".bvh":
+    if not hasattr(bpy.ops.import_anim, "bvh"):
+        raise RuntimeError("Blender BVH importer was not enabled before applying sitting pose")
+    AnimationService.import_bvh_file_as_pose(rig, pose_file)
+else:
+    with open(pose_file, "r", encoding="utf-8") as pose_stream:
+        seated_pose = json.load(pose_stream)
+    bpy.ops.object.mode_set(mode="POSE")
+    RigService.set_pose_from_dict(rig, seated_pose, from_rest_pose=True)
+    bpy.ops.object.mode_set(mode="OBJECT")
 bpy.context.view_layer.update()
 print("STUDENT_POSE=" + os.path.basename(pose_file))
+print("STUDENT_RIG_TYPE=" + rig_type)
 
 # Tint the CC0 bronze skin texture slightly warmer so it reads naturally under hostel lighting.
 for skin_material in bpy.data.materials:
