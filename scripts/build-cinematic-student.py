@@ -183,10 +183,10 @@ def add_ik_hand(side, target_location, pole_location):
     return target, pole, constraint
 
 ik_objects = []
-for side, target_x, pole_x in (("l", -1.93, -2.35), ("r", -1.77, -1.35)):
+for side, target_x, pole_x in (("l", -1.77, -1.35), ("r", -1.93, -2.35)):
     target, pole, constraint = add_ik_hand(
         side,
-        (target_x, 13.10, 1.55),
+        (target_x, 13.39, 1.70),
         (pole_x, 13.38, 1.72)
     )
     ik_objects.extend([target, pole])
@@ -266,7 +266,7 @@ if not eye_asset_added:
 phone_black = material("Phone graphite aluminium", (0.018, 0.022, 0.026), 0.72, 0.24)
 screen_mat = material("Phone screen placeholder - replace with live Homepage capture",
                       (0.025, 0.075, 0.065), 0.0, 0.2, (0.02, 0.12, 0.085))
-bpy.ops.mesh.primitive_cube_add(size=1, location=(-1.85, 13.10, 1.55))
+bpy.ops.mesh.primitive_cube_add(size=1, location=(-1.85, 13.39, 1.70))
 phone = bpy.context.object
 phone.name = "Phone_Body"
 phone.dimensions = (0.145, 0.018, 0.255)
@@ -279,7 +279,7 @@ phone.modifiers.new("Phone weighted normals", "WEIGHTED_NORMAL")
 for old in list(phone.users_collection): old.objects.unlink(phone)
 phone_col.objects.link(phone)
 
-bpy.ops.mesh.primitive_plane_add(size=1, location=(-1.85, 13.088, 1.55), rotation=(math.pi/2, 0, 0))
+bpy.ops.mesh.primitive_plane_add(size=1, location=(-1.85, 13.378, 1.70), rotation=(math.pi/2, 0, 0))
 screen = bpy.context.object
 screen.name = "Phone_Screen"
 screen.dimensions = (0.126, 0.226, 0)
