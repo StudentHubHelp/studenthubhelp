@@ -1887,7 +1887,7 @@ body:not(.student-dashboard):has(#section-overview) button:focus-visible,body:no
 
   <div style="display:flex;align-items:center">
 
-    <button class="mobile-menu" id="ownerMobileMenuButton" type="button" aria-label="Open dashboard menu" aria-controls="sidebar" aria-expanded="false"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+
 
     <div class="top-title">
       <h1 id="pageTitle">Owner Dashboard</h1>
@@ -3060,7 +3060,7 @@ document
 
   });
 
-const ownerMobileMenuButton = document.getElementById("ownerMobileMenuButton");
+const ownerMobileMenuButton = document.getElementById("ownerMobileMoreButton");
 function closeOwnerMobileSidebar(){
   const sidebar = document.getElementById("sidebar");
   const overlay = document.getElementById("ownerSidebarOverlay");
@@ -3090,6 +3090,13 @@ ownerMobileMenuButton?.addEventListener("click", () => {
 });
 
 document.getElementById("ownerSidebarOverlay")?.addEventListener("click", closeOwnerMobileSidebar);
+document.querySelectorAll("[data-owner-mobile-section]").forEach(button=>{
+  button.addEventListener("click",()=>{
+    document.querySelectorAll(".owner-mobile-nav-btn").forEach(item=>item.classList.toggle("active",item===button));
+    showSection(button.dataset.ownerMobileSection);
+  });
+});
+
 document.addEventListener("keydown", event => {
   if(event.key === "Escape") closeOwnerMobileSidebar();
 });
@@ -6094,5 +6101,13 @@ document.addEventListener(
 
 <script src="/js/owner-profile.js?v=20261229-ownerprofile-final3" defer></script>
 <script src="/chatbot/chatbot.js" defer></script>
+
+<nav class="owner-mobile-nav" aria-label="Owner dashboard quick navigation">
+  <button type="button" class="owner-mobile-nav-btn active" data-owner-mobile-section="overview" aria-label="Overview"><i class="fa-solid fa-house" aria-hidden="true"></i><span>Home</span></button>
+  <button type="button" class="owner-mobile-nav-btn" data-owner-mobile-section="properties" aria-label="My Properties"><i class="fa-solid fa-building" aria-hidden="true"></i><span>Properties</span></button>
+  <button type="button" class="owner-mobile-nav-btn" data-owner-mobile-section="bookings" aria-label="Bookings"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i><span>Bookings</span></button>
+  <button type="button" class="owner-mobile-nav-btn" data-owner-mobile-section="profile" aria-label="My Profile"><i class="fa-solid fa-user" aria-hidden="true"></i><span>Profile</span></button>
+  <button type="button" class="owner-mobile-nav-btn owner-mobile-more" id="ownerMobileMoreButton" aria-controls="sidebar" aria-expanded="false" aria-label="More dashboard sections"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i><span>More</span></button>
+</nav>
 </body>
 </html>
