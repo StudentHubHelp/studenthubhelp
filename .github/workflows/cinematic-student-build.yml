@@ -6,6 +6,7 @@ on:
       - feat/cinematic-scroll-intro
     paths:
       - 'scripts/build-cinematic-student.py'
+      - 'scripts/build-cinematic-environment.py'
       - 'scripts/install-cinematic-mpfb.py'
       - 'scripts/export-cinematic-assets.py'
       - '.github/workflows/cinematic-student-build.yml'
@@ -76,6 +77,11 @@ jobs:
           MPFB_EXTENSION_ZIP: /tmp/mpfb2-extension.zip
         run: |
           "$RUNNER_TEMP/blender/blender" -b --python scripts/install-cinematic-mpfb.py
+
+      - name: Generate original hostel environment scene
+        run: |
+          "$RUNNER_TEMP/blender/blender" -b --python scripts/build-cinematic-environment.py
+          test -s production/cinematic/studenthubhelp-environment-blockout.blend
 
       - name: Generate rigged student, phone and preview
         env:
