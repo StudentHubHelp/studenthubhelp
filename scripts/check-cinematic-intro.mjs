@@ -50,10 +50,12 @@ assert(moduleSource.includes("camera.up.set(0, 1, 0)"), "Runtime camera must use
 assert(moduleSource.includes("gateLeft.rotation, { y:"), "Gate animation must rotate around the exported hinge axis.");
 
 execFileSync(process.execPath, ["--check", "scripts/run-cinematic-browser-qa.mjs"]);
+execFileSync(process.execPath, ["--check", "scripts/check-cinematic-glb.mjs"]);
 assert(browserQaSource.includes("Scroll did not advance"), "Browser QA must verify scroll progression.");
 assert(browserQaSource.includes("timeline drifted"), "Browser QA must verify exact scroll freeze.");
 assert(browserQaSource.toLowerCase().includes("ambient rendering did not continue"), "Browser QA must verify independent ambient motion.");
 assert(harnessSource.includes("/js/cinematic-intro.js"), "Isolated browser harness must load the controller.");
+assert(fs.existsSync("scripts/check-cinematic-glb.mjs"), "GLB contract validator must be present.");
 
 console.log("Cinematic intro manifest, scene progression, controller contract, browser QA syntax and accessibility checks passed.");
 console.log("Production activation remains blocked until all required licensed GLB/screen assets exist and visual QA passes.");
