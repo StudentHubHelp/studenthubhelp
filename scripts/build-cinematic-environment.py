@@ -11,8 +11,28 @@ def coll(n):
  c=bpy.data.collections.new(n); scene.collection.children.link(c); return c
 entry=coll("SHH_HostelEntry"); corridor=coll("SHH_Corridor"); room=coll("SHH_HostelRoom"); details=coll("SHH_Environment_Details"); rig=coll("SHH_Lighting_Cameras")
 def mat(n,c,metal=0,rough=.6,emit=None):
- m=bpy.data.materials.new(n); m.diffuse_color=(*c,1); m.use_nodes=True; p=m.node_tree.nodes.get("Principled BSDF"); p.inputs["Base Color"].default_value=(*c,1); p.inputs["Metallic"].default_value=metal; p.inputs["Roughness"].default_value=rough
- if emit: p.inputs["Emission Color"].default_value=(*emit,1); p.inputs["Emission Strength"].default_value=.3
+ m=bpy.data.materials.new(n); m.diffuse_color=(*c,1); m.use_nodes=True
+ nodes=m.node_tree.nodes; links=m.node_tree.links; p=nodes.get("Principled BSDF")
+ p.inputs["Base Color"].default_value=(*c,1); p.inputs["Metallic"].default_value=metal; p.inputs["Roughness"].default_value=rough
+ if emit:
+  p.inputs["Emission Color"].default_value=(*emit,1); p.inputs["Emission Strength"].default_value=.3
+ # Procedural micro-surface variation keeps the original geometry from looking like flat blockout primitives.
+ lower=n.lower()
+ if "glass" not in lower and "diffuser" not in lower and "emission" not in lower:
+  if any(k in lower for k in ("plaster","paint","ivory","cream")): scale,bump_strength=72,.11
+  elif any(k in lower for k in ("oak","wood")): scale,bump_strength=9,.14
+  elif "stone" in lower: scale,bump_strength=20,.18
+  elif any(k in lower for k in ("fabric","linen","sage","blue")): scale,bump_strength=34,.16
+  elif any(k in lower for k in ("metal","iron","brass","graphite")): scale,bump_strength=88,.045
+  else: scale,bump_strength=42,.08
+  texcoord=nodes.new("ShaderNodeTexCoord"); noise=nodes.new("ShaderNodeTexNoise")
+  noise.inputs["Scale"].default_value=scale; noise.inputs["Detail"].default_value=3; noise.inputs["Roughness"].default_value=.72
+  ramp=nodes.new("ShaderNodeValToRGB")
+  ramp.color_ramp.elements[0].color=(*(v*.82 for v in c),1)
+  ramp.color_ramp.elements[1].color=(*(min(1,v*1.12) for v in c),1)
+  bump_node=nodes.new("ShaderNodeBump"); bump_node.inputs["Strength"].default_value=bump_strength; bump_node.inputs["Distance"].default_value=.012
+  links.new(texcoord.outputs["Generated"],noise.inputs["Vector"]); links.new(noise.outputs["Fac"],ramp.inputs["Fac"])
+  links.new(ramp.outputs["Color"],p.inputs["Base Color"]); links.new(noise.outputs["Fac"],bump_node.inputs["Height"]); links.new(bump_node.outputs["Normal"],p.inputs["Normal"])
  return m
 ivory=mat("Warm ivory plaster",(.72,.66,.53)); cream=mat("Soft cream paint",(.84,.79,.68)); stone=mat("Matte warm stone",(.32,.29,.24)); iron=mat("Forest green gate metal",(.025,.12,.085),.7,.3); green=mat("StudentHub green",(.035,.34,.21),.2,.35); brass=mat("Brushed brass",(.62,.39,.12),.75,.28); oak=mat("Honey oak",(.34,.17,.07)); oak2=mat("Oak edge",(.55,.32,.14)); sage=mat("Muted sage fabric",(.28,.39,.31)); linen=mat("Warm white linen",(.83,.79,.69)); blue=mat("Muted blue bedding",(.12,.25,.32)); black=mat("Graphite",(.025,.03,.032),.3,.3); glass=mat("Blue tinted glass",(.12,.27,.30),.3,.2); glow=mat("Warm diffuser",(.9,.58,.27),0,.3,(1,.5,.2))
 def put(o,c):
