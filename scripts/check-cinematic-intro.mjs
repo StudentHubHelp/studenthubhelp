@@ -26,7 +26,7 @@ assert(cursor === 1, "Scene ranges must end at 100%.");
 
 for (const asset of manifest.assets.filter((item) => item.required)) {
   assert(asset.path.startsWith("/assets/cinematic/"), `Unsafe asset path: ${asset.path}`);
-  const localPath = path.join("public", asset.path.replace(/^\//, ""));
+  const localPath = path.join(asset.path.replace(/^\//, ""));
   if (!fs.existsSync(localPath)) {
     console.log(`PENDING ASSET: ${asset.path}`);
   }
