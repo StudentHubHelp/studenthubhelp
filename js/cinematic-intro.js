@@ -128,11 +128,12 @@ async function start() {
   };
 
   try {
-    const [THREE, gltfModule, gsapModule, triggerModule] = await Promise.all([
+    const [THREE, gltfModule, gsapModule, triggerModule, meshoptModule] = await Promise.all([
       import("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"),
       import("https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js"),
       import("https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js"),
-      import("https://cdn.jsdelivr.net/npm/gsap@3.12.5/ScrollTrigger.js")
+      import("https://cdn.jsdelivr.net/npm/gsap@3.12.5/ScrollTrigger.js"),
+      import("https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js")
     ]);
     gsap = gsapModule.gsap || gsapModule.default;
     ScrollTrigger = triggerModule.ScrollTrigger;
@@ -166,6 +167,7 @@ async function start() {
     ));
 
     const loader = new gltfModule.GLTFLoader();
+    loader.setMeshoptDecoder(meshoptModule.MeshoptDecoder);
     const [entry, room, student, phone] = await Promise.all([
       loader.loadAsync(assetUrl("hostel-entry.glb")),
       loader.loadAsync(assetUrl("hostel-room.glb")),
