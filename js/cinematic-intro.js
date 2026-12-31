@@ -154,8 +154,16 @@ async function start() {
     scene.add(cameraRig);
     clock = new THREE.Clock();
     // The GLB scene contract places the entry gate on the negative-Z camera path.
+    camera.up.set(0, 0, 1);
     cameraRig.position.set(0, -7.5, 2.55);
-    cameraRig.rotation.setFromQuaternion(new THREE.Vector3(0, 11, 1.55).sub(cameraRig.position).normalize().length() ? new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 11, 1.55).sub(cameraRig.position).normalize()) : new THREE.Quaternion());
+    const lookQuaternion = (eye, target) => {
+      const matrix = new THREE.Matrix4();
+      matrix.lookAt(eye, target, new THREE.Vector3(0, 0, 1));
+      return new THREE.Quaternion().setFromRotationMatrix(matrix);
+    };
+    cameraRig.quaternion.copy(lookQuaternion(
+      cameraRig.position, new THREE.Vector3(0, 11, 1.55)
+    ));
 
     const loader = new gltfModule.GLTFLoader();
     const [entry, room, student, phone] = await Promise.all([
@@ -203,10 +211,9 @@ async function start() {
       lightIntensity: roomLight.intensity
     };
 
-    const phoneApproachRotation = new THREE.Vector3(-1.85, 13.02, 1.42)
-      .sub(new THREE.Vector3(-1.35, 11.8, 1.55)).normalize();
-    const phoneQuaternion = new THREE.Quaternion().setFromUnitVectors(
-      new THREE.Vector3(0, 0, -1), phoneApproachRotation
+    const phoneQuaternion = lookQuaternion(
+      new THREE.Vector3(-1.35, 11.8, 1.55),
+      new THREE.Vector3(-1.85, 13.02, 1.42)
     );
     const timeline = gsap.timeline({
       defaults: { ease: "none" },
