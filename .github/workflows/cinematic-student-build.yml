@@ -111,17 +111,17 @@ jobs:
           "$RUNNER_TEMP/blender/blender" -b --python scripts/build-cinematic-environment.py
           test -s production/cinematic/studenthubhelp-environment-blockout.blend
 
-      - name: Generate rigged student, phone and preview
+      - name: Generate rigged student and phone scene
         env:
           MPFB_ASSET_PACK_DIR: /tmp/mpfb-packs
+          SKIP_STUDENT_PREVIEW_RENDER: "1"
         run: |
           "$RUNNER_TEMP/blender/blender" -b production/cinematic/studenthubhelp-environment-blockout.blend --python scripts/build-cinematic-student.py
           test -s production/cinematic/studenthubhelp-student-prototype.blend
-          test -s production/cinematic/student-character-preview.png
 
       - name: Render lightweight student review preview
         run: |
-          timeout 180 "$RUNNER_TEMP/blender/blender" -b --factory-startup production/cinematic/studenthubhelp-cinematic.blend --python-expr "import bpy; s=bpy.context.scene; s.render.resolution_x=640; s.render.resolution_y=640; s.render.resolution_percentage=100; s.eevee.taa_render_samples=16; s.render.filepath='production/cinematic/student-character-preview.png'; bpy.ops.render.render(write_still=True)"
+          timeout 180 "$RUNNER_TEMP/blender/blender" -b --factory-startup production/cinematic/studenthubhelp-student-prototype.blend --python-expr "import bpy; s=bpy.context.scene; s.render.resolution_x=640; s.render.resolution_y=640; s.render.resolution_percentage=100; s.eevee.taa_render_samples=16; s.render.filepath='production/cinematic/student-character-preview.png'; bpy.ops.render.render(write_still=True)"
           test -s production/cinematic/student-character-preview.png
 
       - name: Export modular cinematic GLB assets
