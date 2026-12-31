@@ -127,12 +127,12 @@ A free Blender 4.2.3 headless runtime is now running in GitHub Actions. The orig
 
 1. Existing website audit — completed separately.
 2. 3D scene blueprint — completed in this document.
-3. Production 3D asset creation and licensing — in progress; original architectural blockout generated and visually inspected. A pinned MPFB 2.0.18 + CC0 skin/hair/clothing workflow is running in GitHub Actions to generate the first rigged student, phone, named idle clips and modular GLB prototypes. Character output and export remain unverified until the workflow artifact is inspected.
-4. Scroll timeline/controller — isolated implementation scaffold committed; requires model-contract and browser validation.
-5. Live Homepage screen/reveal integration — intentionally not wired into `index.html` until assets and visual QA are ready.
-6. Responsive/performance optimization — scoped CSS and rendering safeguards added; device profiling remains pending.
-7. Browser/device QA — pending real assets and browser testing.
-8. GitHub CI/review/deployment — draft PR #213 and a quality-gate workflow created; Actions results and production deployment are not yet verified.
+3. Production 3D asset creation and licensing — in progress; original hostel blockout and hinge-pivot rebuild pass in GitHub Actions. MPFB 2.0.18 and CC0 system/shirt/pants packs install and pass integrity checks. The rigged student/phone build is running after a material-helper ordering fix; its preview and GLBs remain unverified.
+4. Scroll timeline/controller — isolated controller updated for glTF Y-up coordinates, exact `scrub: true` locking, reversible camera path, independent frame-capped ambient motion and Meshopt decoder support. Static contract tests pass; model/browser validation remains pending.
+5. Live Homepage screen/reveal integration — a real public Homepage capture script is prepared at a phone-matched 420×756 viewport. It has not yet been run; `index.html` remains intentionally untouched until the real screenshot and visual QA are approved.
+6. Responsive/performance optimization — scoped CSS, frame cap and hierarchy-safe Meshopt/WebP optimizer script added. Actual GLB compression, payload measurement and device profiling remain pending.
+7. Browser/device QA — isolated Playwright harness now tests scroll freeze/reverse, independent ambient frames, skip, reduced motion and mobile skip. It is not yet run against the generated GLBs.
+8. GitHub CI/review/deployment — draft PR #213; recent source/manifest quality gates pass. Environment and student asset workflows are in progress. Production merge/deployment remains gated on all asset, browser, performance and Homepage checks.
 
 ## Release gates
 
