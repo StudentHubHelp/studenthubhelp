@@ -37,6 +37,14 @@ for (const token of ["ScrollTrigger", "Breathing", "PhoneScroll", "Phone_Screen"
 }
 assert(cssSource.includes(".shh-cinematic-skip:focus-visible"), "Skip button needs a visible keyboard focus state.");
 assert(cssSource.includes("prefers-reduced-motion"), "CSS must support reduced motion.");
+assert(moduleSource.includes("scrub: true"), "Scroll timeline must freeze exactly with scroll position.");
+assert(!moduleSource.includes("scrub: 0.65"), "Time-smoothed scrub would drift after scrolling stops.");
+assert(moduleSource.includes("cameraRig.position.set(0, 1.55, 7.5)"), "Camera must start at the authored glTF gate approach.");
+assert(moduleSource.includes("z: -12.55"), "Camera path must reach the student phone in glTF space.");
+assert(moduleSource.includes("frameInterval"), "Ambient rendering must be frame-rate capped.");
+assert(moduleSource.includes("ambientLight.kill()"), "Ambient tween must stop on skip/completion.");
+assert(moduleSource.includes("camera.up.set(0, 1, 0)"), "Runtime camera must use glTF Y-up coordinates.");
+assert(moduleSource.includes("gateLeft.rotation, { y:"), "Gate animation must rotate around the exported hinge axis.");
 
 console.log("Cinematic intro manifest, scene progression, controller contract and accessibility checks passed.");
 console.log("Production activation remains blocked until all required licensed GLB/screen assets exist and visual QA passes.");
