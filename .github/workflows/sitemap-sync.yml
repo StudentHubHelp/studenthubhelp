@@ -29,6 +29,8 @@ on:
       - 'tests/top5-ranking.test.mjs'
       - 'scripts/enforce-seo-title-terms.mjs'
       - 'scripts/normalize-social-previews.mjs'
+      - 'scripts/generate-share-preview.py'
+      - 'scripts/test-social-previews.mjs'
       - '.github/workflows/sitemap-sync.yml'
 
 permissions:
@@ -142,6 +144,9 @@ jobs:
         env:
           BASE_URL: https://studenthubhelp.in
         run: node scripts/normalize-social-previews.mjs
+
+      - name: Validate WhatsApp and social preview assets and metadata
+        run: node scripts/test-social-previews.mjs
 
       - name: Enforce Best or Top in every indexable page title
         run: node scripts/enforce-seo-title-terms.mjs

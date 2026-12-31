@@ -23,6 +23,14 @@ CITY_CARDS = {
     "lucknow": ("Lucknow", "Student city guide", "City guide • Listings coming soon"),
 }
 
+CATEGORY_CARDS = {
+    "hostels": ("Hostels & PGs", "Find a place to call home", "Student stays • Rooms • PGs"),
+    "tiffin": ("Tiffin & Mess", "Everyday meals, closer to you", "Meals • Subscriptions • Delivery"),
+    "libraries": ("Libraries & Study Spaces", "A better place to focus", "Reading rooms • Study seats • Wi-Fi"),
+    "cafes": ("Student-Friendly Cafes", "Meet, study and recharge", "Cafes • Food • Student hangouts"),
+    "bookstores": ("Bookstores & Stationery", "Get ready for what is next", "Books • Exam prep • Stationery"),
+}
+
 def font(size, bold=False):
     candidates = [
         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
@@ -60,15 +68,20 @@ def render_card(title, eyebrow, services, output):
     draw.text((90, 526), services, font=font(20, True), fill="#e8f1ec")
     draw.rounded_rectangle((895, 520, 1095, 570), radius=22, fill="#f28c28")
     draw.text((928, 535), "EXPLORE", font=font(18, True), fill="#173b32")
+    draw.text((88, 582), "studenthubhelp.in", font=font(16, True), fill="#b9d5c8")
 
     output.parent.mkdir(parents=True, exist_ok=True)
     image.save(output, format="PNG", optimize=True)
 
 # Keep the standard site-wide preview for pages outside the city-guide set.
-render_card("Student Services Across India", "Discover • Compare • Confirm", "Hostels • PGs • Tiffin • Libraries • Cafes", OUT_PATH)
+render_card("Find Your Place", "Discover • Compare • Confirm", "Hostels • PGs • Tiffin • Libraries • Cafes", OUT_PATH)
+
+# Category finder pages receive distinct branded social images.
+for slug, (title, eyebrow, services) in CATEGORY_CARDS.items():
+    render_card(title, eyebrow, services, CITY_OUT / (slug + ".png"))
 
 # City and Student Cities Hub pages receive distinct, title-specific social images.
 for slug, (title, eyebrow, services) in CITY_CARDS.items():
     render_card(title, eyebrow, services, CITY_OUT / (slug + ".png"))
 
-print(f"Generated global share preview and {len(CITY_CARDS)} unique city-guide previews.")
+print(f"Generated global share preview, {len(CATEGORY_CARDS)} category previews and {len(CITY_CARDS)} unique city-guide previews.")
