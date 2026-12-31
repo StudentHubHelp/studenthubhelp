@@ -207,15 +207,18 @@ if pose_extension == ".bvh":
         "lowerarm01.L": "lowerarm_l", "lowerarm01.R": "lowerarm_r",
         "wrist.L": "hand_l", "wrist.R": "hand_r",
         "thigh.L": "thigh_l", "thigh.R": "thigh_r",
+        "upperleg01.L": "thigh_l", "upperleg01.R": "thigh_r",
         "calf.L": "calf_l", "calf.R": "calf_r",
-        "ankle.L": "foot_l", "ankle.R": "foot_r"
+        "lowerleg01.L": "calf_l", "lowerleg01.R": "calf_r",
+        "ankle.L": "foot_l", "ankle.R": "foot_r",
+        "foot.L": "foot_l", "foot.R": "foot_r"
     }
     best_frame = frame_start
     best_score = -1.0
     for frame in range(frame_start, frame_end + 1):
         scene.frame_set(frame)
         score = 0.0
-        for bone_name in ("thigh.L", "thigh.R", "calf.L", "calf.R"):
+        for bone_name in ("thigh.L", "thigh.R", "upperleg01.L", "upperleg01.R", "calf.L", "calf.R", "lowerleg01.L", "lowerleg01.R"):
             source_bone = source_rig.pose.bones.get(bone_name)
             if source_bone:
                 rot = source_bone.rotation_euler
@@ -224,8 +227,9 @@ if pose_extension == ".bvh":
             best_score, best_frame = score, frame
     scene.frame_set(best_frame)
     print("BVH_SOURCE_FRAME", best_frame, "RANGE", frame_start, frame_end, "SIT_SCORE", round(best_score, 4))
-    print("BVH_SOURCE_BONES", ",".join(bone.name for bone in list(source_rig.pose.bones)[:30]))
-    for source_name in ("thigh.L", "thigh.R", "calf.L", "calf.R", "upperarm01.L", "lowerarm01.L", "wrist.L"):
+    print("BVH_SOURCE_BONES", ",".join(bone.name for bone in source_rig.pose.bones))
+    print("BVH_LEG_BONES", ",".join(bone.name for bone in source_rig.pose.bones if any(token in bone.name.lower() for token in ("leg", "thigh", "calf", "hip", "ankle", "foot"))))
+    for source_name in ("thigh.L", "thigh.R", "upperleg01.L", "upperleg01.R", "calf.L", "calf.R", "lowerleg01.L", "lowerleg01.R", "upperarm01.L", "lowerarm01.L", "wrist.L"):
         source_bone = source_rig.pose.bones.get(source_name)
         if source_bone:
             print("BVH_SOURCE_ROT", source_name, tuple(round(v, 4) for v in source_bone.rotation_euler))
