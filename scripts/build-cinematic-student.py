@@ -2,7 +2,7 @@
 Uses MPFB 2.0.18 (GPL-3.0-or-later software) and optional CC0 MakeHuman asset packs.
 This is a production prototype; visual review is still required before acceptance.
 """
-import os, sys, math, zipfile, bpy
+import os, sys, math, json, zipfile, bpy
 from mathutils import Vector
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -28,6 +28,7 @@ HumanService = dynamic_import("mpfb.services.humanservice", "HumanService")
 AssetService = dynamic_import("mpfb.services.assetservice", "AssetService")
 HumanObjectProperties = dynamic_import("mpfb.entities.objectproperties", "HumanObjectProperties")
 LocationService = dynamic_import("mpfb.services.locationservice", "LocationService")
+RigService = dynamic_import("mpfb.services.rigservice", "RigService")
 
 # Install the downloaded CC0 asset packs into MPFB's user data directory.
 user_data = LocationService.get_user_data()
@@ -142,7 +143,7 @@ rig.location = (-1.85, 13.65, 1.0)
 rig.rotation_euler.z = 0.0
 bpy.context.view_layer.update()
 
-# Natural seated phone-use pose. Bones not present in a rig are skipped explicitly.
+# Load an official CC0 natural sitting pose from the MakeHuman Poses 01 pack.
 def pose_bone(name, axis, angle):
     bone = rig.pose.bones.get(name)
     if not bone:
@@ -151,71 +152,86 @@ def pose_bone(name, axis, angle):
     bone.rotation_mode = "XYZ"
     setattr(bone.rotation_euler, axis, angle)
 
-for name, axis, angle in (
-    ("thigh_l", "x", -1.05), ("thigh_r", "x", -1.05),
-    ("calf_l", "x", 1.72), ("calf_r", "x", 1.72),
-    ("spine_03", "x", -0.10),
-):
-    pose_bone(name, axis, angle)
+rig_type = RigService.identify_rig(rig)
+poses_root = LocationService.get_user_data("poses")
+pose_candidates = [
+    "callharvey3d_sittingnatural",
+    "callharvey3d_sittingdefault",
+    "anrico_sitting02",
+    "anrico_sitting03",
+    "anrico_sitting04"
+]
+pose_file = None
+preferred_pose_dir = rig_type + "_fk"
+for candidate in pose_candidates:
+    candidate_path = os.path.join(poses_root, preferred_pose_dir, candidate + ".json")
+    if os.path.isfile(candidate_path):
+        pose_file = candidate_path
+        break
+if pose_file is None:
+    for walk_root, _, walk_files in os.walk(poses_root):
+        if os.path.basename(walk_root) not in (preferred_pose_dir, "default_fk"):
+            continue
+        for candidate in pose_candidates:
+            candidate_name = candidate + ".json"
+            if candidate_name in walk_files:
+                pose_file = os.path.join(walk_root, candidate_name)
+                break
+        if pose_file:
+            break
+if pose_file is None:
+    raise RuntimeError("No compatible CC0 sitting pose found for MPFB rig " + rig_type + " under " + poses_root)
+with open(pose_file, "r", encoding="utf-8") as pose_stream:
+    seated_pose = json.load(pose_stream)
+bpy.context.view_layer.objects.active = rig
+rig.select_set(True)
+bpy.ops.object.mode_set(mode="POSE")
+RigService.set_pose_from_dict(rig, seated_pose, from_rest_pose=True)
+bpy.ops.object.mode_set(mode="OBJECT")
 bpy.context.view_layer.update()
+print("STUDENT_POSE=" + os.path.basename(pose_file))
 
-# Use two-bone IK to bring both hands to the phone instead of leaving the arms at the sides.
-def add_ik_hand(side, target_location, pole_location):
-    target = bpy.data.objects.new("SHH_IK_Target_" + side, None)
-    target.empty_display_type = "SPHERE"
-    target.empty_display_size = 0.035
-    scene.collection.objects.link(target)
-    target.location = target_location
-    pole = bpy.data.objects.new("SHH_IK_Pole_" + side, None)
-    pole.empty_display_type = "CIRCLE"
-    pole.empty_display_size = 0.025
-    scene.collection.objects.link(pole)
-    pole.location = pole_location
-    lower = rig.pose.bones.get("lowerarm_" + side)
-    if not lower:
-        raise RuntimeError("Missing lowerarm IK bone for " + side)
-    constraint = lower.constraints.new("IK")
-    constraint.name = "StudentHubHelp phone grip IK " + side
-    constraint.target = target
-    constraint.pole_target = pole
-    constraint.chain_count = 2
-    constraint.use_stretch = False
-    return target, pole, constraint
+# Tint the CC0 bronze skin texture slightly warmer so it reads naturally under hostel lighting.
+for skin_material in bpy.data.materials:
+    if not any(token in skin_material.name.lower() for token in ("skin", "toigo", "bronze")):
+        continue
+    if not skin_material.use_nodes or not skin_material.node_tree:
+        continue
+    principled = next((node for node in skin_material.node_tree.nodes if node.type == "BSDF_PRINCIPLED"), None)
+    if not principled:
+        continue
+    base_socket = principled.inputs.get("Base Color")
+    incoming = next((link for link in skin_material.node_tree.links if link.to_socket == base_socket), None)
+    if incoming:
+        source_socket = incoming.from_socket
+        tint = skin_material.node_tree.nodes.new("ShaderNodeMixRGB")
+        tint.name = "StudentHubHelp warm bronze skin tint"
+        tint.blend_type = "MULTIPLY"
+        tint.inputs[0].default_value = 1.0
+        tint.inputs[2].default_value = (0.82, 0.64, 0.48, 1.0)
+        skin_material.node_tree.links.remove(incoming)
+        skin_material.node_tree.links.new(source_socket, tint.inputs[1])
+        skin_material.node_tree.links.new(tint.outputs["Color"], base_socket)
+    else:
+        base_socket.default_value = (0.52, 0.34, 0.24, 1.0)
+    skin_material.diffuse_color = (0.52, 0.34, 0.24, 1.0)
+    print("STUDENT_SKIN_TINT=" + skin_material.name)
 
-ik_objects = []
-for side, target_x, pole_x in (("l", -1.77, -1.35), ("r", -1.93, -2.35)):
-    target, pole, constraint = add_ik_hand(
-        side,
-        (target_x, 13.39, 1.70),
-        (pole_x, 13.38, 1.72)
-    )
-    ik_objects.extend([target, pole])
+# Put the phone exactly between the posed hands, slightly forward toward the camera.
 bpy.context.view_layer.update()
-# Bake the evaluated IK matrices directly into pose channels; this is reliable in headless Blender.
-bpy.context.view_layer.update()
-baked_pose_matrices = {bone.name: bone.matrix.copy() for bone in rig.pose.bones}
-for pose_bone_data in rig.pose.bones:
-    for constraint in list(pose_bone_data.constraints):
-        pose_bone_data.constraints.remove(constraint)
-bpy.context.view_layer.update()
-for pose_bone_data in rig.pose.bones:
-    if pose_bone_data.name in baked_pose_matrices:
-        pose_bone_data.matrix = baked_pose_matrices[pose_bone_data.name]
-for helper in ik_objects:
-    bpy.data.objects.remove(helper, do_unlink=True)
-bpy.context.view_layer.update()
-for name in ("upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r"):
-    bone = rig.pose.bones.get(name)
-    if bone:
-        world_position = rig.matrix_world @ bone.matrix
-        print("PHONE_GRIP_BONE_WORLD", name, tuple(round(v, 4) for v in world_position.translation))
+left_hand = rig.matrix_world @ rig.pose.bones["hand_l"].matrix
+right_hand = rig.matrix_world @ rig.pose.bones["hand_r"].matrix
+phone_center = (left_hand.translation + right_hand.translation) * 0.5
+phone_center.y -= 0.045
+phone_center.z += 0.015
+print("PHONE_CENTER_FROM_POSE=" + str(tuple(round(v, 4) for v in phone_center)))
 
-# Curl the fingers around the phone. The index finger receives a subtle independent idle clip.
+# Lightly curl the fingers; PhoneScroll animates the right index finger independently.
 for side in ("l", "r"):
     for finger in ("middle_01_", "ring_01_", "pinky_01_"):
-        pose_bone(finger + side, "y", 0.22)
-    pose_bone("thumb_01_" + side, "z", 0.18)
-pose_bone("index_01_r", "y", 0.24)
+        pose_bone(finger + side, "y", 0.12)
+    pose_bone("thumb_01_" + side, "z", 0.10)
+pose_bone("index_01_r", "y", 0.14)
 bpy.context.view_layer.update()
 
 def material(name, color, metallic=0.0, roughness=0.5, emission=None):
@@ -266,7 +282,7 @@ if not eye_asset_added:
 phone_black = material("Phone graphite aluminium", (0.018, 0.022, 0.026), 0.72, 0.24)
 screen_mat = material("Phone screen placeholder - replace with live Homepage capture",
                       (0.025, 0.075, 0.065), 0.0, 0.2, (0.02, 0.12, 0.085))
-bpy.ops.mesh.primitive_cube_add(size=1, location=(-1.85, 13.39, 1.70))
+bpy.ops.mesh.primitive_cube_add(size=1, location=phone_center)
 phone = bpy.context.object
 phone.name = "Phone_Body"
 phone.dimensions = (0.145, 0.018, 0.255)
@@ -279,7 +295,7 @@ phone.modifiers.new("Phone weighted normals", "WEIGHTED_NORMAL")
 for old in list(phone.users_collection): old.objects.unlink(phone)
 phone_col.objects.link(phone)
 
-bpy.ops.mesh.primitive_plane_add(size=1, location=(-1.85, 13.378, 1.70), rotation=(math.pi/2, 0, 0))
+bpy.ops.mesh.primitive_plane_add(size=1, location=(phone_center.x, phone_center.y - 0.012, phone_center.z), rotation=(math.pi/2, 0, 0))
 screen = bpy.context.object
 screen.name = "Phone_Screen"
 screen.dimensions = (0.126, 0.226, 0)
