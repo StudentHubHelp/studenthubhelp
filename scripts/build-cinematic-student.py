@@ -168,7 +168,7 @@ for walk_root, _, walk_files in os.walk(user_data):
     pose_pack_files.extend(os.path.join(walk_root, name) for name in walk_files if name.lower().endswith((".bvh", ".json")))
 print("POSE_PACK_FILES=" + ",".join(sorted(os.path.basename(name) for name in pose_pack_files)[:80]))
 for candidate in pose_candidates:
-    for walk_root, _, walk_files in os.walk(ASSET_DIR):
+    for walk_root, _, walk_files in os.walk(user_data):
         for extension in (".bvh", ".json"):
             expected = candidate + extension
             if expected in walk_files:
