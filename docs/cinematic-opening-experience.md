@@ -44,12 +44,12 @@ At any point, scroll-up must reverse the main camera/scene timeline. Ambient ani
 ## Asset requirements
 
 Required production assets:
-- `public/assets/cinematic/hostel-entry.glb`: doorway, gate, hallway and room shell.
-- `public/assets/cinematic/hostel-room.glb`: bed, desk, chair, books, bag, window and room dressing.
-- `public/assets/cinematic/student.glb`: rigged Indian college student with facial details, clothing and animation-ready skeleton.
-- `public/assets/cinematic/phone.glb`: smartphone body, glass and screen plane with UVs.
-- `public/assets/cinematic/room-lighting.ktx2` or equivalent optimized environment texture.
-- `public/assets/cinematic/homepage-screen.webp`: temporary perspective-matched screen preview generated from the current Homepage. Must be refreshed if the screen composition changes.
+- `assets/cinematic/hostel-entry.glb`: doorway, gate, hallway and room shell.
+- `assets/cinematic/hostel-room.glb`: bed, desk, chair, books, bag, window and room dressing.
+- `assets/cinematic/student.glb`: rigged Indian college student with facial details, clothing and animation-ready skeleton.
+- `assets/cinematic/phone.glb`: smartphone body, glass and screen plane with UVs.
+- `assets/cinematic/room-lighting.ktx2` or equivalent optimized environment texture.
+- `assets/cinematic/homepage-screen.webp`: temporary perspective-matched screen preview generated from the current Homepage. Must be refreshed if the screen composition changes.
 
 All models must be original, licensed for commercial use, or accompanied by documented redistribution rights. No unverified third-party model URLs.
 
