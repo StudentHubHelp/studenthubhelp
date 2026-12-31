@@ -154,13 +154,16 @@ def pose_bone(name, axis, angle):
     setattr(bone.rotation_euler, axis, angle)
 
 rig_type = RigService.identify_rig(rig)
-pose_candidates = [
+preferred_pose = os.environ.get("SHH_STUDENT_POSE", "anrico_sitting03")
+pose_candidates = list(dict.fromkeys([
+    preferred_pose,
     "anrico_sitting03",
     "anrico_sitting02",
     "anrico_sitting04",
     "callharvey3d_sittingdefault",
-    "callharvey3d_sittingnatural"
-]
+    "callharvey3d_sittingnatural",
+    "milkman_sit_01a"
+]))
 pose_file = None
 pose_extension = None
 pose_pack_files = []
