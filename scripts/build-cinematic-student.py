@@ -69,15 +69,21 @@ try:
 except Exception as exc:
     print("MACRO_REAPPLY_WARNING", str(exc))
 
-# Apply a natural male skin if one of the CC0 packs provides it.
-skin_candidates = (
-    "young_asian_male.mhmat",
-    "middleage_asian_male.mhmat",
-    "young_caucasian_male.mhmat",
-    "middleage_caucasian_male.mhmat",
-)
-skin_path = next((AssetService.find_asset_absolute_path(n, "skins") for n in skin_candidates
-                  if AssetService.find_asset_absolute_path(n, "skins")), None)
+# Apply a natural male skin from the selected CC0 skins pack.
+def choose_asset(paths, terms):
+    candidates = [str(p) for p in paths]
+    if not candidates:
+        return None
+    lowered = [(p, os.path.basename(p).lower()) for p in candidates]
+    for term_group in terms:
+        hits = [p for p, name in lowered if all(term in name for term in term_group)]
+        if hits:
+            return sorted(hits)[0]
+    return sorted(candidates)[0]
+
+skin_path = choose_asset(AssetService.list_mhmat_assets("skins"), [
+    ("young", "asian", "male"), ("young", "male"), ("asian", "male"), ("male",)
+])
 if skin_path:
     HumanService.set_character_skin(skin_path, human, skin_type="GAMEENGINE")
     print("STUDENT_SKIN=" + os.path.basename(skin_path))
@@ -94,24 +100,26 @@ if not rig or rig.type != "ARMATURE":
 rig.name = "Student_Rig"
 human.name = "Student_Body"
 
-# Add only assets that are present in the installed CC0 libraries.
-asset_choices = [
-    ("eyes", "low-poly.mhclo", "Eyes"),
-    ("eyebrows", "eyebrow001.mhclo", "Eyebrows"),
-    ("eyelashes", "eyelashes01.mhclo", "Eyelashes"),
-    ("teeth", "teeth_base.mhclo", "Teeth"),
-    ("hair", "short01.mhclo", "Hair"),
-    ("clothes", "male_casualsuit01.mhclo", "Clothes"),
+# Add selected CC0 hair, shirt, trousers and shoes after rigging.
+asset_plan = [
+    ("hair", "Hair", [( "short",), ("male",)]),
+    ("clothes", "Clothes", [("tshirt",), ("t-shirt",), ("shirt",), ("male",)]),
+    ("clothes", "Clothes", [("pants",), ("trouser",)]),
+    ("clothes", "Clothes", [("shoe",), ("sneaker",)]),
 ]
-for subdir, filename, asset_type in asset_choices:
-    asset_path = AssetService.find_asset_absolute_path(filename, asset_subdir=subdir)
+used_paths = set()
+for subdir, asset_type, terms in asset_plan:
+    paths = AssetService.list_mhclo_assets(subdir)
+    available = [p for p in paths if str(p) not in used_paths]
+    asset_path = choose_asset(available, terms)
     if asset_path:
         try:
             HumanService.add_mhclo_asset(asset_path, human, asset_type=asset_type,
                                          material_type="GAMEENGINE")
-            print("STUDENT_ASSET=" + asset_type + ":" + filename)
+            used_paths.add(asset_path)
+            print("STUDENT_ASSET=" + asset_type + ":" + os.path.basename(asset_path))
         except Exception as exc:
-            print("OPTIONAL_ASSET_WARNING", filename, str(exc))
+            print("OPTIONAL_ASSET_WARNING", asset_path, str(exc))
 
 # Move every MPFB-created object into the student export collection.
 created = set(bpy.data.objects) - before
