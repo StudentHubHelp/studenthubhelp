@@ -162,6 +162,10 @@ pose_candidates = list(dict.fromkeys([
     "anrico_sitting04",
     "callharvey3d_sittingdefault",
     "callharvey3d_sittingnatural",
+    "anrico_sitting07",
+    "anrico_sitting10",
+    "sweetan008_sitting-pose",
+    "mindfront_sitting_in_armchair_holding_wine_glass",
     "milkman_sit_01a"
 ]))
 pose_file = None
@@ -205,6 +209,7 @@ if pose_extension == ".bvh":
         "spine03": "spine_03",
         "spine04": "spine_02",
         "spine05": "spine_01",
+        "neck01": "neck", "head": "head",
         "clavicle.L": "clavicle_l", "clavicle.R": "clavicle_r",
         "upperarm01.L": "upperarm_l", "upperarm01.R": "upperarm_r",
         "lowerarm01.L": "lowerarm_l", "lowerarm01.R": "lowerarm_r",
@@ -479,9 +484,9 @@ if entry_col and corridor_col:
 cam_data = bpy.data.cameras.new("Student character review camera")
 cam = bpy.data.objects.new("Student character review camera", cam_data)
 scene.collection.objects.link(cam)
-cam.location = (-1.85, 10.35, 2.05)
-cam.rotation_euler = (Vector((-1.85, 13.4, 1.45)) - cam.location).to_track_quat("-Z", "Y").to_euler()
-cam_data.lens = 58
+cam.location = (-1.85, 11.1, 2.0)
+cam.rotation_euler = (Vector((-1.85, 13.45, 1.5)) - cam.location).to_track_quat("-Z", "Y").to_euler()
+cam_data.lens = 70
 old_camera = scene.camera
 scene.camera = cam
 scene.render.engine = "BLENDER_EEVEE_NEXT"
