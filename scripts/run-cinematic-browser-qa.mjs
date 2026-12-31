@@ -59,7 +59,11 @@ const assert = (condition, message) => {
 
 try {
   const desktop = await browser.newPage({ viewport: { width: 1366, height: 768 } });
-  desktop.on("pageerror", (error) => errors.push(error.message));
+  desktop.on("pageerror", (error) => errors.push("pageerror: " + error.message));
+  desktop.on("console", (message) => {
+    if (message.type() === "warning" || message.type() === "error") errors.push("console: " + message.text());
+  });
+  desktop.on("requestfailed", (request) => errors.push("requestfailed: " + request.url() + " :: " + (request.failure()?.errorText || "unknown")));
   await routeScreen(desktop);
   await desktop.goto("http://127.0.0.1:4173/tests/cinematic-harness.html", { waitUntil: "domcontentloaded" });
   await desktop.waitForSelector(".shh-cinematic-intro", { timeout: 30000 });
@@ -68,7 +72,15 @@ try {
   await desktop.waitForTimeout(350);
   const progress1 = await desktop.locator(".shh-cinematic-intro").evaluate((el) => Number(el.dataset.progress || 0));
   const frames1 = await desktop.locator(".shh-cinematic-intro").evaluate((el) => Number(el.dataset.ambientFrames || 0));
-  await desktop.waitForFunction(() => document.querySelector(".shh-cinematic-intro")?.dataset.screenTextureLoaded === "true", null, { timeout: 20000 });
+  await desktop.waitForFunction(() => document.querySelector(".shh-cinematic-intro")?.dataset.screenTextureLoaded === "true", null, { timeout: 20000 }).catch(async (error) => {
+    const hostState = await desktop.locator(".shh-cinematic-intro").evaluate((el) => ({
+      progress: el.dataset.progress || null,
+      clips: el.dataset.animationClips || null,
+      textureLoaded: el.dataset.screenTextureLoaded || null
+    })).catch(() => null);
+    throw new Error("Phone screen texture did not initialize. Host=" + JSON.stringify(hostState) +
+      "; browser diagnostics=" + errors.join(" | ") + "; wait=" + error.message);
+  });
   const clips = await desktop.locator(".shh-cinematic-intro").evaluate((el) => (el.dataset.animationClips || "").split(","));
   for (const clip of ["Breathing", "PhoneScroll", "HandIdle"]) assert(clips.includes(clip), "Missing ambient clip: " + clip);
   assert(progress1 > 0.02, "Scroll did not advance the cinematic timeline.");
@@ -96,7 +108,10 @@ try {
   await reduced.close();
 
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  mobile.on("pageerror", (error) => errors.push(error.message));
+  mobile.on("pageerror", (error) => errors.push("mobile pageerror: " + error.message));
+  mobile.on("console", (message) => {
+    if (message.type() === "warning" || message.type() === "error") errors.push("mobile console: " + message.text());
+  });
   await routeScreen(mobile);
   await mobile.goto("http://127.0.0.1:4173/tests/cinematic-harness.html", { waitUntil: "domcontentloaded" });
   await mobile.waitForSelector(".shh-cinematic-intro", { timeout: 30000 });
