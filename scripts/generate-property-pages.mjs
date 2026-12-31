@@ -260,6 +260,10 @@ function buildHtml({ type, slug, name, city, area, address, description, details
     mainEntity: entity,
     hasPart: faqSchema
   }).replace(/</g, '\\u003c');
+  const socialImage = heroImage || BASE_URL + '/share-preview.png?v=whatsapp-v1';
+  const socialImageAlt = heroImage
+    ? propertyName + ' property photo on StudentHubHelp'
+    : propertyName + ' – ' + categoryLabel + ' listing on StudentHubHelp';
   const heroPreload = heroImage
     ? '<link rel="preload" as="image" href="' + escapeHtml(heroImage) + '" fetchpriority="high">\n'
     : '';
@@ -331,10 +335,9 @@ function buildHtml({ type, slug, name, city, area, address, description, details
     .replace(/<meta id="ogTitle" property="og:title" content="[^"]*">/i, `<meta id="ogTitle" property="og:title" content="${escapeHtml(title)}">`)
     .replace(/<meta id="ogDescription" property="og:description" content="[^"]*">/i, `<meta id="ogDescription" property="og:description" content="${escapeHtml(desc)}">`)
     .replace(/<meta id="ogUrl" property="og:url" content="[^"]*">/i, `<meta id="ogUrl" property="og:url" content="${escapeHtml(canonical)}">`)
-    // Keep the public site logo as the server-rendered social preview image. Social
-    // crawlers often do not execute JavaScript, so these tags must be correct in HTML.
-    .replace(/<meta id="ogImage" property="og:image" content="[^"]*">/i, '<meta id="ogImage" property="og:image" content="https://studenthubhelp.in/logo.png">')
-    .replace(/<meta id="twitterImage" name="twitter:image" content="[^"]*">/i, '<meta id="twitterImage" name="twitter:image" content="https://studenthubhelp.in/logo.png">')
+    // Social crawlers do not execute JavaScript: publish the property photo (or branded fallback) in the first HTML response.
+    .replace(/<meta id="ogImage" property="og:image" content="[^"]*">/i, '<meta id="ogImage" property="og:image" content="' + escapeHtml(socialImage) + '">')
+    .replace(/<meta id="twitterImage" name="twitter:image" content="[^"]*">/i, '<meta id="twitterImage" name="twitter:image" content="' + escapeHtml(socialImage) + '">')
     .replace(/<meta id="twitterTitle" name="twitter:title" content="[^"]*">/i, `<meta id="twitterTitle" name="twitter:title" content="${escapeHtml(title)}">`)
     .replace(/<meta id="twitterDescription" name="twitter:description" content="[^"]*">/i, `<meta id="twitterDescription" name="twitter:description" content="${escapeHtml(desc)}">`)
     .replace(/<script type="application\/ld\+json" id="baseSchema">[\s\S]*?<\/script>/i, `<script type="application/ld+json" id="baseSchema">\n${schema}\n</script>`)
