@@ -87,9 +87,9 @@ txt("HOSTEL HOUSE RULES","Notice heading",(-.48,15.425,2.55),.105,green,details)
 # Lights and camera.
 def area(n,loc,power,color,size,target):
  d=bpy.data.lights.new(n,"AREA"); d.energy=power; d.color=color; d.shape="DISK"; d.size=size; o=bpy.data.objects.new(n,d); rig.objects.link(o); o.location=loc; o.rotation_euler=(Vector(target)-o.location).to_track_quat("-Z","Y").to_euler(); return o
-area("Entry daylight",(0,-4,7),1700,(1,.83,.66),7,(0,5,1)); area("Corridor practical",(0,5,3.2),500,(1,.72,.48),3,(0,7,0)); area("Room_Key_Light",(.8,14.5,3.15),850,(1,.78,.56),2.8,(0,13,.5)); area("Window fill",(-2.9,13.8,2.8),450,(.55,.72,1),2, (0,13.5,1))
+area("Entry daylight",(0,-4,7),900,(1,.83,.66),7,(0,5,1)); area("Corridor practical",(0,5,3.2),260,(1,.72,.48),3,(0,7,0)); area("Room_Key_Light",(.8,14.5,3.15),420,(1,.78,.56),2.8,(0,13,.5)); area("Window fill",(-2.9,13.8,2.8),180,(.55,.72,1),2, (0,13.5,1))
 cd=bpy.data.cameras.new("Environment review camera"); cam=bpy.data.objects.new("Environment review camera",cd); rig.objects.link(cam); cam.location=(0,-7.5,2.55); cam.rotation_euler=(Vector((0,11,1.55))-cam.location).to_track_quat("-Z","Y").to_euler(); cd.lens=25; scene.camera=cam
-scene.render.engine="BLENDER_EEVEE_NEXT"; scene.eevee.taa_render_samples=32; scene.render.resolution_x=1600; scene.render.resolution_y=900; scene.render.resolution_percentage=100; scene.render.image_settings.file_format="PNG"; scene.render.filepath=PREVIEW; scene.world.color=(.12,.12,.12); scene.view_settings.view_transform="AgX"; cd.dof.use_dof=False
+scene.render.engine="BLENDER_EEVEE_NEXT"; scene.eevee.taa_render_samples=32; scene.render.resolution_x=1600; scene.render.resolution_y=900; scene.render.resolution_percentage=100; scene.render.image_settings.file_format="PNG"; scene.render.filepath=PREVIEW; scene.world.color=(.055,.055,.055); scene.view_settings.view_transform="AgX"; cd.dof.use_dof=False
 scene.frame_start=1; scene.frame_end=240; scene.render.fps=30
 scene["SHH_environment_status"]="original-procedural-environment-blockout"; scene["SHH_quality_note"]="Original architectural blockout; not final photorealistic environment and contains no final student character."
 bpy.ops.wm.save_as_mainfile(filepath=BLEND)
