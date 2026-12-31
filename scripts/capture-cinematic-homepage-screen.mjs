@@ -24,12 +24,15 @@ try {
   if (!response?.ok()) throw new Error("Public Homepage returned HTTP " + (response?.status() ?? "no response"));
   await page.waitForLoadState("networkidle", { timeout: 20000 }).catch(() => {});
   await page.evaluate(async () => {
-    await document.fonts.ready;
     const visibleImages = [...document.images].filter((image) => {
       const rect = image.getBoundingClientRect();
       return rect.bottom > 0 && rect.top < window.innerHeight;
     });
-    await Promise.all(visibleImages.map((image) => image.decode().catch(() => {})));
+    const decodeVisible = Promise.all(visibleImages.map((image) => image.decode().catch(() => {})));
+    await Promise.race([
+      Promise.all([document.fonts.ready.catch(() => {}), decodeVisible]),
+      new Promise((resolve) => window.setTimeout(resolve, 2500))
+    ]);
   });
   await page.waitForTimeout(1200);
   const png = await page.screenshot({ type: "png", fullPage: false, animations: "disabled" });
