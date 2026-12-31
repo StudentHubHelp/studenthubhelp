@@ -58,7 +58,7 @@ if scene.collection.children.get(phone_col.name) is None:
 before = set(bpy.data.objects)
 human = HumanService.create_human()
 # South Asian appearance target blend; this is a fictional character design choice.
-for key, value in (("african", 0.0), ("asian", 0.72), ("caucasian", 0.28), ("gender", 0.0)):
+for key, value in (("african", 0.0), ("asian", 0.72), ("caucasian", 0.28), ("gender", 0.0), ("age", 0.14)):
     try:
         HumanObjectProperties.set_value(key, value, entity_reference=human)
     except Exception as exc:
@@ -81,8 +81,11 @@ def choose_asset(paths, terms):
             return sorted(hits)[0]
     return sorted(candidates)[0]
 
-skin_path = choose_asset(AssetService.list_mhmat_assets("skins"), [
-    ("young", "asian", "male"), ("young", "caucasian", "male"), ("young", "male"), ("asian", "male"), ("male",)
+skin_paths = [p for p in AssetService.list_mhmat_assets("skins")
+              if "female" not in os.path.basename(str(p)).lower()]
+skin_path = choose_asset(skin_paths, [
+    ("young", "asian", "male"), ("middleage", "asian", "male"),
+    ("young", "male"), ("middleage", "male"), ("male",)
 ])
 if skin_path:
     HumanService.set_character_skin(skin_path, human, skin_type="GAMEENGINE")
@@ -158,6 +161,19 @@ for name, axis, angle in (
     pose_bone(name, axis, angle)
 bpy.context.view_layer.update()
 
+def material(name, color, metallic=0.0, roughness=0.5, emission=None):
+    m = bpy.data.materials.new(name)
+    m.diffuse_color = (*color, 1)
+    m.use_nodes = True
+    p = m.node_tree.nodes.get("Principled BSDF")
+    p.inputs["Base Color"].default_value = (*color, 1)
+    p.inputs["Metallic"].default_value = metallic
+    p.inputs["Roughness"].default_value = roughness
+    if emission:
+        p.inputs["Emission Color"].default_value = (*emission, 1)
+        p.inputs["Emission Strength"].default_value = 0.35
+    return m
+
 # Add simple custom eye geometry as a fallback if no separate eye asset pack is included.
 def add_eye(name, location, scale, mat):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16, radius=1, location=location)
@@ -180,29 +196,16 @@ def add_eye(name, location, scale, mat):
         obj.matrix_world = world
     return obj
 
-eye_white = material("Student eye ivory", (0.82, 0.78, 0.69), 0.0, 0.28)
-eye_iris = material("Student dark brown iris", (0.12, 0.045, 0.018), 0.0, 0.26)
-eye_pupil = material("Student pupil", (0.008, 0.006, 0.005), 0.0, 0.16)
 if not eye_asset_added:
+    eye_white = material("Student eye ivory", (0.82, 0.78, 0.69), 0.0, 0.28)
+    eye_iris = material("Student dark brown iris", (0.12, 0.045, 0.018), 0.0, 0.26)
+    eye_pupil = material("Student pupil", (0.008, 0.006, 0.005), 0.0, 0.16)
     for side, x in (("L", -1.85 - 0.041), ("R", -1.85 + 0.041)):
         add_eye("Student_Eye_White_" + side, (x, 13.525, 1.72), (0.026, 0.013, 0.018), eye_white)
         add_eye("Student_Eye_Iris_" + side, (x, 13.510, 1.72), (0.011, 0.006, 0.012), eye_iris)
         add_eye("Student_Eye_Pupil_" + side, (x, 13.503, 1.72), (0.005, 0.003, 0.007), eye_pupil)
 
 # Phone body and separate UV screen plane; screen texture is replaced by a real Homepage capture later.
-def material(name, color, metallic=0.0, roughness=0.5, emission=None):
-    m = bpy.data.materials.new(name)
-    m.diffuse_color = (*color, 1)
-    m.use_nodes = True
-    p = m.node_tree.nodes.get("Principled BSDF")
-    p.inputs["Base Color"].default_value = (*color, 1)
-    p.inputs["Metallic"].default_value = metallic
-    p.inputs["Roughness"].default_value = roughness
-    if emission:
-        p.inputs["Emission Color"].default_value = (*emission, 1)
-        p.inputs["Emission Strength"].default_value = 0.35
-    return m
-
 phone_black = material("Phone graphite aluminium", (0.018, 0.022, 0.026), 0.72, 0.24)
 screen_mat = material("Phone screen placeholder - replace with live Homepage capture",
                       (0.025, 0.075, 0.065), 0.0, 0.2, (0.02, 0.12, 0.085))
