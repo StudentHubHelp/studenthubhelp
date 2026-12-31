@@ -57,9 +57,20 @@ function revealHomepage(host) {
   host._skipButton?.remove();
   host.classList.add("is-revealing");
   window.setTimeout(() => {
+    const root = document.documentElement;
+    const previousScrollBehavior = root.style.scrollBehavior;
+    root.style.scrollBehavior = "auto";
     host.remove();
-    document.documentElement.classList.remove("shh-cinematic-active");
-    window.scrollTo({ top: 0, behavior: "auto" });
+    root.classList.remove("shh-cinematic-active");
+    root.scrollTop = 0;
+    document.body.scrollTop = 0;
+    window.scrollTo(0, 0);
+    window.requestAnimationFrame(() => {
+      root.scrollTop = 0;
+      document.body.scrollTop = 0;
+      window.scrollTo(0, 0);
+      root.style.scrollBehavior = previousScrollBehavior;
+    });
   }, 220);
 }
 
