@@ -45,5 +45,6 @@ if (totalBytes > 8 * 1024 * 1024) {
 console.log("CINEMATIC_GLB_CONTRACT_PASS", JSON.stringify({
   nodes: { entry: [...entry.names], room: [...room.names], student: [...student.names], phone: [...phone.names] },
   animations: [...animationNames],
-  sizes
+  sizes,
+  totalBytes
 }, null, 2));
