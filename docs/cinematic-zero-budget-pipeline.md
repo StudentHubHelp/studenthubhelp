@@ -5,7 +5,7 @@ Target spend: INR 0. No paid artists, subscriptions, credits, marketplace purcha
 
 ## Toolchain
 - Blender headless: procedural environment, lighting, rig adjustments and GLB export.
-- MPFB 2.0.18 (primary character-generation candidate): free/open-source Blender human generator; supports parametric character creation and automatic standard/Rigify rigs. Requires Blender 4.2 or newer. Use its CC0 MakeHuman system asset pack as the initial source for skin/eyes/teeth; optional clothing, hair and pose packs must be individually licence-checked. The character still needs custom styling, seated posing, phone grip and animation before acceptance.
+- MPFB 2.0.18 (pinned): free/open-source Blender human generator with parametric character creation and automatic rigs; installed in the Blender 4.2.3 GitHub Actions runtime. Use the official MakeHuman system asset pack (CC0) for base skin, eyes, eyebrows, eyelashes, hair, teeth and system clothing, plus the official Shirts 01 and Pants 01 packs (CC0). The student must still be styled, posed seated, fitted with a phone grip and animated before acceptance.
 - Ara 3D Gen: secondary candidate only; code is MIT, but generated/exported asset rights must be checked separately before use.
 - Three.js + GSAP ScrollTrigger: website-side scroll controller already scaffolded.
 
@@ -25,4 +25,4 @@ A generated standing avatar, static mannequin, generic room or fake homepage scr
 Record the exact tool version, source URL, asset licence and any attribution for every imported/generated asset. Never upload credentials, user records, Supabase secrets or private site data to character-generation services. Use only a public Homepage capture on the phone.
 
 ## Current status
-The original architectural blockout now builds successfully in GitHub Actions and its preview has been inspected; it is a compositionally readable but stylized blockout, not final photorealism. A pinned MPFB 2.0.18 source build and CC0 skin/hair/shirt/trouser/shoe asset-pack workflow is now running in GitHub Actions. The first rigged character, seated pose, phone grip, animation clips and modular GLB exports remain unverified until the build completes and its preview is reviewed. No paid services have been engaged.
+The original architectural blockout builds successfully in GitHub Actions and its preview has been inspected; it is a compositionally readable but stylized blockout, not final photorealism. MPFB 2.0.18 installed successfully and the official CC0 system, shirt and pants packs downloaded and passed ZIP integrity checks. The first character build exposed a Python material-helper ordering bug; that is fixed. The next CI run is queued to generate the rigged student, seated pose, phone grip, animation clips and modular GLB exports; those outputs remain unverified until its preview is reviewed. No paid services have been engaged.
