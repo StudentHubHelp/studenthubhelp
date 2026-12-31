@@ -311,7 +311,7 @@ for skin_material in body_materials:
         tint.name = "StudentHubHelp warm bronze skin tint"
         tint.blend_type = "MULTIPLY"
         tint.inputs[0].default_value = 1.0
-        tint.inputs[2].default_value = (0.74, 0.56, 0.42, 1.0)
+        tint.inputs[2].default_value = (0.68, 0.50, 0.38, 1.0)
         skin_material.node_tree.links.remove(incoming)
         skin_material.node_tree.links.new(source_socket, tint.inputs[1])
         skin_material.node_tree.links.new(tint.outputs["Color"], base_socket)
@@ -320,31 +320,31 @@ for skin_material in body_materials:
     skin_material.diffuse_color = (0.52, 0.34, 0.24, 1.0)
     print("STUDENT_SKIN_TINT=" + skin_material.name)
 
-# Use a dark natural hair color rather than the grey placeholder material.
+# Tint the actual MakeHuman short-hair material; do not match object names containing the substring "chair".
 print("STUDENT_ALL_MATERIALS=" + ",".join(material.name for material in bpy.data.materials))
-for hair_object in bpy.data.objects:
-    if "hair" not in hair_object.name.lower() or not hasattr(hair_object.data, "materials"):
+for hair_material in bpy.data.materials:
+    if not any(token in hair_material.name.lower() for token in ("short02", "hair")):
         continue
-    for hair_material in hair_object.data.materials:
-        if not hair_material or not hair_material.use_nodes or not hair_material.node_tree:
-            continue
-        hair_bsdf = next((node for node in hair_material.node_tree.nodes if node.type == "BSDF_PRINCIPLED"), None)
-        if not hair_bsdf:
-            continue
-        hair_base = hair_bsdf.inputs.get("Base Color")
-        hair_link = next((link for link in hair_material.node_tree.links if link.to_socket == hair_base), None)
-        if hair_link:
-            source_socket = hair_link.from_socket
-            hair_tint = hair_material.node_tree.nodes.new("ShaderNodeMixRGB")
-            hair_tint.blend_type = "MULTIPLY"
-            hair_tint.inputs[0].default_value = 1.0
-            hair_tint.inputs[2].default_value = (0.10, 0.055, 0.025, 1.0)
-            hair_material.node_tree.links.remove(hair_link)
-            hair_material.node_tree.links.new(source_socket, hair_tint.inputs[1])
-            hair_material.node_tree.links.new(hair_tint.outputs["Color"], hair_base)
-        else:
-            hair_base.default_value = (0.025, 0.015, 0.008, 1.0)
-        print("STUDENT_HAIR_TINT=" + hair_material.name)
+    if not hair_material.use_nodes or not hair_material.node_tree:
+        continue
+    hair_bsdf = next((node for node in hair_material.node_tree.nodes if node.type == "BSDF_PRINCIPLED"), None)
+    if not hair_bsdf:
+        continue
+    hair_base = hair_bsdf.inputs.get("Base Color")
+    hair_link = next((link for link in hair_material.node_tree.links if link.to_socket == hair_base), None)
+    if hair_link:
+        source_socket = hair_link.from_socket
+        hair_tint = hair_material.node_tree.nodes.new("ShaderNodeMixRGB")
+        hair_tint.blend_type = "MULTIPLY"
+        hair_tint.inputs[0].default_value = 1.0
+        hair_tint.inputs[2].default_value = (0.10, 0.055, 0.025, 1.0)
+        hair_material.node_tree.links.remove(hair_link)
+        hair_material.node_tree.links.new(source_socket, hair_tint.inputs[1])
+        hair_material.node_tree.links.new(hair_tint.outputs["Color"], hair_base)
+    else:
+        hair_base.default_value = (0.025, 0.015, 0.008, 1.0)
+    hair_material.diffuse_color = (0.025, 0.015, 0.008, 1.0)
+    print("STUDENT_HAIR_TINT=" + hair_material.name)
 
 # Put the phone exactly between the posed hands, slightly forward toward the camera.
 bpy.context.view_layer.update()
@@ -414,20 +414,20 @@ screen_mat = material("Phone screen placeholder - replace with live Homepage cap
 bpy.ops.mesh.primitive_cube_add(size=1, location=phone_center)
 phone = bpy.context.object
 phone.name = "Phone_Body"
-phone.dimensions = (0.145, 0.018, 0.255)
+phone.dimensions = (0.078, 0.010, 0.155)
 bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
 phone.data.materials.append(phone_black)
 bev = phone.modifiers.new("Precision rounded phone edges", "BEVEL")
-bev.width = 0.012
+bev.width = 0.006
 bev.segments = 5
 phone.modifiers.new("Phone weighted normals", "WEIGHTED_NORMAL")
 for old in list(phone.users_collection): old.objects.unlink(phone)
 phone_col.objects.link(phone)
 
-bpy.ops.mesh.primitive_plane_add(size=1, location=(phone_center.x, phone_center.y - 0.012, phone_center.z), rotation=(math.pi/2, 0, 0))
+bpy.ops.mesh.primitive_plane_add(size=1, location=(phone_center.x, phone_center.y - 0.006, phone_center.z), rotation=(math.pi/2, 0, 0))
 screen = bpy.context.object
 screen.name = "Phone_Screen"
-screen.dimensions = (0.126, 0.226, 0)
+screen.dimensions = (0.070, 0.147, 0)
 bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
 screen.data.materials.append(screen_mat)
 for old in list(screen.users_collection): old.objects.unlink(screen)
