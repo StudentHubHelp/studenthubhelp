@@ -1,0 +1,95 @@
+/* Loaded only by the Homepage when cinematic assets are production-ready. */
+.shh-cinematic-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  overflow: clip;
+  isolation: isolate;
+  background: #10271e;
+  color: #fff;
+  contain: layout paint;
+}
+.shh-cinematic-stage,
+.shh-cinematic-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.shh-cinematic-canvas {
+  display: block;
+  outline: 0;
+}
+.shh-cinematic-screen-preview {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.shh-cinematic-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 42%, rgba(3, 15, 10, .52) 100%);
+  opacity: .8;
+}
+.shh-cinematic-skip {
+  position: fixed;
+  top: max(20px, env(safe-area-inset-top));
+  right: max(20px, env(safe-area-inset-right));
+  z-index: 100001;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid rgba(255,255,255,.52);
+  border-radius: 999px;
+  background: rgba(8, 31, 22, .62);
+  color: #fff;
+  font: 700 13px/1 system-ui, sans-serif;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+}
+.shh-cinematic-skip:focus-visible {
+  outline: 3px solid #f5b942;
+  outline-offset: 4px;
+}
+.shh-cinematic-hint {
+  position: absolute;
+  right: 0;
+  bottom: max(26px, env(safe-area-inset-bottom));
+  left: 0;
+  margin: 0;
+  color: rgba(255,255,255,.82);
+  text-align: center;
+  font: 600 11px/1.4 system-ui, sans-serif;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.shh-cinematic-intro.is-revealing {
+  opacity: 0;
+  transition: opacity 220ms ease;
+  pointer-events: none;
+}
+html.shh-cinematic-active,
+html.shh-cinematic-active body {
+  overscroll-behavior: contain;
+}
+@media (max-width: 700px) {
+  .shh-cinematic-skip {
+    top: max(14px, env(safe-area-inset-top));
+    right: max(14px, env(safe-area-inset-right));
+    min-height: 40px;
+    padding-inline: 14px;
+    font-size: 12px;
+  }
+  .shh-cinematic-hint {
+    bottom: max(20px, env(safe-area-inset-bottom));
+    font-size: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shh-cinematic-intro,
+  .shh-cinematic-intro * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
