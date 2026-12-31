@@ -197,6 +197,7 @@ async function start() {
     }
 
     const screenTexture = await new THREE.TextureLoader().loadAsync(assetUrl("homepage-screen.webp"));
+    if (disposed || !host.isConnected) return;
     screenTexture.colorSpace = THREE.SRGBColorSpace;
     screen.material = new THREE.MeshBasicMaterial({ map: screenTexture, toneMapped: false });
     host.dataset.screenTextureLoaded = "true";
