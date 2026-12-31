@@ -1,0 +1,270 @@
+/* StudentHubHelp cinematic intro controller.
+ * This module is intentionally not wired into index.html until the approved,
+ * licensed GLB assets and Homepage screen preview are available.
+ */
+const ASSET_BASE = "/assets/cinematic/";
+const REQUIRED_ASSETS = [
+  "hostel-entry.glb",
+  "hostel-room.glb",
+  "student.glb",
+  "phone.glb",
+  "homepage-screen.webp"
+];
+const SCENE_RANGES = Object.freeze({
+  gate: [0, 0.15],
+  room: [0.15, 0.35],
+  student: [0.35, 0.55],
+  phone: [0.55, 0.75],
+  expansion: [0.75, 0.95],
+  reveal: [0.95, 1]
+});
+
+const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+let cleanupCurrent = null;
+
+function assetUrl(name) {
+  return new URL(name, new URL(ASSET_BASE, window.location.origin)).href;
+}
+
+async function assetsReady() {
+  const checks = await Promise.all(REQUIRED_ASSETS.map(async (name) => {
+    try {
+      const response = await fetch(assetUrl(name), { method: "HEAD", cache: "no-cache" });
+      return response.ok;
+    } catch {
+      return false;
+    }
+  }));
+  return checks.every(Boolean);
+}
+
+function createHost() {
+  const host = document.createElement("section");
+  host.id = "shh-cinematic-intro";
+  host.className = "shh-cinematic-intro";
+  host.setAttribute("aria-label", "StudentHubHelp cinematic introduction");
+  host.innerHTML = `
+    <div class="shh-cinematic-stage" aria-hidden="true">
+      <canvas class="shh-cinematic-canvas"></canvas>
+      <div class="shh-cinematic-screen-preview"></div>
+      <div class="shh-cinematic-vignette"></div>
+    </div>
+    <button class="shh-cinematic-skip" type="button">Skip intro <span aria-hidden="true">↗</span></button>
+    <p class="shh-cinematic-hint" aria-hidden="true">Scroll to enter</p>
+  `;
+  document.body.append(host);
+  return host;
+}
+
+function revealHomepage(host) {
+  if (!host || !host.isConnected) return;
+  host.classList.add("is-revealing");
+  window.setTimeout(() => {
+    host.remove();
+    document.documentElement.classList.remove("shh-cinematic-active");
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, 220);
+}
+
+async function start() {
+  if (reducedMotion?.matches || !document.body || cleanupCurrent) return;
+  // Never block the actual Homepage while optional cinematic assets are absent.
+  if (!(await assetsReady())) return;
+
+  const host = createHost();
+  const canvas = host.querySelector("canvas");
+  const skip = host.querySelector(".shh-cinematic-skip");
+  let renderer;
+  let raf = 0;
+  let disposed = false;
+  let mixers = [];
+  let clock;
+  let ScrollTrigger;
+  let gsap;
+  let scene;
+  let camera;
+  let cameraRig;
+  let gateLeft;
+  let gateRight;
+  let screen;
+  let roomLight;
+  let trigger;
+
+  const dispose = () => {
+    if (disposed) return;
+    disposed = true;
+    if (raf) cancelAnimationFrame(raf);
+    if (trigger) trigger.kill(true);
+    if (renderer) {
+      renderer.setAnimationLoop(null);
+      renderer.dispose();
+      renderer.domElement?.remove();
+    }
+    mixers = [];
+    window.removeEventListener("resize", resize);
+    document.removeEventListener("visibilitychange", visibility);
+    cleanupCurrent = null;
+  };
+
+  const finish = () => {
+    dispose();
+    revealHomepage(host);
+  };
+
+  const failOpen = () => {
+    dispose();
+    host.remove();
+    document.documentElement.classList.remove("shh-cinematic-active");
+  };
+
+  const resize = () => {
+    if (!renderer || !camera) return;
+    const width = Math.max(1, window.innerWidth);
+    const height = Math.max(1, window.innerHeight);
+    camera.aspect = width / height;
+    camera.fov = width < 700 ? 48 : 42;
+    camera.updateProjectionMatrix();
+    renderer.setSize(width, height, false);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, width < 700 ? 1.25 : 1.75));
+  };
+
+  const visibility = () => {
+    if (!renderer) return;
+    if (document.hidden) renderer.setAnimationLoop(null);
+    else renderer.setAnimationLoop(render);
+  };
+
+  try {
+    const [THREE, gltfModule, gsapModule, triggerModule] = await Promise.all([
+      import("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"),
+      import("https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js"),
+      import("https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js"),
+      import("https://cdn.jsdelivr.net/npm/gsap@3.12.5/ScrollTrigger.js")
+    ]);
+    gsap = gsapModule.gsap || gsapModule.default;
+    ScrollTrigger = triggerModule.ScrollTrigger;
+    gsap.registerPlugin(ScrollTrigger);
+
+    renderer = new THREE.WebGLRenderer({
+      canvas,
+      alpha: true,
+      antialias: window.innerWidth > 700,
+      powerPreference: "low-power"
+    });
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+    cameraRig = new THREE.Group();
+    cameraRig.add(camera);
+    scene.add(cameraRig);
+    clock = new THREE.Clock();
+
+    const loader = new gltfModule.GLTFLoader();
+    const [entry, room, student, phone] = await Promise.all([
+      loader.loadAsync(assetUrl("hostel-entry.glb")),
+      loader.loadAsync(assetUrl("hostel-room.glb")),
+      loader.loadAsync(assetUrl("student.glb")),
+      loader.loadAsync(assetUrl("phone.glb"))
+    ]);
+
+    [entry.scene, room.scene, student.scene, phone.scene].forEach((model) => scene.add(model));
+    const find = (name) => scene.getObjectByName(name);
+    gateLeft = find("Gate_Left");
+    gateRight = find("Gate_Right");
+    screen = find("Phone_Screen");
+    roomLight = find("Room_Key_Light");
+    if (!gateLeft || !gateRight || !screen || !roomLight || !find("Student_Rig")) {
+      throw new Error("Cinematic GLB node contract is incomplete.");
+    }
+
+    const screenTexture = await new THREE.TextureLoader().loadAsync(assetUrl("homepage-screen.webp"));
+    screenTexture.colorSpace = THREE.SRGBColorSpace;
+    screen.material = new THREE.MeshBasicMaterial({ map: screenTexture, toneMapped: false });
+
+    const studentRig = find("Student_Rig");
+    const clips = [...(student.animations || []), ...(room.animations || [])];
+    const ambientNames = new Set(["Breathing", "PhoneScroll", "HandIdle", "CurtainIdle"]);
+    const ambientClips = clips.filter((clip) => ambientNames.has(clip.name));
+    if (ambientClips.length) {
+      const mixer = new THREE.AnimationMixer(studentRig);
+      ambientClips.forEach((clip) => mixer.clipAction(clip).play());
+      mixers.push(mixer);
+    }
+
+    resize();
+    window.addEventListener("resize", resize, { passive: true });
+    document.addEventListener("visibilitychange", visibility);
+    document.documentElement.classList.add("shh-cinematic-active");
+
+    const initial = {
+      position: cameraRig.position.clone(),
+      rotation: cameraRig.rotation.clone(),
+      gateLeft: gateLeft.rotation.y,
+      gateRight: gateRight.rotation.y,
+      screenScale: screen.scale.clone(),
+      lightIntensity: roomLight.intensity
+    };
+
+    const timeline = gsap.timeline({
+      defaults: { ease: "none" },
+      scrollTrigger: {
+        trigger: host,
+        start: "top top",
+        end: () => "+=" + Math.round(window.innerHeight * (window.innerWidth < 700 ? 4.8 : 5.8)),
+        scrub: 0.65,
+        pin: true,
+        anticipatePin: 1,
+        invalidateOnRefresh: true,
+        onLeave: finish
+      }
+    });
+    trigger = timeline.scrollTrigger;
+
+    timeline
+      .to(gateLeft.rotation, { y: initial.gateLeft + 1.18, duration: 0.15 }, 0)
+      .to(gateRight.rotation, { y: initial.gateRight - 1.18, duration: 0.15 }, 0)
+      .to(cameraRig.position, { x: 0, y: 1.55, z: 4.2, duration: 0.35 }, 0.05)
+      .to(cameraRig.rotation, { y: 0, x: 0, duration: 0.35 }, 0.05)
+      .to(cameraRig.position, { x: 0.2, y: 1.48, z: 2.1, duration: 0.35 }, 0.35)
+      .to(cameraRig.position, { x: 0.05, y: 1.42, z: 0.92, duration: 0.35 }, 0.55)
+      .to(cameraRig.position, { x: 0, y: 1.42, z: 0.24, duration: 0.2 }, 0.75)
+      .to(screen.scale, { x: 8, y: 8, z: 8, duration: 0.2 }, 0.75)
+      .to(host.querySelector(".shh-cinematic-vignette"), { opacity: 0, duration: 0.05 }, 0.95);
+
+    // Ambient animation is independent of scroll progress and stays subtle.
+    const ambientLight = gsap.to(roomLight, {
+      intensity: initial.lightIntensity * 1.035,
+      duration: 3.8,
+      yoyo: true,
+      repeat: -1,
+      ease: "sine.inOut"
+    });
+    const render = () => {
+      if (disposed || document.hidden) return;
+      const delta = Math.min(clock.getDelta(), 0.05);
+      mixers.forEach((mixer) => mixer.update(delta));
+      renderer.render(scene, camera);
+    };
+    renderer.setAnimationLoop(render);
+
+    skip.addEventListener("click", finish, { once: true });
+    cleanupCurrent = () => {
+      ambientLight.kill();
+      dispose();
+      host.remove();
+    };
+  } catch (error) {
+    console.warn("[StudentHubHelp cinematic intro] fail-open:", error);
+    failOpen();
+  }
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", start, { once: true });
+} else {
+  start();
+}
+
+window.addEventListener("pagehide", () => cleanupCurrent?.(), { once: true });
