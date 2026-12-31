@@ -42,13 +42,17 @@ const browser = await chromium.launch({
   args: ["--enable-webgl", "--use-gl=angle", "--use-angle=swiftshader", "--ignore-gpu-blocklist"]
 });
 const errors = [];
-const routeScreen = async (page) => page.route("**/assets/cinematic/homepage-screen.webp", async (route) => {
-  if (route.request().method() === "HEAD") {
-    await route.fulfill({ status: 200, headers: { "content-type": "image/png" } });
-  } else {
-    await route.fulfill({ status: 200, body: png, contentType: "image/png" });
-  }
-});
+const hasRealHomepageCapture = fs.existsSync("assets/cinematic/homepage-screen.webp");
+const routeScreen = async (page) => {
+  if (hasRealHomepageCapture) return;
+  await page.route("**/assets/cinematic/homepage-screen.webp", async (route) => {
+    if (route.request().method() === "HEAD") {
+      await route.fulfill({ status: 200, headers: { "content-type": "image/png" } });
+    } else {
+      await route.fulfill({ status: 200, body: png, contentType: "image/png" });
+    }
+  });
+};
 const assert = (condition, message) => {
   if (!condition) throw new Error(message);
 };
