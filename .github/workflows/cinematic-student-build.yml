@@ -1,0 +1,106 @@
+name: Cinematic student and phone asset build
+
+on:
+  push:
+    branches:
+      - feat/cinematic-scroll-intro
+    paths:
+      - 'scripts/build-cinematic-student.py'
+      - 'scripts/install-cinematic-mpfb.py'
+      - 'scripts/export-cinematic-assets.py'
+      - '.github/workflows/cinematic-student-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-student:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout cinematic branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Install Blender runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libegl1 libgl1 libxkbcommon0 libxi6 libxrender1 libxfixes3 libxext6 libsm6
+
+      - name: Install Blender 4.2.3
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="4.2.3"
+          curl --fail --location --retry 3 "https://download.blender.org/release/Blender4.2/blender-$VERSION-linux-x64.tar.xz" -o /tmp/blender.tar.xz
+          mkdir -p "$RUNNER_TEMP/blender"
+          tar -xJf /tmp/blender.tar.xz -C "$RUNNER_TEMP/blender" --strip-components=1
+          "$RUNNER_TEMP/blender/blender" --version
+
+      - name: Fetch pinned MPFB 2.0.18 source
+        run: |
+          git clone --depth 1 --branch v2.0.18 https://github.com/makehumancommunity/mpfb2.git /tmp/mpfb2
+          test "$(git -C /tmp/mpfb2 rev-parse HEAD)" = "d0a32e57a7f915cb2f2b95410e2117648c7bbb7e"
+          cd /tmp/mpfb2/src
+          zip -qr /tmp/mpfb2-extension.zip mpfb
+          test -s /tmp/mpfb2-extension.zip
+
+      - name: Download free CC0 character asset packs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/mpfb-packs
+          download_pack() {
+            local pack="$1"
+            local file="${pack}_cc0.zip"
+            local target="/tmp/mpfb-packs/$file"
+            local base
+            for base in "https://files2.makehumancommunity.org/asset_packs" "https://files.makehumancommunity.org/asset_packs"; do
+              if curl --fail --location --retry 2 --connect-timeout 20 "$base/$pack/$file" -o "$target"; then
+                unzip -t "$target" >/dev/null
+                echo "Downloaded CC0 pack: $file"
+                return 0
+              fi
+            done
+            echo "Could not download official CC0 asset pack: $file" >&2
+            return 1
+          }
+          download_pack "skins02"
+          download_pack "hair01"
+          download_pack "shirts01"
+          download_pack "pants01"
+          download_pack "shoes01"
+
+      - name: Install MPFB extension into Blender user repository
+        env:
+          MPFB_EXTENSION_ZIP: /tmp/mpfb2-extension.zip
+        run: |
+          "$RUNNER_TEMP/blender/blender" -b --python scripts/install-cinematic-mpfb.py
+
+      - name: Generate rigged student, phone and preview
+        env:
+          MPFB_ASSET_PACK_DIR: /tmp/mpfb-packs
+        run: |
+          "$RUNNER_TEMP/blender/blender" -b production/cinematic/studenthubhelp-environment-blockout.blend --python scripts/build-cinematic-student.py
+          test -s production/cinematic/studenthubhelp-student-prototype.blend
+          test -s production/cinematic/student-character-preview.png
+
+      - name: Export modular cinematic GLB assets
+        run: |
+          "$RUNNER_TEMP/blender/blender" -b production/cinematic/studenthubhelp-student-prototype.blend --python scripts/export-cinematic-assets.py
+          test -s assets/cinematic/hostel-entry.glb
+          test -s assets/cinematic/hostel-room.glb
+          test -s assets/cinematic/student.glb
+          test -s assets/cinematic/phone.glb
+          ls -lh assets/cinematic/*.glb
+
+      - name: Upload Blender sources, previews and GLB prototypes
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: studenthubhelp-cinematic-student-phone-prototype
+          path: |
+            production/cinematic/studenthubhelp-student-prototype.blend
+            production/cinematic/student-character-preview.png
+            assets/cinematic/*.glb
+          if-no-files-found: error
+          retention-days: 30
