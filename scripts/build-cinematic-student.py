@@ -1,0 +1,266 @@
+"""Build a first rigged StudentHubHelp hostel student + phone prototype in Blender 4.2.
+Uses MPFB 2.0.18 (GPL-3.0-or-later software) and optional CC0 MakeHuman asset packs.
+This is a production prototype; visual review is still required before acceptance.
+"""
+import os, sys, math, zipfile, bpy
+from mathutils import Vector
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+OUT = os.path.join(ROOT, "production", "cinematic")
+os.makedirs(OUT, exist_ok=True)
+ASSET_DIR = os.environ.get("MPFB_ASSET_PACK_DIR", "/tmp/mpfb-packs")
+MPFB_SOURCE = os.environ.get("MPFB_SOURCE", "/tmp/mpfb2/src")
+BLEND_OUT = os.path.join(OUT, "studenthubhelp-student-prototype.blend")
+PREVIEW_OUT = os.path.join(OUT, "student-character-preview.png")
+
+if not os.path.isdir(MPFB_SOURCE):
+    raise RuntimeError("MPFB source folder missing: " + MPFB_SOURCE)
+sys.path.insert(0, MPFB_SOURCE)
+import mpfb
+mpfb.register()
+
+def dynamic_import(package_suffix, symbol):
+    import importlib
+    for module_name in list(sys.modules):
+        if module_name.endswith(package_suffix):
+            module = importlib.import_module(module_name)
+            if hasattr(module, symbol):
+                return getattr(module, symbol)
+    raise RuntimeError("MPFB service not found: " + package_suffix + "." + symbol)
+
+HumanService = dynamic_import("mpfb.services.humanservice", "HumanService")
+AssetService = dynamic_import("mpfb.services.assetservice", "AssetService")
+HumanObjectProperties = dynamic_import("mpfb.entities.objectproperties", "HumanObjectProperties")
+LocationService = dynamic_import("mpfb.services.locationservice", "LocationService")
+
+# Install the downloaded CC0 asset packs into MPFB's user data directory.
+user_data = LocationService.get_user_data()
+os.makedirs(user_data, exist_ok=True)
+for filename in sorted(os.listdir(ASSET_DIR)):
+    if not filename.endswith(".zip"):
+        continue
+    archive = os.path.join(ASSET_DIR, filename)
+    with zipfile.ZipFile(archive) as zf:
+        root = os.path.realpath(user_data)
+        for member in zf.infolist():
+            target = os.path.realpath(os.path.join(user_data, member.filename))
+            if not (target == root or target.startswith(root + os.sep)):
+                raise RuntimeError("Unsafe asset archive path: " + member.filename)
+        zf.extractall(user_data)
+    print("INSTALLED_CC0_ASSET_PACK=" + filename)
+AssetService.update_all_asset_lists()
+
+# Preserve the already-built original environment and create dedicated export collections.
+scene = bpy.context.scene
+student_col = bpy.data.collections.get("SHH_Student") or bpy.data.collections.new("SHH_Student")
+phone_col = bpy.data.collections.get("SHH_Phone") or bpy.data.collections.new("SHH_Phone")
+if student_col.name not in scene.collection.children:
+    scene.collection.children.link(student_col)
+if phone_col.name not in scene.collection.children:
+    scene.collection.children.link(phone_col)
+
+before = set(bpy.data.objects)
+human = HumanService.create_human()
+# South Asian appearance target blend; this is a fictional character design choice.
+for key, value in (("african", 0.0), ("asian", 0.72), ("caucasian", 0.28), ("gender", 0.0)):
+    try:
+        HumanObjectProperties.set_value(key, value, entity_reference=human)
+    except Exception as exc:
+        print("OPTIONAL_MACRO_TARGET_SKIPPED", key, str(exc))
+try:
+    target_service = dynamic_import("mpfb.services.targetservice", "TargetService")
+    target_service.reapply_macro_details(human)
+except Exception as exc:
+    print("MACRO_REAPPLY_WARNING", str(exc))
+
+# Apply a natural male skin if one of the CC0 packs provides it.
+skin_candidates = (
+    "young_asian_male.mhmat",
+    "middleage_asian_male.mhmat",
+    "young_caucasian_male.mhmat",
+    "middleage_caucasian_male.mhmat",
+)
+skin_path = next((AssetService.find_asset_absolute_path(n, "skins") for n in skin_candidates
+                  if AssetService.find_asset_absolute_path(n, "skins")), None)
+if skin_path:
+    HumanService.set_character_skin(skin_path, human, skin_type="GAMEENGINE")
+    print("STUDENT_SKIN=" + os.path.basename(skin_path))
+else:
+    print("WARNING: no CC0 skin file found; using MPFB base skin material")
+
+# Add a game-engine-compatible rig before clothing and accessories.
+rig = HumanService.add_builtin_rig(human, "game_engine")
+if not rig or rig.type != "ARMATURE":
+    rigs = [o for o in bpy.data.objects if o.type == "ARMATURE" and o not in before]
+    if not rigs:
+        raise RuntimeError("MPFB did not create an armature")
+    rig = rigs[-1]
+rig.name = "Student_Rig"
+human.name = "Student_Body"
+
+# Add only assets that are present in the installed CC0 libraries.
+asset_choices = [
+    ("eyes", "low-poly.mhclo", "Eyes"),
+    ("eyebrows", "eyebrow001.mhclo", "Eyebrows"),
+    ("eyelashes", "eyelashes01.mhclo", "Eyelashes"),
+    ("teeth", "teeth_base.mhclo", "Teeth"),
+    ("hair", "short01.mhclo", "Hair"),
+    ("clothes", "male_casualsuit01.mhclo", "Clothes"),
+]
+for subdir, filename, asset_type in asset_choices:
+    asset_path = AssetService.find_asset_absolute_path(filename, asset_subdir=subdir)
+    if asset_path:
+        try:
+            HumanService.add_mhclo_asset(asset_path, human, asset_type=asset_type,
+                                         material_type="GAMEENGINE")
+            print("STUDENT_ASSET=" + asset_type + ":" + filename)
+        except Exception as exc:
+            print("OPTIONAL_ASSET_WARNING", filename, str(exc))
+
+# Move every MPFB-created object into the student export collection.
+created = set(bpy.data.objects) - before
+for obj in created:
+    for old in list(obj.users_collection):
+        old.objects.unlink(obj)
+    student_col.objects.link(obj)
+
+# Place the student on the hostel bed. Front direction is -Y (toward the camera path).
+rig.location = (-1.85, 13.65, 1.0)
+rig.rotation_euler.z = 0.0
+bpy.context.view_layer.update()
+
+# Natural seated phone-use pose. Bones not present in a rig are skipped explicitly.
+def pose_bone(name, axis, angle):
+    bone = rig.pose.bones.get(name)
+    if not bone:
+        print("POSE_BONE_NOT_FOUND", name)
+        return
+    bone.rotation_mode = "XYZ"
+    setattr(bone.rotation_euler, axis, angle)
+
+for name, axis, angle in (
+    ("thigh_l", "x", -1.05), ("thigh_r", "x", -1.05),
+    ("calf_l", "x", 1.72), ("calf_r", "x", 1.72),
+    ("spine_03", "x", -0.10),
+    ("upperarm_l", "x", -0.45), ("upperarm_r", "x", -0.45),
+    ("lowerarm_l", "x", -0.95), ("lowerarm_r", "x", -0.95),
+):
+    pose_bone(name, axis, angle)
+bpy.context.view_layer.update()
+
+# Phone body and separate UV screen plane; screen texture is replaced by a real Homepage capture later.
+def material(name, color, metallic=0.0, roughness=0.5, emission=None):
+    m = bpy.data.materials.new(name)
+    m.diffuse_color = (*color, 1)
+    m.use_nodes = True
+    p = m.node_tree.nodes.get("Principled BSDF")
+    p.inputs["Base Color"].default_value = (*color, 1)
+    p.inputs["Metallic"].default_value = metallic
+    p.inputs["Roughness"].default_value = roughness
+    if emission:
+        p.inputs["Emission Color"].default_value = (*emission, 1)
+        p.inputs["Emission Strength"].default_value = 0.35
+    return m
+
+phone_black = material("Phone graphite aluminium", (0.018, 0.022, 0.026), 0.72, 0.24)
+screen_mat = material("Phone screen placeholder - replace with live Homepage capture",
+                      (0.025, 0.075, 0.065), 0.0, 0.2, (0.02, 0.12, 0.085))
+bpy.ops.mesh.primitive_cube_add(size=1, location=(-1.85, 13.02, 1.42))
+phone = bpy.context.object
+phone.name = "Phone_Body"
+phone.dimensions = (0.145, 0.018, 0.255)
+bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+phone.data.materials.append(phone_black)
+bev = phone.modifiers.new("Precision rounded phone edges", "BEVEL")
+bev.width = 0.012
+bev.segments = 5
+phone.modifiers.new("Phone weighted normals", "WEIGHTED_NORMAL")
+for old in list(phone.users_collection): old.objects.unlink(phone)
+phone_col.objects.link(phone)
+
+bpy.ops.mesh.primitive_plane_add(size=1, location=(-1.85, 13.008, 1.42), rotation=(math.pi/2, 0, 0))
+screen = bpy.context.object
+screen.name = "Phone_Screen"
+screen.dimensions = (0.126, 0.226, 0)
+bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+screen.data.materials.append(screen_mat)
+for old in list(screen.users_collection): old.objects.unlink(screen)
+phone_col.objects.link(screen)
+
+# Attach phone to the right hand while preserving its world-space placement.
+hand = rig.pose.bones.get("hand_r")
+if hand:
+    for obj in (phone, screen):
+        world = obj.matrix_world.copy()
+        obj.parent = rig
+        obj.parent_type = "BONE"
+        obj.parent_bone = "hand_r"
+        obj.matrix_world = world
+
+# Keyed ambient actions live on separate NLA strips so the website scroll never drives them.
+rig.animation_data_create()
+def make_action(name, bone_name, component, values):
+    bone = rig.pose.bones.get(bone_name)
+    if not bone:
+        print("ANIMATION_BONE_NOT_FOUND", name, bone_name)
+        return
+    bone.rotation_mode = "XYZ"
+    action = bpy.data.actions.new(name)
+    rig.animation_data.action = action
+    for frame, value in values:
+        bone.rotation_euler[component] = value
+        bone.keyframe_insert(data_path="rotation_euler", index=component, frame=frame, group=bone_name)
+    track = rig.animation_data.nla_tracks.new()
+    track.name = name
+    strip = track.strips.new(name, 1, action)
+    strip.name = name
+    strip.action_frame_start = 1
+    strip.action_frame_end = 60
+    strip.frame_end = 60
+    strip.blend_type = "REPLACE"
+    strip.extrapolation = "NOTHING"
+    rig.animation_data.action = None
+
+make_action("Breathing", "spine_03", 0, [(1, -0.10), (30, -0.075), (60, -0.10)])
+make_action("PhoneScroll", "index_01_r", 1, [(1, 0.02), (18, 0.12), (34, 0.02), (48, 0.10), (60, 0.02)])
+make_action("HandIdle", "hand_l", 2, [(1, -0.015), (30, 0.025), (60, -0.015)])
+
+# Make room light part of the room GLB export collection as well as its lighting collection.
+room_col = bpy.data.collections.get("SHH_HostelRoom")
+entry_col = bpy.data.collections.get("SHH_HostelEntry")
+corridor_col = bpy.data.collections.get("SHH_Corridor")
+if room_col:
+    key_light = bpy.data.objects.get("Room_Key_Light")
+    if key_light and key_light.name not in room_col.objects:
+        room_col.objects.link(key_light)
+if entry_col and corridor_col:
+    for obj in corridor_col.objects:
+        if obj.name not in entry_col.objects:
+            entry_col.objects.link(obj)
+
+# Dedicated character review camera, keeping the original environment camera intact.
+cam_data = bpy.data.cameras.new("Student character review camera")
+cam = bpy.data.objects.new("Student character review camera", cam_data)
+scene.collection.objects.link(cam)
+cam.location = (-1.85, 10.35, 2.05)
+cam.rotation_euler = (Vector((-1.85, 13.4, 1.45)) - cam.location).to_track_quat("-Z", "Y").to_euler()
+cam_data.lens = 58
+old_camera = scene.camera
+scene.camera = cam
+scene.render.engine = "BLENDER_EEVEE_NEXT"
+scene.eevee.taa_render_samples = 48
+scene.render.resolution_x = 1000
+scene.render.resolution_y = 1000
+scene.render.resolution_percentage = 100
+scene.render.filepath = PREVIEW_OUT
+scene.view_settings.view_transform = "AgX"
+scene["SHH_student_status"] = "mpfb-rigged-student-prototype"
+scene["SHH_student_note"] = "First rigged student prototype; seated pose and visual realism require review."
+scene["SHH_asset_provenance"] = "MPFB 2.0.18 GPL-3.0-or-later software; downloaded MakeHuman CC0 asset packs where used; original StudentHubHelp scene geometry."
+bpy.ops.wm.save_as_mainfile(filepath=BLEND_OUT)
+bpy.ops.render.render(write_still=True)
+print("STUDENT_BLEND=" + BLEND_OUT)
+print("STUDENT_PREVIEW=" + PREVIEW_OUT)
+print("STUDENT_RIG=" + rig.name)
+print("STUDENT_COLLECTION_OBJECTS=" + str(len(student_col.all_objects)))
+print("PHONE_COLLECTION_OBJECTS=" + str(len(phone_col.all_objects)))
