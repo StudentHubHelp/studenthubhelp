@@ -359,7 +359,10 @@ scene["SHH_student_status"] = "mpfb-rigged-student-prototype"
 scene["SHH_student_note"] = "First rigged student prototype; seated pose and visual realism require review."
 scene["SHH_asset_provenance"] = "MPFB 2.0.18 GPL-3.0-or-later software; downloaded MakeHuman CC0 asset packs where used; original StudentHubHelp scene geometry."
 bpy.ops.wm.save_as_mainfile(filepath=BLEND_OUT)
-bpy.ops.render.render(write_still=True)
+if os.environ.get("SKIP_STUDENT_PREVIEW_RENDER") != "1":
+    bpy.ops.render.render(write_still=True)
+else:
+    print("STUDENT_PREVIEW_RENDER_SKIPPED_FOR_SEPARATE_QA_RENDER")
 print("STUDENT_BLEND=" + BLEND_OUT)
 print("STUDENT_PREVIEW=" + PREVIEW_OUT)
 print("STUDENT_RIG=" + rig.name)
