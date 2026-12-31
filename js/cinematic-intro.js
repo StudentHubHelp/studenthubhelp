@@ -225,6 +225,7 @@ async function start() {
         pin: true,
         anticipatePin: 1,
         invalidateOnRefresh: true,
+        onUpdate: (self) => { host.dataset.progress = self.progress.toFixed(4); },
         onLeave: finish
       }
     });
@@ -253,6 +254,7 @@ async function start() {
       if (disposed || document.hidden || now - lastRenderAt < frameInterval) return;
       const delta = Math.min(clock.getDelta(), 0.05);
       lastRenderAt = now;
+      host.dataset.ambientFrames = String((Number(host.dataset.ambientFrames) || 0) + 1);
       mixers.forEach((mixer) => mixer.update(delta));
       renderer.render(scene, camera);
     };
