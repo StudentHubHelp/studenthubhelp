@@ -64,6 +64,8 @@ try {
   await desktop.waitForTimeout(350);
   const progress1 = await desktop.locator(".shh-cinematic-intro").evaluate((el) => Number(el.dataset.progress || 0));
   const frames1 = await desktop.locator(".shh-cinematic-intro").evaluate((el) => Number(el.dataset.ambientFrames || 0));
+  const clips = await desktop.locator(".shh-cinematic-intro").evaluate((el) => (el.dataset.animationClips || "").split(","));
+  for (const clip of ["Breathing", "PhoneScroll", "HandIdle"]) assert(clips.includes(clip), "Missing ambient clip: " + clip);
   assert(progress1 > 0.02, "Scroll did not advance the cinematic timeline.");
   await desktop.waitForTimeout(700);
   const progress2 = await desktop.locator(".shh-cinematic-intro").evaluate((el) => Number(el.dataset.progress || 0));
