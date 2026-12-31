@@ -191,11 +191,15 @@ async function start() {
     const clips = [...(student.animations || []), ...(room.animations || [])];
     const ambientNames = new Set(["Breathing", "PhoneScroll", "HandIdle", "CurtainIdle"]);
     const ambientClips = clips.filter((clip) => ambientNames.has(clip.name));
-    if (ambientClips.length) {
-      const mixer = new THREE.AnimationMixer(studentRig);
-      ambientClips.forEach((clip) => mixer.clipAction(clip).play());
-      mixers.push(mixer);
+    const requiredClips = ["Breathing", "PhoneScroll", "HandIdle"];
+    const missingClips = requiredClips.filter((name) => !ambientClips.some((clip) => clip.name === name));
+    if (missingClips.length) {
+      throw new Error("Student GLB is missing ambient clips: " + missingClips.join(", "));
     }
+    host.dataset.animationClips = ambientClips.map((clip) => clip.name).join(",");
+    const mixer = new THREE.AnimationMixer(student.scene);
+    ambientClips.forEach((clip) => mixer.clipAction(clip).play());
+    mixers.push(mixer);
 
     resize();
     window.addEventListener("resize", resize, { passive: true });
