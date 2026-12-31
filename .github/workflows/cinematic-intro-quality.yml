@@ -1,0 +1,48 @@
+name: Cinematic intro quality gate
+
+on:
+  pull_request:
+    paths:
+      - 'docs/cinematic-*'
+      - 'js/cinematic-intro.js'
+      - 'assets/css/cinematic-intro.css'
+      - 'scripts/check-cinematic-intro.mjs'
+      - '.github/workflows/cinematic-intro-quality.yml'
+  push:
+    branches:
+      - feat/cinematic-scroll-intro
+    paths:
+      - 'docs/cinematic-*'
+      - 'js/cinematic-intro.js'
+      - 'assets/css/cinematic-intro.css'
+      - 'scripts/check-cinematic-intro.mjs'
+      - '.github/workflows/cinematic-intro-quality.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - name: Validate manifest and source syntax
+        run: node scripts/check-cinematic-intro.mjs
+
+      - name: Confirm production activation remains gated
+        shell: bash
+        run: |
+          if grep -q 'cinematic-intro.js' index.html; then
+            echo 'Unexpected production activation before required 3D assets are ready.'
+            exit 1
+          fi
+          echo 'Production Homepage remains untouched; intro activation is gated on production assets.'
