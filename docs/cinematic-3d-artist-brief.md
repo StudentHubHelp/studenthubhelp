@@ -1,7 +1,7 @@
-# StudentHubHelp — Custom 3D Artist Production Brief
+# StudentHubHelp — Zero-Budget Custom 3D Production Brief
 
 ## Project
-Create an original, realistic, cinematic 3D opening for https://studenthubhelp.in/. This is a custom production, not a stock-asset assembly. The final experience is controlled by visitor scrolling and reveals the existing live Homepage DOM at the end.
+Create an original, realistic, cinematic 3D opening for https://studenthubhelp.in/. This is a zero-budget custom production. Do not hire an artist or purchase assets. Use Blender headless in GitHub Actions, procedural modelling, and verified free/open-source character tools. Do not present stock assets as the final custom scene. The final experience is controlled by visitor scrolling and reveals the existing live Homepage DOM at the end.
 
 ## Creative direction
 - Realistic, premium, warm, believable Indian student-hostel atmosphere.
@@ -17,6 +17,13 @@ Create an original, realistic, cinematic 3D opening for https://studenthubhelp.i
 4. Camera frames the phone in the student's hands.
 5. Phone screen expands to fill the viewport.
 6. 3D layer transitions away to reveal the actual existing Homepage.
+
+## Zero-budget production method
+- Blender is free/open-source and will run headlessly on a GitHub Actions runner; the site owner does not need to install it.
+- Build the original gate, corridor, room, furniture, lighting and phone procedurally in Blender Python.
+- Evaluate free/open-source character creation first: Ara 3D Gen (MIT code; verify each exported asset's licence), MakeHuman/MPFB (CC0 character assets; open-source tools), or an equivalent verified pipeline.
+- The final student must be seated, dressed appropriately, rigged, and convincingly holding/using the phone. A standing preset or static mannequin does not satisfy acceptance.
+- If a free character generator cannot deliver the required pose and animation, build a clearly labelled prototype/blockout and keep the live intro disabled rather than claiming photorealism.
 
 ## Required deliverables
 - Original Blender source project (.blend), packed or accompanied by all source textures.
@@ -56,4 +63,4 @@ Create an original, realistic, cinematic 3D opening for https://studenthubhelp.i
 3. Animation approval: breathing and phone-use clips.
 4. Final delivery: optimized GLBs, Blender source, preview renders, rights statement and successful automated export validation.
 
-Do not begin high-detail modelling before blockout and character look approval. Agree fee, schedule, revision count and milestone payment terms directly before work starts. Do not transfer website credentials or production secrets to the artist; only share the public site and approved visual references.
+Do not purchase assets, subscriptions, credits or artist services. Do not transfer website credentials or production secrets to third-party tools. Keep all source projects and export artifacts in the project repository/GitHub Actions.
