@@ -20,6 +20,7 @@ async function checkPage(file, expected) {
   assert.equal(tags(html, 'twitter:image', 'name').length, 1, file + ': exactly one twitter:image required');
   assert.ok(value(html, 'og:title', 'property'), file + ': missing og:title');
   assert.ok(value(html, 'og:description', 'property'), file + ': missing og:description');
+  assert.ok(value(html, 'og:url', 'property').startsWith('https://studenthubhelp.in/'), file + ': missing canonical og:url');
   assert.equal(value(html, 'og:site_name', 'property'), 'StudentHubHelp', file + ': missing site name');
   if (expected) assert.ok(og.includes(expected), file + ': expected image ' + expected + ', got ' + og);
   return og;
@@ -54,6 +55,7 @@ for (const url of manifest.generatedUrls || []) {
   assert.equal(tags(html, 'og:image', 'property').length, 1, file + ': duplicate property og:image');
   assert.ok(value(html, 'og:title', 'property'), file + ': missing property title');
   assert.ok(value(html, 'og:description', 'property'), file + ': missing property description');
+  assert.ok(value(html, 'og:url', 'property').startsWith('https://studenthubhelp.in/properties/'), file + ': missing property og:url');
   checked++;
 }
 assert.ok(checked > 0, 'No generated property pages validated');
