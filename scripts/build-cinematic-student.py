@@ -82,7 +82,7 @@ def choose_asset(paths, terms):
     return sorted(candidates)[0]
 
 skin_path = choose_asset(AssetService.list_mhmat_assets("skins"), [
-    ("young", "asian", "male"), ("young", "male"), ("asian", "male"), ("male",)
+    ("young", "asian", "male"), ("young", "caucasian", "male"), ("young", "male"), ("asian", "male"), ("male",)
 ])
 if skin_path:
     HumanService.set_character_skin(skin_path, human, skin_type="GAMEENGINE")
@@ -102,12 +102,17 @@ human.name = "Student_Body"
 
 # Add selected CC0 hair, shirt, trousers and shoes after rigging.
 asset_plan = [
-    ("hair", "Hair", [( "short",), ("male",)]),
+    ("eyes", "Eyes", [("low-poly",), ("brown",)]),
+    ("eyebrows", "Eyebrows", [("eyebrow001",)]),
+    ("eyelashes", "Eyelashes", [("eyelashes04",), ("eyelashes01",)]),
+    ("teeth", "Teeth", [("teeth_base",)]),
+    ("hair", "Hair", [("short02",), ("short01",), ("short",), ("male",)]),
     ("clothes", "Clothes", [("tshirt",), ("t-shirt",), ("shirt",), ("male",)]),
     ("clothes", "Clothes", [("pants",), ("trouser",)]),
     ("clothes", "Clothes", [("shoe",), ("sneaker",)]),
 ]
 used_paths = set()
+eye_asset_added = False
 for subdir, asset_type, terms in asset_plan:
     paths = AssetService.list_mhclo_assets(subdir)
     available = [p for p in paths if str(p) not in used_paths]
@@ -117,6 +122,7 @@ for subdir, asset_type, terms in asset_plan:
             HumanService.add_mhclo_asset(asset_path, human, asset_type=asset_type,
                                          material_type="GAMEENGINE")
             used_paths.add(asset_path)
+            if asset_type == "Eyes": eye_asset_added = True
             print("STUDENT_ASSET=" + asset_type + ":" + os.path.basename(asset_path))
         except Exception as exc:
             print("OPTIONAL_ASSET_WARNING", asset_path, str(exc))
@@ -177,10 +183,11 @@ def add_eye(name, location, scale, mat):
 eye_white = material("Student eye ivory", (0.82, 0.78, 0.69), 0.0, 0.28)
 eye_iris = material("Student dark brown iris", (0.12, 0.045, 0.018), 0.0, 0.26)
 eye_pupil = material("Student pupil", (0.008, 0.006, 0.005), 0.0, 0.16)
-for side, x in (("L", -1.85 - 0.041), ("R", -1.85 + 0.041)):
-    add_eye("Student_Eye_White_" + side, (x, 13.525, 1.72), (0.026, 0.013, 0.018), eye_white)
-    add_eye("Student_Eye_Iris_" + side, (x, 13.510, 1.72), (0.011, 0.006, 0.012), eye_iris)
-    add_eye("Student_Eye_Pupil_" + side, (x, 13.503, 1.72), (0.005, 0.003, 0.007), eye_pupil)
+if not eye_asset_added:
+    for side, x in (("L", -1.85 - 0.041), ("R", -1.85 + 0.041)):
+        add_eye("Student_Eye_White_" + side, (x, 13.525, 1.72), (0.026, 0.013, 0.018), eye_white)
+        add_eye("Student_Eye_Iris_" + side, (x, 13.510, 1.72), (0.011, 0.006, 0.012), eye_iris)
+        add_eye("Student_Eye_Pupil_" + side, (x, 13.503, 1.72), (0.005, 0.003, 0.007), eye_pupil)
 
 # Phone body and separate UV screen plane; screen texture is replaced by a real Homepage capture later.
 def material(name, color, metallic=0.0, roughness=0.5, emission=None):
