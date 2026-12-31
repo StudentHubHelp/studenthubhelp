@@ -39,7 +39,7 @@ const png = Buffer.from(
 );
 const browser = await chromium.launch({
   headless: true,
-  args: ["--enable-webgl", "--use-gl=angle", "--use-angle=swiftshader", "--ignore-gpu-blocklist"]
+  args: ["--enable-webgl", "--use-gl=angle", "--use-angle=swiftshader", "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"]
 });
 const errors = [];
 const hasRealHomepageCapture = fs.existsSync("assets/cinematic/homepage-screen.webp");
