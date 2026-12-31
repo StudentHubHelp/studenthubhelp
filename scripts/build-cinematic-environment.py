@@ -106,7 +106,7 @@ box("Wall shelf",(1.4,15.45,2.35),(1.5,.32,.09),oak,room,.02); box("Notice board
 txt("HOSTEL HOUSE RULES","Notice heading",(-.48,15.425,2.55),.105,green,details); txt("Study - Respect - Rest","Notice copy",(-.48,15.422,2.32),.075,black,details)
 # Lived-in hostel details: soft furnishings, daily-use objects and room fixtures.
 box("Bed headboard",(-1.85,15.35,1.25),(1.68,.14,.92),oak,room,.075)
-box("Bedside rug",(-1.55,13.25,.13),(2.55,3.15,.045),sage,room,.07)
+box("Bedside rug",(0,13.35,.13),(2.35,2.45,.045),sage,room,.07)
 box("Window curtain rod",(-3.08,13.9,3.03),(.07,2.18,.06),brass,details,.025)
 for idx,y in enumerate((13.28,14.52)):
  box(f"Window curtain panel {idx+1}",(-3.08,y,2.18),(.09,.58,1.58),sage,details,.045)
