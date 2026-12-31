@@ -62,7 +62,7 @@ function revealHomepage(host) {
   window.setTimeout(() => {
     host.remove();
     document.documentElement.classList.remove("shh-cinematic-active");
-    window.scrollTo({ top: 0, behavior: "instant" });
+    window.scrollTo({ top: 0, behavior: "auto" });
   }, 220);
 }
 
@@ -160,6 +160,9 @@ async function start() {
     cameraRig.add(camera);
     scene.add(cameraRig);
     clock = new THREE.Clock();
+    // The GLB scene contract places the entry gate on the negative-Z camera path.
+    cameraRig.position.set(0, 1.55, 7.5);
+    cameraRig.rotation.set(0, 0, 0);
 
     const loader = new gltfModule.GLTFLoader();
     const [entry, room, student, phone] = await Promise.all([
