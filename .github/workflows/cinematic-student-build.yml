@@ -60,21 +60,22 @@ jobs:
             local file="${pack}_cc0.zip"
             local target="/tmp/mpfb-packs/$file"
             local base
-            for base in "https://files2.makehumancommunity.org/asset_packs" "https://files.makehumancommunity.org/asset_packs"; do
-              if curl --fail --location --retry 2 --connect-timeout 20 "$base/$pack/$file" -o "$target"; then
-                unzip -t "$target" >/dev/null
-                echo "Downloaded CC0 pack: $file"
-                return 0
-              fi
-            done
+            if curl --fail --location --retry 2 --connect-timeout 20 --max-time 900 --progress-bar "https://files.makehumancommunity.org/asset_packs/$pack/$file" -o "$target"; then
+              unzip -t "$target" >/dev/null
+              echo "Downloaded CC0 pack from primary mirror: $file"
+              return 0
+            fi
+            if curl --fail --location --retry 1 --connect-timeout 20 --max-time 120 --progress-bar "https://files2.makehumancommunity.org/asset_packs/$pack/$file" -o "$target"; then
+              unzip -t "$target" >/dev/null
+              echo "Downloaded CC0 pack from secondary mirror: $file"
+              return 0
+            fi
             echo "Could not download official CC0 asset pack: $file" >&2
             return 1
           }
-          download_pack "skins02"
-          download_pack "hair01"
+          download_pack "makehuman_system_assets"
           download_pack "shirts01"
           download_pack "pants01"
-          download_pack "shoes01"
 
       - name: Install MPFB extension into Blender user repository
         env:
