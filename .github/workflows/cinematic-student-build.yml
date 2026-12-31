@@ -33,7 +33,9 @@ jobs:
           path: |
             /tmp/mpfb2
             /tmp/mpfb-packs
-          key: shh-mpfb-2.0.18-cc0-assets-v1
+          key: shh-mpfb-2.0.18-cc0-assets-v2
+          restore-keys: |
+            shh-mpfb-2.0.18-cc0-assets-v1
 
       - name: Install Blender runtime libraries
         run: |
@@ -68,6 +70,10 @@ jobs:
             local file="${pack}_cc0.zip"
             local target="/tmp/mpfb-packs/$file"
             local base
+            if [[ -s "$target" ]] && unzip -t "$target" >/dev/null 2>&1; then
+              echo "Using cached CC0 pack: $file"
+              return 0
+            fi
             if curl --fail --location --retry 2 --connect-timeout 20 --max-time 900 --progress-bar "https://files.makehumancommunity.org/asset_packs/$pack/$file" -o "$target"; then
               unzip -t "$target" >/dev/null
               echo "Downloaded CC0 pack from primary mirror: $file"
@@ -82,6 +88,7 @@ jobs:
             return 1
           }
           download_pack "makehuman_system_assets"
+          download_pack "skins02"
           download_pack "shirts01"
           download_pack "pants01"
 
