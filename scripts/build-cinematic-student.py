@@ -344,6 +344,12 @@ for hair_object in bpy.data.objects:
         hair_object.data.materials[slot_index] = dark_hair
         print("STUDENT_HAIR_REPLACED", hair_object.name, "->", dark_hair.name)
 
+# Lower the student's gaze toward the phone while retaining the natural seated pose.
+pose_bone("neck", "x", 0.04)
+pose_bone("head", "x", 0.12)
+pose_bone("head", "z", -0.06)
+bpy.context.view_layer.update()
+
 # Put the phone exactly between the posed hands, slightly forward toward the camera.
 bpy.context.view_layer.update()
 left_hand = rig.matrix_world @ rig.pose.bones["hand_l"].matrix
