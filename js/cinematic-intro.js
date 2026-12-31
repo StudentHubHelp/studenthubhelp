@@ -231,8 +231,8 @@ async function start() {
     trigger = timeline.scrollTrigger;
 
     timeline
-      .to(gateLeft.rotation, { z: initial.gateLeft + 1.18, duration: 0.15 }, 0)
-      .to(gateRight.rotation, { z: initial.gateRight - 1.18, duration: 0.15 }, 0)
+      .to(gateLeft.rotation, { y: initial.gateLeft + 1.18, duration: 0.15 }, 0)
+      .to(gateRight.rotation, { y: initial.gateRight - 1.18, duration: 0.15 }, 0)
       .to(cameraRig.position, { x: 0, y: 1.55, z: 1.2, duration: 0.35 }, 0.05)
       .to(cameraRig.position, { x: 0, y: 1.55, z: -8.6, duration: 0.35 }, 0.35)
       .to(cameraRig.position, { x: -1.35, y: 1.55, z: -11.8, duration: 0.35 }, 0.55)
