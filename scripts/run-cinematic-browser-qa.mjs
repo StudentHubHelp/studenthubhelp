@@ -59,7 +59,7 @@ try {
   await routeScreen(desktop);
   await desktop.goto("http://127.0.0.1:4173/tests/cinematic-harness.html", { waitUntil: "domcontentloaded" });
   await desktop.waitForSelector(".shh-cinematic-intro", { timeout: 30000 });
-  await desktop.waitForFunction(() => document.documentElement.classList.contains("shh-cinematic-active"), { timeout: 30000 });
+  await desktop.waitForFunction(() => document.documentElement.classList.contains("shh-cinematic-active"), null, { timeout: 30000 });
   await desktop.evaluate(() => window.scrollTo(0, 900));
   await desktop.waitForTimeout(350);
   const progress1 = await desktop.locator(".shh-cinematic-intro").evaluate((el) => Number(el.dataset.progress || 0));
@@ -75,7 +75,7 @@ try {
   const progress3 = await desktop.locator(".shh-cinematic-intro").evaluate((el) => Number(el.dataset.progress || 0));
   assert(progress3 < progress2, "Scrolling upward did not reverse the master timeline.");
   await desktop.getByRole("button", { name: /skip intro/i }).click();
-  await desktop.waitForFunction(() => !document.querySelector(".shh-cinematic-intro"), { timeout: 5000 });
+  await desktop.waitForFunction(() => !document.querySelector(".shh-cinematic-intro"), null, { timeout: 5000 });
   assert(!(await desktop.locator("html").evaluate((el) => el.classList.contains("shh-cinematic-active"))),
     "Skip did not restore the underlying page.");
   await desktop.close();
