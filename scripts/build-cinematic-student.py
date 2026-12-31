@@ -289,7 +289,7 @@ for source_name, target_name in (("clavicle_l", "clavicle_r"), ("upperarm_l", "u
     if source_bone and target_bone:
         source_rotation = source_bone.rotation_euler
         target_bone.rotation_mode = "XYZ"
-        target_bone.rotation_euler = (source_rotation.x, -source_rotation.y, -source_rotation.z)
+        target_bone.rotation_euler = source_rotation.copy()
         print("STUDENT_MIRRORED_PHONE_ARM", source_name, "->", target_name)
 
 # Tint the human body material slots; MPFB's material names are not guaranteed to include the source skin filename. MPFB's material names are not guaranteed to include the source skin filename.
@@ -320,37 +320,28 @@ for skin_material in body_materials:
     skin_material.diffuse_color = (0.52, 0.34, 0.24, 1.0)
     print("STUDENT_SKIN_TINT=" + skin_material.name)
 
-# Tint the actual MakeHuman short-hair material; do not match object names containing the substring "chair".
-print("STUDENT_ALL_MATERIALS=" + ",".join(material.name for material in bpy.data.materials))
-for hair_material in bpy.data.materials:
-    if not any(token in hair_material.name.lower() for token in ("short02", "hair")):
+# Replace the MakeHuman short-hair placeholder material with a dark natural student hairstyle color.
+for hair_object in bpy.data.objects:
+    if not hasattr(hair_object.data, "materials"):
         continue
-    if not hair_material.use_nodes or not hair_material.node_tree:
-        continue
-    hair_bsdf = next((node for node in hair_material.node_tree.nodes if node.type == "BSDF_PRINCIPLED"), None)
-    if not hair_bsdf:
-        continue
-    hair_base = hair_bsdf.inputs.get("Base Color")
-    hair_link = next((link for link in hair_material.node_tree.links if link.to_socket == hair_base), None)
-    if hair_link:
-        source_socket = hair_link.from_socket
-        hair_tint = hair_material.node_tree.nodes.new("ShaderNodeMixRGB")
-        hair_tint.blend_type = "MULTIPLY"
-        hair_tint.inputs[0].default_value = 1.0
-        hair_tint.inputs[2].default_value = (0.10, 0.055, 0.025, 1.0)
-        hair_material.node_tree.links.remove(hair_link)
-        hair_material.node_tree.links.new(source_socket, hair_tint.inputs[1])
-        hair_material.node_tree.links.new(hair_tint.outputs["Color"], hair_base)
-    else:
-        hair_base.default_value = (0.025, 0.015, 0.008, 1.0)
-    hair_material.diffuse_color = (0.025, 0.015, 0.008, 1.0)
-    print("STUDENT_HAIR_TINT=" + hair_material.name)
+    for slot_index, hair_material in enumerate(list(hair_object.data.materials)):
+        if not hair_material or "short02" not in hair_material.name.lower():
+            continue
+        dark_hair = bpy.data.materials.get("StudentHubHelp dark brown hair") or bpy.data.materials.new("StudentHubHelp dark brown hair")
+        dark_hair.use_nodes = True
+        hair_bsdf = next((node for node in dark_hair.node_tree.nodes if node.type == "BSDF_PRINCIPLED"), None)
+        if hair_bsdf:
+            hair_bsdf.inputs["Base Color"].default_value = (0.025, 0.014, 0.007, 1.0)
+            hair_bsdf.inputs["Roughness"].default_value = 0.72
+        hair_object.data.materials[slot_index] = dark_hair
+        print("STUDENT_HAIR_REPLACED", hair_object.name, "->", dark_hair.name)
 
 # Put the phone exactly between the posed hands, slightly forward toward the camera.
 bpy.context.view_layer.update()
 left_hand = rig.matrix_world @ rig.pose.bones["hand_l"].matrix
 right_hand = rig.matrix_world @ rig.pose.bones["hand_r"].matrix
-phone_center = (left_hand.translation + right_hand.translation) * 0.5
+print("PHONE_HAND_POSITIONS", tuple(round(v, 4) for v in left_hand.translation), tuple(round(v, 4) for v in right_hand.translation))
+phone_center = left_hand.translation.copy()
 phone_center.y -= 0.045
 phone_center.z += 0.015
 print("PHONE_CENTER_FROM_POSE=" + str(tuple(round(v, 4) for v in phone_center)))
@@ -414,7 +405,7 @@ screen_mat = material("Phone screen placeholder - replace with live Homepage cap
 bpy.ops.mesh.primitive_cube_add(size=1, location=phone_center)
 phone = bpy.context.object
 phone.name = "Phone_Body"
-phone.dimensions = (0.078, 0.010, 0.155)
+phone.dimensions = (0.090, 0.010, 0.170)
 bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
 phone.data.materials.append(phone_black)
 bev = phone.modifiers.new("Precision rounded phone edges", "BEVEL")
@@ -427,21 +418,18 @@ phone_col.objects.link(phone)
 bpy.ops.mesh.primitive_plane_add(size=1, location=(phone_center.x, phone_center.y - 0.006, phone_center.z), rotation=(math.pi/2, 0, 0))
 screen = bpy.context.object
 screen.name = "Phone_Screen"
-screen.dimensions = (0.070, 0.147, 0)
+screen.dimensions = (0.082, 0.162, 0)
 bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
 screen.data.materials.append(screen_mat)
 for old in list(screen.users_collection): old.objects.unlink(screen)
 phone_col.objects.link(screen)
 
-# Attach phone to the right hand while preserving its world-space placement.
-hand = rig.pose.bones.get("hand_r")
-if hand:
-    for obj in (phone, screen):
-        world = obj.matrix_world.copy()
-        obj.parent = rig
-        obj.parent_type = "BONE"
-        obj.parent_bone = "hand_r"
-        obj.matrix_world = world
+# Parent phone to the character rig, not the wrist, so the display remains camera-facing while fingers animate.
+for obj in (phone, screen):
+    world = obj.matrix_world.copy()
+    obj.parent = rig
+    obj.parent_type = "OBJECT"
+    obj.matrix_world = world
 
 # Keyed ambient actions live on separate NLA strips so the website scroll never drives them.
 rig.animation_data_create()
