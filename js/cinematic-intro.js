@@ -79,11 +79,15 @@ async function start() {
   let screen;
   let roomLight;
   let trigger;
+  let ambientLight;
+  let lastRenderAt = 0;
+  const frameInterval = window.innerWidth < 700 ? 1000 / 30 : 1000 / 45;
 
   const dispose = () => {
     if (disposed) return;
     disposed = true;
     if (trigger) trigger.kill(true);
+    if (ambientLight) ambientLight.kill();
     if (renderer) {
       renderer.setAnimationLoop(null);
       renderer.dispose();
@@ -150,8 +154,8 @@ async function start() {
     scene.add(cameraRig);
     clock = new THREE.Clock();
     // The GLB scene contract places the entry gate on the negative-Z camera path.
-    cameraRig.position.set(0, 1.55, 7.5);
-    cameraRig.rotation.set(0, 0, 0);
+    cameraRig.position.set(0, -7.5, 2.55);
+    cameraRig.rotation.setFromQuaternion(new THREE.Vector3(0, 11, 1.55).sub(cameraRig.position).normalize().length() ? new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 11, 1.55).sub(cameraRig.position).normalize()) : new THREE.Quaternion());
 
     const loader = new gltfModule.GLTFLoader();
     const [entry, room, student, phone] = await Promise.all([
@@ -193,19 +197,24 @@ async function start() {
     const initial = {
       position: cameraRig.position.clone(),
       rotation: cameraRig.rotation.clone(),
-      gateLeft: gateLeft.rotation.y,
-      gateRight: gateRight.rotation.y,
+      gateLeft: gateLeft.rotation.z,
+      gateRight: gateRight.rotation.z,
       screenScale: screen.scale.clone(),
       lightIntensity: roomLight.intensity
     };
 
+    const phoneApproachRotation = new THREE.Vector3(-1.85, 13.02, 1.42)
+      .sub(new THREE.Vector3(-1.35, 11.8, 1.55)).normalize();
+    const phoneQuaternion = new THREE.Quaternion().setFromUnitVectors(
+      new THREE.Vector3(0, 0, -1), phoneApproachRotation
+    );
     const timeline = gsap.timeline({
       defaults: { ease: "none" },
       scrollTrigger: {
         trigger: host,
         start: "top top",
         end: () => "+=" + Math.round(window.innerHeight * (window.innerWidth < 700 ? 4.8 : 5.8)),
-        scrub: 0.65,
+        scrub: true,
         pin: true,
         anticipatePin: 1,
         invalidateOnRefresh: true,
@@ -215,27 +224,28 @@ async function start() {
     trigger = timeline.scrollTrigger;
 
     timeline
-      .to(gateLeft.rotation, { y: initial.gateLeft + 1.18, duration: 0.15 }, 0)
-      .to(gateRight.rotation, { y: initial.gateRight - 1.18, duration: 0.15 }, 0)
-      .to(cameraRig.position, { x: 0, y: 1.55, z: 4.2, duration: 0.35 }, 0.05)
-      .to(cameraRig.rotation, { y: 0, x: 0, duration: 0.35 }, 0.05)
-      .to(cameraRig.position, { x: 0.2, y: 1.48, z: 2.1, duration: 0.35 }, 0.35)
-      .to(cameraRig.position, { x: 0.05, y: 1.42, z: 0.92, duration: 0.35 }, 0.55)
-      .to(cameraRig.position, { x: 0, y: 1.42, z: 0.24, duration: 0.2 }, 0.75)
+      .to(gateLeft.rotation, { z: initial.gateLeft + 1.18, duration: 0.15 }, 0)
+      .to(gateRight.rotation, { z: initial.gateRight - 1.18, duration: 0.15 }, 0)
+      .to(cameraRig.position, { x: 0, y: 1.2, z: 1.62, duration: 0.35 }, 0.05)
+      .to(cameraRig.position, { x: 0, y: 8.6, z: 1.58, duration: 0.35 }, 0.35)
+      .to(cameraRig.position, { x: -1.35, y: 11.8, z: 1.55, duration: 0.35 }, 0.55)
+      .to(cameraRig.quaternion, { x: phoneQuaternion.x, y: phoneQuaternion.y, z: phoneQuaternion.z, w: phoneQuaternion.w, duration: 0.2 }, 0.55)
+      .to(cameraRig.position, { x: -1.85, y: 12.55, z: 1.42, duration: 0.2 }, 0.75)
       .to(screen.scale, { x: 8, y: 8, z: 8, duration: 0.2 }, 0.75)
       .to(host.querySelector(".shh-cinematic-vignette"), { opacity: 0, duration: 0.05 }, 0.95);
 
     // Ambient animation is independent of scroll progress and stays subtle.
-    const ambientLight = gsap.to(roomLight, {
+    ambientLight = gsap.to(roomLight, {
       intensity: initial.lightIntensity * 1.035,
       duration: 3.8,
       yoyo: true,
       repeat: -1,
       ease: "sine.inOut"
     });
-    const render = () => {
-      if (disposed || document.hidden) return;
+    const render = (now = performance.now()) => {
+      if (disposed || document.hidden || now - lastRenderAt < frameInterval) return;
       const delta = Math.min(clock.getDelta(), 0.05);
+      lastRenderAt = now;
       mixers.forEach((mixer) => mixer.update(delta));
       renderer.render(scene, camera);
     };
