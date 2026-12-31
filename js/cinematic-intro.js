@@ -188,6 +188,7 @@ async function start() {
     const screenTexture = await new THREE.TextureLoader().loadAsync(assetUrl("homepage-screen.webp"));
     screenTexture.colorSpace = THREE.SRGBColorSpace;
     screen.material = new THREE.MeshBasicMaterial({ map: screenTexture, toneMapped: false });
+    host.dataset.screenTextureLoaded = "true";
 
     const studentRig = find("Student_Rig");
     const clips = [...(student.animations || []), ...(room.animations || [])];
