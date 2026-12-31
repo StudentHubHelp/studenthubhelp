@@ -104,6 +104,43 @@ box("Wardrobe body",(2.75,11.8,1.55),(1.1,.72,3.1),oak,room,.05); box("Wardrobe 
 for x in (2.67,2.93): cyl(f"Wardrobe handle {x}",(x,11.36,1.55),.035,.08,brass,details,(math.pi/2,0,0))
 box("Wall shelf",(1.4,15.45,2.35),(1.5,.32,.09),oak,room,.02); box("Notice board",(0,15.49,2.35),(1.25,.07,.9),oak,room,.02); box("Notice paper",(0,15.445,2.35),(1.05,.025,.7),linen,details,.008)
 txt("HOSTEL HOUSE RULES","Notice heading",(-.48,15.425,2.55),.105,green,details); txt("Study - Respect - Rest","Notice copy",(-.48,15.422,2.32),.075,black,details)
+# Lived-in hostel details: soft furnishings, daily-use objects and room fixtures.
+box("Bed headboard",(-1.85,15.35,1.25),(1.68,.14,.92),oak,room,.075)
+box("Bedside rug",(-1.55,13.25,.13),(2.55,3.15,.045),sage,room,.07)
+box("Window curtain rod",(-3.08,13.9,3.03),(.07,2.18,.06),brass,details,.025)
+for idx,y in enumerate((13.28,14.52)):
+ box(f"Window curtain panel {idx+1}",(-3.08,y,2.18),(.09,.58,1.58),sage,details,.045)
+ for fold in range(4):
+  box(f"Curtain fold {idx+1}-{fold+1}",(-3.015,y-.22+fold*.145,2.18),(.035,.035,1.52),linen,details,.012)
+# A school backpack and slippers make the bed area feel occupied without clutter.
+box("Student backpack shell",(-2.78,12.32,.43),(.58,.34,.72),sage,details,.14)
+box("Student backpack front pocket",(-2.78,12.12,.34),(.42,.055,.32),oak,details,.08)
+box("Student backpack top flap",(-2.78,12.13,.72),(.46,.06,.16),oak2,details,.05)
+for x in (-2.99,-2.57): box(f"Backpack shoulder strap {x}",(x,12.48,.47),(.055,.35,.58),black,details,.025)
+for idx,x in enumerate((-2.05,-1.48)):
+ box(f"Hostel slipper {idx+1}",(x,11.98,.055),(.28,.48,.09),black,details,.04)
+# Water bottle and pen cup on the study desk.
+cyl("Steel water bottle body",(1.15,14.48,1.27),.058,.28,glass,details)
+cyl("Steel water bottle cap",(1.15,14.48,1.43),.035,.055,brass,details)
+cyl("Pen cup",(2.12,14.9,1.25),.07,.2,iron,details)
+for idx,x in enumerate((2.08,2.14,2.19)):
+ cyl(f"Study pen {idx+1}",(x,14.9,1.42),.009,.22,brass,details)
+# Ceiling fan and wall clock.
+cyl("Ceiling fan downrod",(0,13,3.38),.025,.36,brass,room)
+cyl("Ceiling fan motor",(0,13,3.17),.12,.18,iron,room)
+for idx,angle in enumerate((0,2*math.pi/3,4*math.pi/3)):
+ x=.48*math.cos(angle); y=13+.48*math.sin(angle)
+ blade=box(f"Ceiling fan blade {idx+1}",(x,y,3.2),(.9,.15,.035),oak2,details,.045); blade.rotation_euler[2]=angle
+cyl("Wall clock rim",(2.75,15.47,2.78),.22,.055,brass,details,(math.pi/2,0,0))
+cyl("Wall clock face",(2.75,15.435,2.78),.185,.02,linen,details,(math.pi/2,0,0))
+box("Wall clock hour hand",(2.75,15.405,2.83),(.018,.02,.11),black,details,.008)
+box("Wall clock minute hand",(2.79,15.402,2.78),(.1,.02,.015),black,details,.006)
+# A small plant on the shelf softens the room without obscuring the phone/student camera path.
+cyl("Shelf plant pot",(1.95,15.25,2.48),.12,.2,oak2,details)
+for idx,loc in enumerate(((1.86,15.25,2.72),(1.98,15.25,2.78),(2.05,15.25,2.7))):
+ bpy.ops.mesh.primitive_uv_sphere_add(segments=16,ring_count=8,radius=.12,location=loc)
+ leaf=bpy.context.object; leaf.name=f"Shelf plant leaf {idx+1}"; leaf.scale=(.55,.28,1.5); leaf.data.materials.append(green); put(leaf,details)
+
 # Lights and camera.
 def area(n,loc,power,color,size,target):
  d=bpy.data.lights.new(n,"AREA"); d.energy=power; d.color=color; d.shape="DISK"; d.size=size; o=bpy.data.objects.new(n,d); rig.objects.link(o); o.location=loc; o.rotation_euler=(Vector(target)-o.location).to_track_quat("-Z","Y").to_euler(); return o
@@ -117,7 +154,7 @@ area("Window fill",(-2.9,13.8,2.8),180,(.55,.72,1),2, (0,13.5,1))
 cd=bpy.data.cameras.new("Environment review camera"); cam=bpy.data.objects.new("Environment review camera",cd); rig.objects.link(cam); cam.location=(0,-7.5,2.55); cam.rotation_euler=(Vector((0,11,1.55))-cam.location).to_track_quat("-Z","Y").to_euler(); cd.lens=25; scene.camera=cam
 scene.render.engine="BLENDER_EEVEE_NEXT"; scene.eevee.taa_render_samples=32; scene.render.resolution_x=1600; scene.render.resolution_y=900; scene.render.resolution_percentage=100; scene.render.image_settings.file_format="PNG"; scene.render.filepath=PREVIEW; scene.world.color=(.055,.055,.055); scene.view_settings.view_transform="AgX"; cd.dof.use_dof=False
 scene.frame_start=1; scene.frame_end=240; scene.render.fps=30
-scene["SHH_environment_status"]="original-procedural-environment-blockout"; scene["SHH_quality_note"]="Original architectural blockout; not final photorealistic environment and contains no final student character."
+scene["SHH_environment_status"]="original-procedural-environment-detailed-review"; scene["SHH_quality_note"]="Original procedural architecture with PBR micro-surface materials and lived-in hostel props; final photorealistic quality review still required."
 bpy.ops.wm.save_as_mainfile(filepath=BLEND)
 if os.environ.get("SKIP_PREVIEW_RENDER") != "1":
  bpy.ops.render.render(write_still=True)
