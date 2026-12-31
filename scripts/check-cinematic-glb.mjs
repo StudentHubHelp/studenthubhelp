@@ -24,6 +24,13 @@ const entry = assertNames(path.join(base, "hostel-entry.glb"), ["Gate_Left", "Ga
 const room = assertNames(path.join(base, "hostel-room.glb"), ["Room_Key_Light"]);
 const student = assertNames(path.join(base, "student.glb"), ["Student_Rig", "Student_Body"]);
 const phone = assertNames(path.join(base, "phone.glb"), ["Phone_Body", "Phone_Screen"]);
+const runtimeLight = room.document.nodes.find((node) => node.name === "Room_Key_Light");
+if (!runtimeLight?.extensions?.KHR_lights_punctual) {
+  throw new Error("Room_Key_Light must export as a glTF punctual light (POINT/SPOT/DIRECTIONAL), not an unsupported Blender AREA light.");
+}
+if (!(room.document.extensionsUsed || []).includes("KHR_lights_punctual")) {
+  throw new Error("room GLB must declare KHR_lights_punctual for the runtime room light.");
+}
 const animationNames = new Set((student.document.animations || []).map((clip) => clip.name));
 for (const name of ["Breathing", "PhoneScroll", "HandIdle"]) {
   if (!animationNames.has(name)) throw new Error("student.glb is missing animation clip: " + name);
