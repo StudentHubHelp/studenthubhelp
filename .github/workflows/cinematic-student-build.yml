@@ -54,7 +54,13 @@ jobs:
 
       - name: Fetch pinned MPFB 2.0.18 source
         run: |
-          git clone --depth 1 --branch v2.0.18 https://github.com/makehumancommunity/mpfb2.git /tmp/mpfb2
+          if [[ -d /tmp/mpfb2/.git ]]; then
+            git -C /tmp/mpfb2 fetch --depth 1 origin tag v2.0.18
+            git -C /tmp/mpfb2 checkout --detach v2.0.18
+          else
+            rm -rf /tmp/mpfb2
+            git clone --depth 1 --branch v2.0.18 https://github.com/makehumancommunity/mpfb2.git /tmp/mpfb2
+          fi
           test "$(git -C /tmp/mpfb2 rev-parse HEAD)" = "d0a32e57a7f915cb2f2b95410e2117648c7bbb7e"
           cd /tmp/mpfb2/src
           zip -qr /tmp/mpfb2-extension.zip mpfb
