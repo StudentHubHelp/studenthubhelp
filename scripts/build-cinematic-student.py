@@ -54,9 +54,9 @@ AssetService.update_all_asset_lists()
 scene = bpy.context.scene
 student_col = bpy.data.collections.get("SHH_Student") or bpy.data.collections.new("SHH_Student")
 phone_col = bpy.data.collections.get("SHH_Phone") or bpy.data.collections.new("SHH_Phone")
-if student_col.name not in scene.collection.children:
+if student_col not in scene.collection.children:
     scene.collection.children.link(student_col)
-if phone_col.name not in scene.collection.children:
+if phone_col not in scene.collection.children:
     scene.collection.children.link(phone_col)
 
 before = set(bpy.data.objects)
