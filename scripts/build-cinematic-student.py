@@ -155,11 +155,11 @@ def pose_bone(name, axis, angle):
 
 rig_type = RigService.identify_rig(rig)
 pose_candidates = [
-    "callharvey3d_sittingnatural",
-    "callharvey3d_sittingdefault",
     "anrico_sitting03",
     "anrico_sitting02",
-    "anrico_sitting04"
+    "anrico_sitting04",
+    "callharvey3d_sittingdefault",
+    "callharvey3d_sittingnatural"
 ]
 pose_file = None
 pose_extension = None
@@ -227,6 +227,9 @@ if pose_extension == ".bvh":
             best_score, best_frame = score, frame
     scene.frame_set(best_frame)
     print("BVH_SOURCE_FRAME", best_frame, "RANGE", frame_start, frame_end, "SIT_SCORE", round(best_score, 4))
+    root_source_bone = source_rig.pose.bones.get("root")
+    if root_source_bone:
+        print("BVH_ROOT_LOCATION", tuple(round(v, 4) for v in root_source_bone.location))
     print("BVH_SOURCE_BONES", ",".join(bone.name for bone in source_rig.pose.bones))
     print("BVH_LEG_BONES", ",".join(bone.name for bone in source_rig.pose.bones if any(token in bone.name.lower() for token in ("leg", "thigh", "calf", "hip", "ankle", "foot"))))
     for source_name in ("thigh.L", "thigh.R", "upperleg01.L", "upperleg01.R", "calf.L", "calf.R", "lowerleg01.L", "lowerleg01.R", "upperarm01.L", "lowerarm01.L", "wrist.L"):
@@ -256,6 +259,7 @@ if pose_extension == ".bvh":
         if source_bone and target_bone:
             target_bone.rotation_mode = "XYZ"
             target_bone.rotation_euler = source_bone.rotation_euler.copy()
+            target_bone.location = source_bone.location.copy()
             copied_pose_bones.append(source_name + "->" + target_name)
     print("BVH_MAPPED_BONES", ",".join(copied_pose_bones))
     bpy.ops.object.mode_set(mode="OBJECT")
@@ -278,9 +282,11 @@ for debug_bone in ("thigh_l", "calf_l", "upperarm_l", "lowerarm_l"):
 print("STUDENT_POSE=" + os.path.basename(pose_file))
 print("STUDENT_RIG_TYPE=" + rig_type)
 
-# Tint the CC0 bronze skin texture slightly warmer so it reads naturally under hostel lighting.
-for skin_material in bpy.data.materials:
-    if not any(token in skin_material.name.lower() for token in ("skin", "toigo", "bronze")):
+# Tint the human body material slots; MPFB's material names are not guaranteed to include the source skin filename.
+body_materials = [material for material in human.data.materials if material]
+print("STUDENT_BODY_MATERIALS=" + ",".join(material.name for material in body_materials))
+for skin_material in body_materials:
+    if any(token in skin_material.name.lower() for token in ("eye", "teeth", "mouth", "hair", "tongue")):
         continue
     if not skin_material.use_nodes or not skin_material.node_tree:
         continue
