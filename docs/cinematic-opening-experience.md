@@ -89,7 +89,7 @@ Create one coherent art-directed scene package with these deliverables:
 
 ### Current production limitation
 
-A free Blender 4.2.3 headless runtime is now running in GitHub Actions. The original procedural hostel architecture blockout has been generated as a native `.blend` scene with a preview PNG and uploaded as the `studenthubhelp-original-hostel-environment-blockout` workflow artifact. This is an architectural blockout only: it has not yet passed visual review and is not the final photorealistic environment. The rigged seated student, phone model/screen, named animation clips, and final optimized GLB exports are still outstanding. Do not enable the intro or mark Phase 3 complete until those assets exist and pass review.
+A free Blender 4.2.3 headless runtime is now running in GitHub Actions. The original procedural hostel architecture blockout has been generated as a native `.blend` scene with a preview PNG and uploaded as the `studenthubhelp-original-hostel-environment-blockout` workflow artifact. The preview has been visually inspected: the gate/corridor/room composition is readable, but the result remains a stylized architectural blockout rather than a final photorealistic environment. A pinned MPFB 2.0.18 pipeline plus CC0 skin, hair, shirt, trouser and shoe packs has been added to GitHub Actions. The first character/phone build is running; its seated pose, rig, animation clips and GLB exports are not accepted until the output artifact is inspected. Do not enable the intro or mark Phase 3 complete until those assets exist and pass review.
 
 ## Asset quality and optimization gates
 
@@ -127,7 +127,7 @@ A free Blender 4.2.3 headless runtime is now running in GitHub Actions. The orig
 
 1. Existing website audit — completed separately.
 2. 3D scene blueprint — completed in this document.
-3. Production 3D asset creation and licensing — in progress; original architectural blockout generated in GitHub Actions, visual review and final environment plus rigged student/phone/animation assets still pending.
+3. Production 3D asset creation and licensing — in progress; original architectural blockout generated and visually inspected. A pinned MPFB 2.0.18 + CC0 skin/hair/clothing workflow is running in GitHub Actions to generate the first rigged student, phone, named idle clips and modular GLB prototypes. Character output and export remain unverified until the workflow artifact is inspected.
 4. Scroll timeline/controller — isolated implementation scaffold committed; requires model-contract and browser validation.
 5. Live Homepage screen/reveal integration — intentionally not wired into `index.html` until assets and visual QA are ready.
 6. Responsive/performance optimization — scoped CSS and rendering safeguards added; device profiling remains pending.
