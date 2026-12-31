@@ -89,7 +89,7 @@ Create one coherent art-directed scene package with these deliverables:
 
 ### Current production limitation
 
-No Blender/3D authoring runtime or rigged-character generation tool is connected to this session. The custom-scene decision and production specification can be committed, but the actual realistic rigged GLB files cannot honestly be claimed as created until a Blender-capable production environment or 3D artist deliverables are available. Do not enable the intro or mark Phase 3 complete without those files.
+A free Blender 4.2.3 headless runtime is now running in GitHub Actions. The original procedural hostel architecture blockout has been generated as a native `.blend` scene with a preview PNG and uploaded as the `studenthubhelp-original-hostel-environment-blockout` workflow artifact. This is an architectural blockout only: it has not yet passed visual review and is not the final photorealistic environment. The rigged seated student, phone model/screen, named animation clips, and final optimized GLB exports are still outstanding. Do not enable the intro or mark Phase 3 complete until those assets exist and pass review.
 
 ## Asset quality and optimization gates
 
@@ -127,7 +127,7 @@ No Blender/3D authoring runtime or rigged-character generation tool is connected
 
 1. Existing website audit — completed separately.
 2. 3D scene blueprint — completed in this document.
-3. Production 3D asset creation and licensing — blocked; no approved matching GLB assets have been added yet.
+3. Production 3D asset creation and licensing — in progress; original architectural blockout generated in GitHub Actions, visual review and final environment plus rigged student/phone/animation assets still pending.
 4. Scroll timeline/controller — isolated implementation scaffold committed; requires model-contract and browser validation.
 5. Live Homepage screen/reveal integration — intentionally not wired into `index.html` until assets and visual QA are ready.
 6. Responsive/performance optimization — scoped CSS and rendering safeguards added; device profiling remains pending.
