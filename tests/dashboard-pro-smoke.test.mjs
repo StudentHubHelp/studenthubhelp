@@ -193,3 +193,26 @@ test("owner startup reuses the profile already fetched and authorized by checkAu
   assert.match(owner, /async function loadProfile\(refresh=true\)/);
   assert.match(init, /loadProfile\(false\)/);
 });
+
+test("owner mobile navigation replaces the hamburger and preserves access to all dashboard sections", () => {
+  assert.doesNotMatch(owner, /id="ownerMobileMenuButton"/);
+  assert.match(owner, /id="ownerMobileMoreButton"/);
+  for (const section of ["overview","properties","bookings","profile"]) {
+    assert.match(owner, new RegExp(`data-owner-mobile-section="${section}"`));
+  }
+  assert.match(owner, /function openOwnerMobileSidebar\(\)/);
+  assert.match(owner, /ownerMobileMenuButton\?\.addEventListener\("click"/);
+  assert.match(owner, /class="owner-mobile-nav"/);
+  assert.match(owner, /data-section="verification"/);
+  assert.match(owner, /data-section="add-listing"/);
+  assert.match(owner, /data-section="claim"/);
+  assert.match(owner, /data-section="requests"/);
+});
+
+test("owner mobile sidebar overlay does not blur the dashboard", async () => {
+  const ui = await readFile(new URL("../owner-dashboard-ui.css", import.meta.url), "utf8");
+  assert.match(ui, /backdrop-filter:none!important/);
+  assert.match(ui, /owner-mobile-nav/);
+  assert.match(ui, /env\(--safe-area-inset-bottom\)|env\(safe-area-inset-bottom\)/);
+  assert.match(ui, /\.mobile-menu\{display:none!important\}/);
+});
