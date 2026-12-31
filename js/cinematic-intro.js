@@ -40,15 +40,21 @@ function createHost() {
       <div class="shh-cinematic-screen-preview"></div>
       <div class="shh-cinematic-vignette"></div>
     </div>
-    <button class="shh-cinematic-skip" type="button">Skip intro <span aria-hidden="true">↗</span></button>
     <p class="shh-cinematic-hint" aria-hidden="true">Scroll to enter</p>
   `;
-  document.body.append(host);
+  const skip = document.createElement("button");
+  skip.className = "shh-cinematic-skip";
+  skip.type = "button";
+  skip.setAttribute("aria-label", "Skip intro");
+  skip.innerHTML = 'Skip intro <span aria-hidden="true">↗</span>';
+  host._skipButton = skip;
+  document.body.append(host, skip);
   return host;
 }
 
 function revealHomepage(host) {
   if (!host || !host.isConnected) return;
+  host._skipButton?.remove();
   host.classList.add("is-revealing");
   window.setTimeout(() => {
     host.remove();
@@ -64,7 +70,7 @@ async function start() {
 
   const host = createHost();
   const canvas = host.querySelector("canvas");
-  const skip = host.querySelector(".shh-cinematic-skip");
+  const skip = host._skipButton;
   let renderer;
   let disposed = false;
   let mixers = [];
@@ -88,6 +94,7 @@ async function start() {
     disposed = true;
     if (trigger) trigger.kill(true);
     if (ambientLight) ambientLight.kill();
+    host._skipButton?.remove();
     if (renderer) {
       renderer.setAnimationLoop(null);
       renderer.dispose();
