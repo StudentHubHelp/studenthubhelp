@@ -2,7 +2,7 @@ import os
 import sys
 import bpy
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(bpy.data.filepath), ".."))
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 OUT = os.path.join(ROOT, "assets", "cinematic")
 os.makedirs(OUT, exist_ok=True)
 
