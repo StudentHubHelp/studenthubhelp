@@ -341,7 +341,7 @@ bpy.context.view_layer.update()
 left_hand = rig.matrix_world @ rig.pose.bones["hand_l"].matrix
 right_hand = rig.matrix_world @ rig.pose.bones["hand_r"].matrix
 print("PHONE_HAND_POSITIONS", tuple(round(v, 4) for v in left_hand.translation), tuple(round(v, 4) for v in right_hand.translation))
-phone_center = left_hand.translation.copy()
+phone_center = right_hand.translation.copy()
 phone_center.y -= 0.045
 phone_center.z += 0.015
 print("PHONE_CENTER_FROM_POSE=" + str(tuple(round(v, 4) for v in phone_center)))
