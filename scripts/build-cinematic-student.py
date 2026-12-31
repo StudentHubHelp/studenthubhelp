@@ -60,7 +60,7 @@ if scene.collection.children.get(phone_col.name) is None:
 before = set(bpy.data.objects)
 human = HumanService.create_human()
 # South Asian appearance target blend; this is a fictional character design choice.
-for key, value in (("african", 0.0), ("asian", 0.72), ("caucasian", 0.28), ("gender", 0.0), ("age", 0.14)):
+for key, value in (("african", 0.0), ("asian", 0.72), ("caucasian", 0.28), ("gender", 0.0), ("age", 0.08)):
     try:
         HumanObjectProperties.set_value(key, value, entity_reference=human)
     except Exception as exc:
@@ -282,7 +282,17 @@ for debug_bone in ("thigh_l", "calf_l", "upperarm_l", "lowerarm_l"):
 print("STUDENT_POSE=" + os.path.basename(pose_file))
 print("STUDENT_RIG_TYPE=" + rig_type)
 
-# Tint the human body material slots; MPFB's material names are not guaranteed to include the source skin filename.
+# The chosen CC0 sitting pose has one arm tucked behind the torso; mirror the forward phone-supporting arm.
+for source_name, target_name in (("clavicle_l", "clavicle_r"), ("upperarm_l", "upperarm_r"), ("lowerarm_l", "lowerarm_r"), ("hand_l", "hand_r")):
+    source_bone = rig.pose.bones.get(source_name)
+    target_bone = rig.pose.bones.get(target_name)
+    if source_bone and target_bone:
+        source_rotation = source_bone.rotation_euler
+        target_bone.rotation_mode = "XYZ"
+        target_bone.rotation_euler = (source_rotation.x, -source_rotation.y, -source_rotation.z)
+        print("STUDENT_MIRRORED_PHONE_ARM", source_name, "->", target_name)
+
+# Tint the human body material slots; MPFB's material names are not guaranteed to include the source skin filename. MPFB's material names are not guaranteed to include the source skin filename.
 body_materials = [material for material in human.data.materials if material]
 print("STUDENT_BODY_MATERIALS=" + ",".join(material.name for material in body_materials))
 for skin_material in body_materials:
@@ -301,7 +311,7 @@ for skin_material in body_materials:
         tint.name = "StudentHubHelp warm bronze skin tint"
         tint.blend_type = "MULTIPLY"
         tint.inputs[0].default_value = 1.0
-        tint.inputs[2].default_value = (0.82, 0.64, 0.48, 1.0)
+        tint.inputs[2].default_value = (0.74, 0.56, 0.42, 1.0)
         skin_material.node_tree.links.remove(incoming)
         skin_material.node_tree.links.new(source_socket, tint.inputs[1])
         skin_material.node_tree.links.new(tint.outputs["Color"], base_socket)
@@ -309,6 +319,32 @@ for skin_material in body_materials:
         base_socket.default_value = (0.52, 0.34, 0.24, 1.0)
     skin_material.diffuse_color = (0.52, 0.34, 0.24, 1.0)
     print("STUDENT_SKIN_TINT=" + skin_material.name)
+
+# Use a dark natural hair color rather than the grey placeholder material.
+print("STUDENT_ALL_MATERIALS=" + ",".join(material.name for material in bpy.data.materials))
+for hair_object in bpy.data.objects:
+    if "hair" not in hair_object.name.lower() or not hasattr(hair_object.data, "materials"):
+        continue
+    for hair_material in hair_object.data.materials:
+        if not hair_material or not hair_material.use_nodes or not hair_material.node_tree:
+            continue
+        hair_bsdf = next((node for node in hair_material.node_tree.nodes if node.type == "BSDF_PRINCIPLED"), None)
+        if not hair_bsdf:
+            continue
+        hair_base = hair_bsdf.inputs.get("Base Color")
+        hair_link = next((link for link in hair_material.node_tree.links if link.to_socket == hair_base), None)
+        if hair_link:
+            source_socket = hair_link.from_socket
+            hair_tint = hair_material.node_tree.nodes.new("ShaderNodeMixRGB")
+            hair_tint.blend_type = "MULTIPLY"
+            hair_tint.inputs[0].default_value = 1.0
+            hair_tint.inputs[2].default_value = (0.10, 0.055, 0.025, 1.0)
+            hair_material.node_tree.links.remove(hair_link)
+            hair_material.node_tree.links.new(source_socket, hair_tint.inputs[1])
+            hair_material.node_tree.links.new(hair_tint.outputs["Color"], hair_base)
+        else:
+            hair_base.default_value = (0.025, 0.015, 0.008, 1.0)
+        print("STUDENT_HAIR_TINT=" + hair_material.name)
 
 # Put the phone exactly between the posed hands, slightly forward toward the camera.
 bpy.context.view_layer.update()
