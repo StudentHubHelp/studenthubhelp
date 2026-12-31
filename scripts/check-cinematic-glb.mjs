@@ -35,6 +35,13 @@ if (!screenMesh?.primitives?.some((primitive) => primitive.attributes?.TEXCOORD_
 }
 const files = ["hostel-entry.glb", "hostel-room.glb", "student.glb", "phone.glb"];
 const sizes = Object.fromEntries(files.map((name) => [name, fs.statSync(path.join(base, name)).size]));
+const totalBytes = Object.values(sizes).reduce((sum, size) => sum + size, 0);
+if (sizes["hostel-entry.glb"] > 3 * 1024 * 1024) {
+  throw new Error("Initial gate/corridor GLB exceeds the 3 MB mobile budget.");
+}
+if (totalBytes > 8 * 1024 * 1024) {
+  throw new Error("Total optional GLB payload exceeds the 8 MB budget: " + totalBytes);
+}
 console.log("CINEMATIC_GLB_CONTRACT_PASS", JSON.stringify({
   nodes: { entry: [...entry.names], room: [...room.names], student: [...student.names], phone: [...phone.names] },
   animations: [...animationNames],
