@@ -10,15 +10,6 @@ const REQUIRED_ASSETS = [
   "phone.glb",
   "homepage-screen.webp"
 ];
-const SCENE_RANGES = Object.freeze({
-  gate: [0, 0.15],
-  room: [0.15, 0.35],
-  student: [0.35, 0.55],
-  phone: [0.55, 0.75],
-  expansion: [0.75, 0.95],
-  reveal: [0.95, 1]
-});
-
 const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
 let cleanupCurrent = null;
 
@@ -75,7 +66,6 @@ async function start() {
   const canvas = host.querySelector("canvas");
   const skip = host.querySelector(".shh-cinematic-skip");
   let renderer;
-  let raf = 0;
   let disposed = false;
   let mixers = [];
   let clock;
@@ -93,7 +83,6 @@ async function start() {
   const dispose = () => {
     if (disposed) return;
     disposed = true;
-    if (raf) cancelAnimationFrame(raf);
     if (trigger) trigger.kill(true);
     if (renderer) {
       renderer.setAnimationLoop(null);
