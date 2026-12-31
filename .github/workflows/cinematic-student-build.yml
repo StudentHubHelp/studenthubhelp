@@ -116,6 +116,7 @@ jobs:
       - name: Generate rigged student and phone scene
         env:
           MPFB_ASSET_PACK_DIR: /tmp/mpfb-packs
+          SHH_STUDENT_POSE: callharvey3d_sittingnatural
           SKIP_STUDENT_PREVIEW_RENDER: "1"
         run: |
           "$RUNNER_TEMP/blender/blender" -b production/cinematic/studenthubhelp-environment-blockout.blend --python scripts/build-cinematic-student.py
@@ -133,6 +134,15 @@ jobs:
           test -s assets/cinematic/hostel-room.glb
           test -s assets/cinematic/student.glb
           test -s assets/cinematic/phone.glb
+          ls -lh assets/cinematic/*.glb
+
+      - name: Optimize and validate cinematic GLB payloads
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix /tmp/gltf-transform @gltf-transform/cli@4.2.1
+          GLTF_TRANSFORM_BIN=/tmp/gltf-transform/node_modules/.bin/gltf-transform node scripts/optimize-cinematic-assets.mjs
+          node scripts/check-cinematic-glb.mjs
           ls -lh assets/cinematic/*.glb
 
       - name: Upload Blender sources, previews and GLB prototypes
