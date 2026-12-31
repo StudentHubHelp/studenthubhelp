@@ -53,6 +53,9 @@ for panel_name, hinge_name in (("Gate_Left_Panel","Gate_Left"),("Gate_Right_Pane
  obj=bpy.data.objects.get(panel_name); hinge=bpy.data.objects.get(hinge_name)
  if obj and hinge:
   world=obj.matrix_world.copy(); obj.parent=hinge; obj.matrix_world=world
+for obj in list(details.objects):
+ if obj.name.startswith("Gate L") or obj.name.startswith("Gate R"):
+  if obj.name not in entry.objects: entry.objects.link(obj)
 
 # Corridor volume and architectural rhythm.
 box("Corridor floor",(0,5,-.02),(7,11,.25),stone,corridor)
