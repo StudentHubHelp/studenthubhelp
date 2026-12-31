@@ -64,7 +64,34 @@ Required production assets:
 
 All models must be original, licensed for commercial use, or accompanied by documented redistribution rights. No unverified third-party model URLs.
 
-### Asset quality and optimization gates
+### Custom production approach (approved)
+
+The user selected a fully custom scene. Do not assemble the final scene from downloaded stock models or substitute a generated still image for a 3D asset.
+
+### Custom build package
+
+Create one coherent art-directed scene package with these deliverables:
+
+1. **Environment:** original hostel gate and corridor, then a connected Indian student hostel room. Keep architecture, materials, scale and lighting consistent across the camera path.
+2. **Student:** original realistic Indian college-student character, seated naturally on a hostel bed, with student-appropriate everyday clothing. The character must be rigged and include subtle breathing plus hand/wrist/finger phone-use motion.
+3. **Phone:** original smartphone model with a clean UV screen plane. Screen perspective must match the camera approach and carry the current Homepage preview.
+4. **Animation:** named clips from the node contract above, with the camera controlled separately by scroll progress.
+5. **Export:** optimized GLB/KTX2 outputs, source Blender project files, texture sources, license/asset provenance note, and preview renders for mobile and desktop.
+
+### Production workflow
+
+- Build in Blender using original geometry/materials and a custom rig; use procedural geometry only for environment blockout, never as a substitute for the final realistic student.
+- Work from a single scale/origin/camera specification so the gate, room, student and phone align without runtime guesswork.
+- Produce low-poly/retopologized game-ready meshes, bake details into optimized textures, then export GLB with Meshopt/Draco and KTX2 where supported.
+- Render review frames at the six timeline milestones and at the required viewport sizes before accepting the package.
+- Keep Blender source project files and export scripts in a separate production-artifact location or release artifact; do not commit large unoptimized source textures to the website repository.
+- Add the final GLBs only after visual review, animation validation, payload measurement and rights confirmation.
+
+### Current production limitation
+
+No Blender/3D authoring runtime or rigged-character generation tool is connected to this session. The custom-scene decision and production specification can be committed, but the actual realistic rigged GLB files cannot honestly be claimed as created until a Blender-capable production environment or 3D artist deliverables are available. Do not enable the intro or mark Phase 3 complete without those files.
+
+## Asset quality and optimization gates
 
 - GLB with mesh compression (Draco or Meshopt) and KTX2 textures where supported.
 - Target initial 3D payload: <= 3 MB on mobile; total optional assets <= 8 MB.
