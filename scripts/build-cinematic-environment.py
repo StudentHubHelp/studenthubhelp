@@ -92,5 +92,9 @@ cd=bpy.data.cameras.new("Environment review camera"); cam=bpy.data.objects.new("
 scene.render.engine="BLENDER_EEVEE_NEXT"; scene.eevee.taa_render_samples=32; scene.render.resolution_x=1600; scene.render.resolution_y=900; scene.render.resolution_percentage=100; scene.render.image_settings.file_format="PNG"; scene.render.filepath=PREVIEW; scene.world.color=(.12,.12,.12); scene.view_settings.view_transform="AgX"; cd.dof.use_dof=False
 scene.frame_start=1; scene.frame_end=240; scene.render.fps=30
 scene["SHH_environment_status"]="original-procedural-environment-blockout"; scene["SHH_quality_note"]="Original architectural blockout; not final photorealistic environment and contains no final student character."
-bpy.ops.wm.save_as_mainfile(filepath=BLEND); bpy.ops.render.render(write_still=True)
+bpy.ops.wm.save_as_mainfile(filepath=BLEND)
+if os.environ.get("SKIP_PREVIEW_RENDER") != "1":
+ bpy.ops.render.render(write_still=True)
+else:
+ print("ENVIRONMENT_PREVIEW_RENDER_SKIPPED_FOR_STUDENT_ASSET_BUILD")
 print("ENVIRONMENT_BLEND="+BLEND); print("ENVIRONMENT_PREVIEW="+PREVIEW); print("ENVIRONMENT_OBJECTS="+str(len(bpy.data.objects)))
