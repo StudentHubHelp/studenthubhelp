@@ -164,7 +164,7 @@ pose_candidates = [
 pose_file = None
 pose_extension = None
 pose_pack_files = []
-for walk_root, _, walk_files in os.walk(ASSET_DIR):
+for walk_root, _, walk_files in os.walk(user_data):
     pose_pack_files.extend(os.path.join(walk_root, name) for name in walk_files if name.lower().endswith((".bvh", ".json")))
 print("POSE_PACK_FILES=" + ",".join(sorted(os.path.basename(name) for name in pose_pack_files)[:80]))
 for candidate in pose_candidates:
@@ -180,7 +180,7 @@ for candidate in pose_candidates:
     if pose_file:
         break
 if pose_file is None:
-    raise RuntimeError("No CC0 sitting pose file found in downloaded Poses 01 pack under " + ASSET_DIR)
+    raise RuntimeError("No CC0 sitting pose file found in downloaded Poses 01 pack under " + user_data)
 bpy.context.view_layer.objects.active = rig
 rig.select_set(True)
 if pose_extension == ".bvh":
