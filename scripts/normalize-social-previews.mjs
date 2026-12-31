@@ -76,7 +76,7 @@ function normalize(html, file) {
 
   const rootSlug = !relative.includes('/') && relative.endsWith('.html') ? relative.slice(0, -5) : '';
   const citySlug = relative === 'student-cities.html' ? 'Student Cities' : (CITY_PREVIEW_SLUGS.has(rootSlug) ? rootSlug : '');
-  const imageAlt = isTop5 && existingOgAlt ? existingOgAlt : (isPropertyPage ? 'Property listing image for ' + title + ' on StudentHubHelp' : (citySlug ? 'StudentHubHelp ' + citySlug + ' student city guide' : 'StudentHubHelp logo and student services'));
+  const imageAlt = isTop5 && existingOgAlt ? existingOgAlt : (isPropertyPage ? 'Property listing image for ' + title + ' on StudentHubHelp' : (citySlug ? 'StudentHubHelp ' + citySlug + ' student city guide' : 'StudentHubHelp branded student services banner'));
   const metas = [
     [/\bproperty=["']og:image["']/i, 'property="og:image"', shareImage],
     [/\bname=["']twitter:image["']/i, 'name="twitter:image"', shareImage],
