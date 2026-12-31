@@ -181,8 +181,8 @@ for candidate in pose_candidates:
         break
 if pose_file is None:
     raise RuntimeError("No CC0 sitting pose file found in downloaded Poses 01 pack under " + user_data)
-bpy.context.view_layer.objects.active = rig
-rig.select_set(True)
+bpy.ops.object.select_all(action="DESELECT")
+bpy.context.view_layer.objects.active = None
 if pose_extension == ".bvh":
     if not hasattr(bpy.ops.import_anim, "bvh"):
         raise RuntimeError("Blender BVH importer was not enabled before applying sitting pose")
@@ -193,7 +193,13 @@ else:
     bpy.ops.object.mode_set(mode="POSE")
     RigService.set_pose_from_dict(rig, seated_pose, from_rest_pose=True)
     bpy.ops.object.mode_set(mode="OBJECT")
+bpy.context.view_layer.objects.active = rig
+rig.select_set(True)
 bpy.context.view_layer.update()
+for debug_bone in ("thigh_l", "calf_l", "upperarm_l", "lowerarm_l"):
+    debug_pose_bone = rig.pose.bones.get(debug_bone)
+    if debug_pose_bone:
+        print("STUDENT_POSE_ROT", debug_bone, tuple(round(v, 4) for v in debug_pose_bone.rotation_euler))
 print("STUDENT_POSE=" + os.path.basename(pose_file))
 print("STUDENT_RIG_TYPE=" + rig_type)
 
