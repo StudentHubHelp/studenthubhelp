@@ -221,6 +221,7 @@ if pose_extension == ".bvh":
     bpy.ops.object.mode_set(mode="EDIT")
     source_rolls = {bone.name: bone.roll for bone in source_rig.data.edit_bones}
     bpy.ops.object.mode_set(mode="OBJECT")
+    bpy.ops.object.select_all(action="DESELECT")
     bpy.context.view_layer.objects.active = rig
     rig.select_set(True)
     bpy.ops.object.mode_set(mode="EDIT")
