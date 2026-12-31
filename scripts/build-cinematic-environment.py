@@ -32,13 +32,28 @@ def txt(body,n,loc,size,m,c):
 # Forecourt and branded gate.
 box("Exterior forecourt",(0,-1,-.18),(12,5,.35),stone,entry,.08)
 box("Left entry pier",(-3.55,0,2),(.55,.7,4),cream,entry); box("Right entry pier",(3.55,0,2),(.55,.7,4),cream,entry); box("Entry lintel",(0,0,3.85),(7.6,.7,.45),cream,entry)
-box("Gate_Left",(-2.15,.38,1.65),(1.85,.12,3),iron,entry,.07); box("Gate_Right",(2.15,.38,1.65),(1.85,.12,3),iron,entry,.07)
+box("Gate_Left_Panel",(-2.15,.38,1.65),(1.85,.12,3),iron,entry,.07); box("Gate_Right_Panel",(2.15,.38,1.65),(1.85,.12,3),iron,entry,.07)
 for side,x0 in (("L",-2.15),("R",2.15)):
  for i in range(7): box(f"Gate {side} bar {i+1}",(x0-.78+i*.26,.27,1.65),(.045,.12,2.75),brass,details,.012)
  box(f"Gate {side} top rail",(x0,.25,3),(1.7,.16,.09),brass,details,.015); box(f"Gate {side} lower rail",(x0,.25,.3),(1.7,.16,.09),brass,details,.015)
 box("Brand plaque",(0,-.39,3.35),(2.7,.13,.55),iron,entry,.05)
 txt("StudentHubHelp","StudentHubHelp gate lettering",(-1.18,-.47,3.25),.28,linen,details)
 txt("STUDENT RESIDENCE","Residence subtitle",(-.82,-.475,3.05),.105,brass,details)
+# Hinge pivots are separate named nodes so the runtime can open each gate leaf from its jamb.
+def gate_hinge(name, location, prefix):
+ bpy.ops.object.empty_add(type="PLAIN_AXES", location=location)
+ hinge=bpy.context.object; hinge.name=name; hinge.empty_display_size=.22; put(hinge,entry)
+ for obj in list(bpy.context.scene.objects):
+  if obj is hinge: continue
+  if obj.name == prefix or obj.name.startswith(prefix):
+   world=obj.matrix_world.copy(); obj.parent=hinge; obj.matrix_world=world
+gate_hinge("Gate_Left",(-3.075,.38,0),"Gate L")
+gate_hinge("Gate_Right",(3.075,.38,0),"Gate R")
+for panel_name, hinge_name in (("Gate_Left_Panel","Gate_Left"),("Gate_Right_Panel","Gate_Right")):
+ obj=bpy.data.objects.get(panel_name); hinge=bpy.data.objects.get(hinge_name)
+ if obj and hinge:
+  world=obj.matrix_world.copy(); obj.parent=hinge; obj.matrix_world=world
+
 # Corridor volume and architectural rhythm.
 box("Corridor floor",(0,5,-.02),(7,11,.25),stone,corridor)
 box("Corridor left wall",(-3.45,5,1.8),(.25,11,3.6),ivory,corridor); box("Corridor right wall",(3.45,5,1.8),(.25,11,3.6),ivory,corridor); box("Corridor ceiling",(0,5,3.62),(7,11,.22),cream,corridor)
