@@ -1,0 +1,58 @@
+name: Cinematic Blender asset export
+
+on:
+  workflow_dispatch:
+    inputs:
+      blender_version:
+        description: "Blender release (must match artist project)"
+        required: true
+        default: "4.2.3"
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout production branch and LFS assets
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          lfs: true
+
+      - name: Download Blender
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${{ inputs.blender_version }}"
+          case "$VERSION" in
+            4.2.3) SERIES="Blender4.2" ;;
+            *) echo "Unapproved Blender version: $VERSION"; exit 1 ;;
+          esac
+          curl --fail --location --retry 3 "https://download.blender.org/release/$SERIES/blender-$VERSION-linux-x64.tar.xz" -o /tmp/blender.tar.xz
+          mkdir -p "$RUNNER_TEMP/blender"
+          tar -xJf /tmp/blender.tar.xz -C "$RUNNER_TEMP/blender" --strip-components=1
+          "$RUNNER_TEMP/blender/blender" --version
+
+      - name: Require artist source project
+        shell: bash
+        run: |
+          test -s production/cinematic/studenthubhelp-cinematic.blend || {
+            echo "::error::Artist .blend source is not present. Add the approved source project through Git LFS before exporting."
+            exit 1
+          }
+
+      - name: Export and validate GLB assets
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/blender/blender" -b production/cinematic/studenthubhelp-cinematic.blend --python scripts/export-cinematic-assets.py
+          node scripts/check-cinematic-intro.mjs
+
+      - name: Upload exported 3D assets
+        uses: actions/upload-artifact@ea8e3f3ab2a9e6f2b6b4f4f6f4f3b6f4f4f4f4f4 # v4 placeholder
+        with:
+          name: studenthubhelp-cinematic-glb
+          path: assets/cinematic/*.glb
+          if-no-files-found: error
+          retention-days: 30
