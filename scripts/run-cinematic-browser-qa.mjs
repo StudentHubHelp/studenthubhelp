@@ -161,6 +161,7 @@ try {
   await actual.waitForFunction(() => document.querySelector(".shh-cinematic-intro")?.dataset.screenTextureLoaded === "true", null, { timeout: 20000 });
   await actual.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await actual.waitForFunction(() => !document.querySelector(".shh-cinematic-intro"), null, { timeout: 20000 });
+  await actual.waitForFunction(() => window.scrollY <= 2, null, { timeout: 5000 });
   const revealedHomepage = await actual.evaluate(() => ({
     header: Boolean(document.querySelector("header")),
     main: Boolean(document.querySelector("main")),
