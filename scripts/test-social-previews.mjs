@@ -4,11 +4,12 @@ import path from 'node:path';
 const ROOT = process.cwd();
 const read = (file) => readFile(path.join(ROOT, file), 'utf8');
 function tags(html, key, attribute) {
-  return [...html.matchAll(/<meta\\b[^>]*>/gi)].map(x => x[0]).filter(tag => tag.includes(attribute + '=\"' + key + '\"') || tag.includes(attribute + '=\'' + key + '\''));
+  return html.split('<meta').slice(1).map(part => '<meta' + part.split('>')[0] + '>').filter(tag => tag.includes(attribute + '=\"' + key + '\"') || tag.includes(attribute + '=\'' + key + '\''));
 }
 function value(html, key, attribute) {
   const tag = tags(html, key, attribute)[0] || '';
-  return (tag.match(/\\bcontent=[\"']([^\"']*)[\"']/i) || [,''])[1];
+  const match = tag.match(/content=\"([^\"]*)\"/i) || tag.match(/content='([^']*)'/i);
+  return match ? match[1] : '';
 }
 async function checkPage(file, expected) {
   const html = await read(file);
@@ -23,7 +24,6 @@ async function checkPage(file, expected) {
   assert.ok(value(html, 'og:url', 'property').startsWith('https://studenthubhelp.in/'), file + ': missing canonical og:url');
   assert.equal(value(html, 'og:site_name', 'property'), 'StudentHubHelp', file + ': missing site name');
   if (expected) assert.ok(og.includes(expected), file + ': expected image ' + expected + ', got ' + og);
-  return og;
 }
 const master = await readFile(path.join(ROOT, 'share-preview.png'));
 assert.equal(master.toString('hex', 0, 8), '89504e470d0a1a0a', 'Master preview must be PNG');
@@ -46,7 +46,7 @@ for (const slug of ['hostels','tiffin','libraries','cafes','bookstores']) {
 const manifest = JSON.parse(await read('property-pages-manifest.json'));
 let checked = 0;
 for (const url of manifest.generatedUrls || []) {
-  const file = path.join(ROOT, decodeURIComponent(new URL(url).pathname).replace(/^\\//, ''), 'index.html');
+  const file = path.join(ROOT, decodeURIComponent(new URL(url).pathname).slice(1), 'index.html');
   const html = await readFile(file, 'utf8');
   const og = value(html, 'og:image', 'property');
   assert.ok(og.startsWith('https://'), file + ': property image must be HTTPS');
