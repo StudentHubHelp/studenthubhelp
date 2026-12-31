@@ -186,10 +186,60 @@ bpy.context.view_layer.objects.active = None
 if pose_extension == ".bvh":
     if not hasattr(bpy.ops.import_anim, "bvh"):
         raise RuntimeError("Blender BVH importer was not enabled before applying sitting pose")
-    AnimationService.import_bvh_file_as_pose(rig, pose_file)
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = None
+    bpy.ops.import_anim.bvh(filepath=pose_file, axis_forward="Y", axis_up="Z", rotate_mode="XYZ")
+    source_rig = bpy.context.object
+    if not source_rig or source_rig.type != "ARMATURE":
+        raise RuntimeError("BVH import did not create a source armature")
+    source_action = source_rig.animation_data.action if source_rig.animation_data else None
+    if source_action:
+        frame_start, frame_end = [int(round(v)) for v in source_action.frame_range]
+    else:
+        frame_start = frame_end = scene.frame_current
+    best_frame = frame_start
+    best_score = -1.0
+    for frame in range(frame_start, frame_end + 1):
+        scene.frame_set(frame)
+        score = 0.0
+        for bone_name in ("thigh_l", "thigh_r", "calf_l", "calf_r"):
+            source_bone = source_rig.pose.bones.get(bone_name)
+            if source_bone:
+                rot = source_bone.rotation_euler
+                score += abs(rot.x) + abs(rot.y) + abs(rot.z)
+        if score > best_score:
+            best_score, best_frame = score, frame
+    scene.frame_set(best_frame)
+    print("BVH_SOURCE_FRAME", best_frame, "RANGE", frame_start, frame_end, "SIT_SCORE", round(best_score, 4))
+    print("BVH_SOURCE_BONES", ",".join(bone.name for bone in list(source_rig.pose.bones)[:30]))
+    for bone_name in ("thigh_l", "thigh_r", "calf_l", "calf_r"):
+        source_bone = source_rig.pose.bones.get(bone_name)
+        if source_bone:
+            print("BVH_SOURCE_ROT", bone_name, tuple(round(v, 4) for v in source_bone.rotation_euler))
+    # Match source bone rolls before copying the sampled BVH pose onto the MPFB rig.
+    bpy.context.view_layer.objects.active = source_rig
+    bpy.ops.object.mode_set(mode="EDIT")
+    source_rolls = {bone.name: bone.roll for bone in source_rig.data.edit_bones}
+    bpy.ops.object.mode_set(mode="OBJECT")
+    bpy.context.view_layer.objects.active = rig
+    rig.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT")
+    for edit_bone in rig.data.edit_bones:
+        if edit_bone.name in source_rolls:
+            edit_bone.roll = source_rolls[edit_bone.name]
+    bpy.ops.object.mode_set(mode="POSE")
+    for source_bone in source_rig.pose.bones:
+        target_bone = RigService.find_pose_bone_by_name(source_bone.name, rig)
+        if target_bone:
+            target_bone.rotation_mode = "XYZ"
+            target_bone.rotation_euler = source_bone.rotation_euler.copy()
+    bpy.ops.object.mode_set(mode="OBJECT")
+    bpy.data.objects.remove(source_rig, do_unlink=True)
 else:
     with open(pose_file, "r", encoding="utf-8") as pose_stream:
         seated_pose = json.load(pose_stream)
+    bpy.context.view_layer.objects.active = rig
+    rig.select_set(True)
     bpy.ops.object.mode_set(mode="POSE")
     RigService.set_pose_from_dict(rig, seated_pose, from_rest_pose=True)
     bpy.ops.object.mode_set(mode="OBJECT")
