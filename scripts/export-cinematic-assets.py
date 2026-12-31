@@ -52,6 +52,9 @@ for collection_name, filename in COLLECTION_EXPORTS.items():
         export_format="GLB",
         use_selection=True,
         export_animations=(collection_name == "SHH_Student"),
+        export_nla_strips=(collection_name == "SHH_Student"),
+        export_force_sampling=(collection_name == "SHH_Student"),
+        export_frame_step=1,
         export_apply=False,
     )
     if not os.path.isfile(output) or os.path.getsize(output) == 0:
