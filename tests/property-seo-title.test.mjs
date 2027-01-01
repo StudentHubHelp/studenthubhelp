@@ -28,3 +28,12 @@ test("property detail defaults no longer contain Best and runtime uses the same 
   assert.match(source, /function buildPropertySeoTitle\(/);
   assert.match(source, /buildPropertySeoTitle\(name,\(\{hostel:'Hostel',tiffin:'Tiffin',library:'Library',cafe:'Cafe',bookstore:'Bookstore'\}\)\[type\]/);
 });
+
+test("same-name properties in different areas receive distinct bounded titles", () => {
+  const first = buildPropertySeoTitle("Third Wave Coffee", "Cafe", "Bengaluru", 60, "Church Street");
+  const second = buildPropertySeoTitle("Third Wave Coffee", "Cafe", "Bengaluru", 60, "HSR Layout");
+  assert.notEqual(first, second);
+  assert.ok(first.length <= 60);
+  assert.ok(second.length <= 60);
+  assert.match(first, /Cafe in .+Bengaluru \| StudentHubHelp$/);
+});
