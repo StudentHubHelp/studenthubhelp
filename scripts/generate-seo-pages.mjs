@@ -293,21 +293,25 @@ function cityContentIntro(city){
     '<p>'+esc(coachingText)+'</p></section>';
 }
 const CATEGORY_TITLE_LABELS = {hostel:'Hostels & PGs',library:'Libraries',cafe:'Cafes',tiffin:'Tiffin Services',bookstore:'Bookstores'};
-function fitPlaceTitle(prefix, area, city){
+function fitPlaceTitle(prefix, area, city, areaSlug=''){
   const brand=' | StudentHubHelp';
   const cityName=String(city||'').replace(/\\s+/g,' ').trim();
   const areaName=String(area||'').replace(/\\s+/g,' ').trim();
   const fixed=prefix.length+4+brand.length;
   const placeBudget=Math.max(8,60-fixed);
+  const slugParts=String(areaSlug||'').split('-').filter(Boolean);
+  const slugToken=slugParts.slice(-2).join(' ');
+  const needsDisambiguation=!!areaName && !!areaSlug && slug(areaName)!==areaSlug;
+  const token=needsDisambiguation && slugToken ? ' '+slugToken : '';
   let place=[areaName,cityName].filter(Boolean).join(', ');
-  if(place.length>placeBudget){
+  if(place.length+token.length>placeBudget || needsDisambiguation){
     if(areaName && cityName){
-      const cityBudget=Math.min(cityName.length,Math.max(7,Math.floor((placeBudget-2)*0.42)));
-      const areaBudget=Math.max(4,placeBudget-cityBudget-2);
+      const cityBudget=Math.min(cityName.length,Math.max(6,Math.floor((placeBudget-2-token.length)*0.4)));
+      const areaBudget=Math.max(3,placeBudget-cityBudget-2-token.length);
       const clip=(value,max)=>value.length<=max?value:value.slice(0,Math.max(1,max-1)).trimEnd()+'…';
-      place=clip(areaName,areaBudget)+', '+clip(cityName,cityBudget);
+      place=clip(areaName,areaBudget)+token+', '+clip(cityName,cityBudget);
     }else{
-      place=place.slice(0,Math.max(1,placeBudget-1)).trimEnd()+'…';
+      place=place.slice(0,Math.max(1,placeBudget-token.length-1)).trimEnd()+'…'+token;
     }
   }
   return prefix+' in '+place+brand;
@@ -315,11 +319,11 @@ function fitPlaceTitle(prefix, area, city){
 function titleForCategory(meta, city){
   return fitPlaceTitle('Best '+(CATEGORY_TITLE_LABELS[meta.type]||meta.label),'',city);
 }
-function titleForAreaCategory(meta,area,city){
-  return fitPlaceTitle('Best '+(CATEGORY_TITLE_LABELS[meta.type]||meta.label),area,city);
+function titleForAreaCategory(meta,area,city,areaSlug=''){
+  return fitPlaceTitle('Best '+(CATEGORY_TITLE_LABELS[meta.type]||meta.label),area,city,areaSlug);
 }
-function titleForArea(area, city, rows, hasCoaching){
-  return fitPlaceTitle('Student Services',area,city);
+function titleForArea(area, city, rows, hasCoaching, areaSlug=''){
+  return fitPlaceTitle('Student Services',area,city,areaSlug);
 }
 function titleForCoaching(coach,city){
   const prefix='Hostels & PGs near ';
@@ -1033,7 +1037,7 @@ for(const c of cities.values()){
         '<p><a href="'+esc(rel(2,cityCrumbUrl))+'">← Back to '+esc(c.name)+'</a></p>';
       const url=new URL(cs+'/'+as+'/',BASE).href;
       expected.add(areaHubPath); if(areaHubDecision.sitemap) generated.push(url);
-      await write(areaHubPath,shell({title:titleForArea(a.name,c.name,a.rows,areaCoachingSlugs.length>0),description:a.rows.length?'Browse '+a.rows.length+' active student listings around '+a.name+', '+c.name+'. Compare available categories and confirm provider details before visiting.':'Explore the student-area guide for '+a.name+', '+c.name+'. No active listings currently match this exact locality label; search nearby areas and confirm provider addresses.',canonical:url,h1:'Student Services in '+a.name+', '+c.name,crumbs:[{name:c.name,url:cityCrumbUrl},{name:a.name,url}],body,depth:3,about:[{'@type':'Place','name':a.name,'containedInPlace':{'@type':'City','name':c.name,'containedInPlace':{'@type':'State','name':stateForCity(c.name,a.rows)}}}],itemRows:a.rows,faqItems:faqForArea(a,c),robots:areaHubDecision.robots}));
+      await write(areaHubPath,shell({title:titleForArea(a.name,c.name,a.rows,areaCoachingSlugs.length>0,as),description:a.rows.length?'Browse '+a.rows.length+' active student listings around '+a.name+', '+c.name+'. Compare available categories and confirm provider details before visiting.':'Explore the student-area guide for '+a.name+', '+c.name+'. No active listings currently match this exact locality label; search nearby areas and confirm provider addresses.',canonical:url,h1:'Student Services in '+a.name+', '+c.name,crumbs:[{name:c.name,url:cityCrumbUrl},{name:a.name,url}],body,depth:3,about:[{'@type':'Place','name':a.name,'containedInPlace':{'@type':'City','name':c.name,'containedInPlace':{'@type':'State','name':stateForCity(c.name,a.rows)}}}],itemRows:a.rows,faqItems:faqForArea(a,c),robots:areaHubDecision.robots}));
     }
 
     for(const meta of TABLES){
@@ -1056,7 +1060,7 @@ for(const c of cities.values()){
         '<section class="section"><h2>'+esc(meta.label)+' in '+esc(a.name)+', '+esc(c.name)+'</h2><div class="grid">'+items.map(row=>card(row,3,{details:true})).join('')+'</div></section>'+categoryComparisonTable(meta,items)+
         (crossLinks?'<section class="section"><h2>Related student pages</h2><div class="links">'+crossLinks+'</div></section>':'')+
         '<p><a href="'+esc(rel(3,cityCrumbUrl))+'">← Back to '+esc(c.name)+'</a></p>';
-      const pageTitle=titleForAreaCategory(meta,a.name,c.name);
+      const pageTitle=titleForAreaCategory(meta,a.name,c.name,as);
       expected.add(cs+'/'+meta.type+'/'+as+'/index.html'); if(decision.sitemap) generated.push(areaCategoryUrl);
       await write(cs+'/'+meta.type+'/'+as+'/index.html',shell({title:pageTitle,description:'Compare '+items.length+' active '+meta.label.toLowerCase()+' in '+a.name+', '+c.name+'. Review verified status, provider details and available facilities.',canonical:areaCategoryUrl,h1:meta.label+' in '+a.name+', '+c.name,crumbs:[{name:'Home',url:BASE},{name:'Student Cities',url:new URL('student-cities.html',BASE).href},{name:c.name,url:cityCrumbUrl},{name:meta.label,url:parentCategoryUrl},{name:a.name,url:areaCategoryUrl}],body,depth:3,about:[{'@type':'Place','name':a.name,'containedInPlace':{'@type':'City','name':c.name,'containedInPlace':{'@type':'State','name':stateForCity(c.name,items)}}},{'@type':'Thing','name':meta.label}],itemRows:items,faqItems:faqForArea({name:a.name,rows:items},c),robots:decision.robots}));
     }
