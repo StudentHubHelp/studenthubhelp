@@ -188,7 +188,7 @@ function buildPropertyFaq(type) {
 }
 
 function titleSlug(value){
-  return String(value||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+  return String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
 }
 function propertyTitleLocality(propertySlug,propertyName,city){
   let parts=titleSlug(propertySlug).split('-').filter(Boolean);
