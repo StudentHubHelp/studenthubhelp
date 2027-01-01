@@ -676,7 +676,7 @@ function uniqueShellTitle(value,canonical){
   const base=title.endsWith(suffix)?title.slice(0,-suffix.length):title;
   const prefix=base.match(/^(.+?\bin)\b/i)?.[1]||base.split(' ').slice(0,2).join(' ');
   const location=base.slice(prefix.length).trim();
-  const room=60-suffix.length-token.length-prefix.length-3;
+  const room=60-suffix.length-token.length-prefix.length-4;
   const shortLocation=room>2?location.slice(0,room-1).trimEnd()+'…':'';
   const candidate=prefix+(shortLocation?' '+shortLocation:'')+' ('+token+')'+suffix;
   if(!SHELL_TITLE_SEEN.has(candidate)){
