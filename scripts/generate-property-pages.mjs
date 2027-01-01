@@ -191,14 +191,20 @@ function buildPropertyFaq(type) {
 function titleSlug(value){
   return String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
 }
+function propertyCityTokenSet(city){
+  const citySlug=titleSlug(city);
+  const first=citySlug.split('-')[0];
+  const aliases={bengaluru:['bangalore'],chennai:['madras'],gurugram:['gurgaon'],kolkata:['calcutta'],mumbai:['bombay'],delhi:['new','delhi']};
+  const stateTokens=new Set(['rajasthan','karnataka','haryana','tamil','nadu','delhi','uttar','pradesh','bihar','maharashtra','gujarat','telangana','madhya','west','bengal','kerala','punjab']);
+  return {cityTokens:new Set([...citySlug.split('-'),...(aliases[first]||[])]),stateTokens};
+}
 function propertyAddressLocality(address,city){
-  const cityTokens=titleSlug(city).split('-').filter(Boolean);
-  const stateTokens=new Set(['rajasthan','karnataka','haryana','tamil-nadu','delhi','uttar-pradesh','bihar','maharashtra','gujarat','telangana','madhya-pradesh','west-bengal','kerala','punjab']);
+  const {cityTokens,stateTokens}=propertyCityTokenSet(city);
   const parts=String(address||'').split(/[,·]/).map(part=>part.trim()).filter(Boolean).filter(part=>{
     if(/\d/.test(part)) return false;
     const tokens=titleSlug(part).split('-').filter(Boolean);
     if(!tokens.length || tokens.some(token=>stateTokens.has(token))) return false;
-    if(cityTokens.length && cityTokens.every(token=>tokens.includes(token))) return false;
+    if(tokens.every(token=>cityTokens.has(token))) return false;
     return true;
   });
   return parts.at(-1)||'';
@@ -207,11 +213,8 @@ function propertyTitleLocality(propertySlug,propertyName,city){
   let parts=titleSlug(propertySlug).split('-').filter(Boolean);
   const nameParts=titleSlug(propertyName).split('-').filter(Boolean);
   if(nameParts.length && parts.slice(0,nameParts.length).join('-')===nameParts.join('-')) parts=parts.slice(nameParts.length);
-  const cityParts=titleSlug(city).split('-').filter(Boolean);
-  if(cityParts.length && parts.slice(-cityParts.length).join('-')===cityParts.join('-')) parts.splice(-cityParts.length);
-  const stateTails=new Set(['rajasthan','karnataka','haryana','tamil-nadu','delhi','uttar-pradesh','bihar','maharashtra','gujarat','telangana','madhya-pradesh','west-bengal','kerala','punjab']);
-  while(parts.length && stateTails.has(parts.at(-1))) parts.pop();
-  if(cityParts.length && parts.slice(-cityParts.length).join('-')===cityParts.join('-')) parts.splice(-cityParts.length);
+  const {cityTokens,stateTokens}=propertyCityTokenSet(city);
+  while(parts.length && (cityTokens.has(parts.at(-1)) || stateTokens.has(parts.at(-1)))) parts.pop();
   return parts.slice(-3).join(' ');
 }
 
@@ -237,9 +240,8 @@ function buildHtml({ type, slug, name, city, area, address, description, details
   const titleCity = String(city || '').replace(/\s+/g, ' ').trim();
   const titleCategory = ({ hostel: 'Hostel', tiffin: 'Tiffin', library: 'Library', cafe: 'Cafe', bookstore: 'Bookstore' })[type] || 'Student service';
   const normalizedArea = titleSlug(area);
-  const normalizedCity = titleSlug(titleCity);
-  const stateTokens = new Set(['rajasthan','karnataka','haryana','tamil-nadu','delhi','uttar-pradesh','bihar','maharashtra','gujarat','telangana','madhya-pradesh','west-bengal','kerala','punjab']);
-  const meaningfulAreaTokens = normalizedArea.split('-').filter(token => token && !normalizedCity.split('-').includes(token) && !stateTokens.has(token));
+  const {cityTokens,stateTokens} = propertyCityTokenSet(titleCity);
+  const meaningfulAreaTokens = normalizedArea.split('-').filter(token => token && !cityTokens.has(token) && !stateTokens.has(token));
   const areaIsGeneric = !meaningfulAreaTokens.length;
   const titleLocality = area && !areaIsGeneric ? area : (propertyTitleLocality(slug, propertyName, titleCity) || propertyAddressLocality(address, titleCity) || area || address);
   const title = buildPropertySeoTitle(propertyName, titleCategory, titleCity, 60, titleLocality);
