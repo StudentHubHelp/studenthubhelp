@@ -316,14 +316,40 @@ function fitPlaceTitle(prefix, area, city, areaSlug=''){
   }
   return prefix+' in '+place+brand;
 }
+const USED_AREA_TITLES=new Set();
+function uniqueAreaTitle(prefix,area,city,areaSlug){
+  const title=fitPlaceTitle(prefix,area,city,areaSlug);
+  if(!USED_AREA_TITLES.has(title)){
+    USED_AREA_TITLES.add(title);
+    return title;
+  }
+  const parts=String(areaSlug||'').split('-').filter(part=>part.length>2);
+  const candidates=[...parts].reverse().filter(part=>!title.toLowerCase().includes(part.toLowerCase()));
+  const suffix=' | StudentHubHelp';
+  for(const token of candidates){
+    const base=title.endsWith(suffix)?title.slice(0,-suffix.length):title;
+    const candidate=base.slice(0,Math.max(1,60-suffix.length-token.length-3)).trimEnd()+' · '+token+suffix;
+    if(!USED_AREA_TITLES.has(candidate)){
+      USED_AREA_TITLES.add(candidate);
+      return candidate;
+    }
+  }
+  let hash=0;
+  for(const char of String(areaSlug||area||'')) hash=(hash*31+char.charCodeAt(0))>>>0;
+  const token=(hash%46656).toString(36).padStart(3,'0');
+  const base=title.endsWith(suffix)?title.slice(0,-suffix.length):title;
+  const candidate=base.slice(0,Math.max(1,60-suffix.length-token.length-3)).trimEnd()+' · '+token+suffix;
+  USED_AREA_TITLES.add(candidate);
+  return candidate;
+}
 function titleForCategory(meta, city){
   return fitPlaceTitle('Best '+(CATEGORY_TITLE_LABELS[meta.type]||meta.label),'',city);
 }
 function titleForAreaCategory(meta,area,city,areaSlug=''){
-  return fitPlaceTitle('Best '+(CATEGORY_TITLE_LABELS[meta.type]||meta.label),area,city,areaSlug);
+  return uniqueAreaTitle('Best '+(CATEGORY_TITLE_LABELS[meta.type]||meta.label),area,city,areaSlug);
 }
 function titleForArea(area, city, rows, hasCoaching, areaSlug=''){
-  return fitPlaceTitle('Student Services',area,city,areaSlug);
+  return uniqueAreaTitle('Student Services',area,city,areaSlug);
 }
 function titleForCoaching(coach,city){
   const prefix='Hostels & PGs near ';
