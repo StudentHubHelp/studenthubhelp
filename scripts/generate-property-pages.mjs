@@ -198,6 +198,7 @@ function propertyTitleLocality(propertySlug,propertyName,city){
   if(cityParts.length && parts.slice(-cityParts.length).join('-')===cityParts.join('-')) parts.splice(-cityParts.length);
   const stateTails=new Set(['rajasthan','karnataka','haryana','tamil-nadu','delhi','uttar-pradesh','bihar','maharashtra','gujarat','telangana','madhya-pradesh','west-bengal','kerala','punjab']);
   while(parts.length && stateTails.has(parts.at(-1))) parts.pop();
+  if(cityParts.length && parts.slice(-cityParts.length).join('-')===cityParts.join('-')) parts.splice(-cityParts.length);
   return parts.slice(-3).join(' ');
 }
 
