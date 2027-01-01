@@ -327,7 +327,7 @@ function areaTitleLabel(area,areaSlug,city){
   if(!source || sourceSlug===citySlug) return titleCase(fullSlug.replace(/-/g,' '));
   if(fullSlug.startsWith(sourceSlug) && fullSlug.length>sourceSlug.length){
     const tail=fullSlug.slice(sourceSlug.length).replace(/^-+/,'').split('-').filter(Boolean);
-    if(tail.length) return source+' '+tail.slice(0,2).join(' ');
+    if(tail.length) return titleCase(source+' '+tail.slice(0,2).join(' '));
   }
   return source;
 }
