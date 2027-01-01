@@ -187,6 +187,20 @@ function buildPropertyFaq(type) {
   ];
 }
 
+function titleSlug(value){
+  return String(value||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+}
+function propertyTitleLocality(propertySlug,propertyName,city){
+  let parts=titleSlug(propertySlug).split('-').filter(Boolean);
+  const nameParts=titleSlug(propertyName).split('-').filter(Boolean);
+  if(nameParts.length && parts.slice(0,nameParts.length).join('-')===nameParts.join('-')) parts=parts.slice(nameParts.length);
+  const cityParts=titleSlug(city).split('-').filter(Boolean);
+  if(cityParts.length && parts.slice(-cityParts.length).join('-')===cityParts.join('-')) parts.splice(-cityParts.length);
+  const stateTails=new Set(['rajasthan','karnataka','haryana','tamil-nadu','delhi','uttar-pradesh','bihar','maharashtra','gujarat','telangana','madhya-pradesh','west-bengal','kerala','punjab']);
+  while(parts.length && stateTails.has(parts.at(-1))) parts.pop();
+  return parts.slice(-3).join(' ');
+}
+
 // Always regenerate canonical property pages from the shared details app; do not retain legacy redirect shells.
 // The shared app supplies the current runtime SEO title logic to every generated property page.
 function buildHtml({ type, slug, name, city, area, address, description, detailsTemplate, heroImage, record = {} }) {
@@ -208,7 +222,8 @@ function buildHtml({ type, slug, name, city, area, address, description, details
   const propertyName = String(name || 'Property Details').replace(/\s+/g, ' ').trim();
   const titleCity = String(city || '').replace(/\s+/g, ' ').trim();
   const titleCategory = ({ hostel: 'Hostel', tiffin: 'Tiffin', library: 'Library', cafe: 'Cafe', bookstore: 'Bookstore' })[type] || 'Student service';
-  const title = buildPropertySeoTitle(propertyName, titleCategory, titleCity, 60, area || address);
+  const titleLocality = area || propertyTitleLocality(slug, propertyName, titleCity) || address;
+  const title = buildPropertySeoTitle(propertyName, titleCategory, titleCity, 60, titleLocality);
 
   const locationText = [address, area, city].filter(Boolean).map(value => String(value).trim()).filter(Boolean).join(' · ');
   const sourceDescription = String(description || '').replace(/\s+/g, ' ').trim();
