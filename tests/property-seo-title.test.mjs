@@ -29,9 +29,12 @@ test("property detail defaults no longer contain Best and runtime uses the same 
   assert.match(source, /buildPropertySeoTitle\(name,\(\{hostel:'Hostel',tiffin:'Tiffin',library:'Library',cafe:'Cafe',bookstore:'Bookstore'\}\)\[type\]/);
   assert.match(source, /propertyTitleLocality\(r,name,city\)/);
   assert.match(source, /propertyAddressLocality\(address,city\)/);
+  assert.match(source, /propertyCityTokenSet\(city\)/);
   assert.match(source, /city,titleLocality\)/);
   const generator = await readFile(new URL("../scripts/generate-property-pages.mjs", import.meta.url), "utf8");
   assert.match(generator, /propertyAddressLocality\(address, titleCity\)/);
+  assert.match(generator, /propertyCityTokenSet\(city\)/);
+  assert.match(generator, /bengaluru:\['bangalore'\]/);
 });
 
 test("same-name properties in different areas receive distinct bounded titles", () => {
