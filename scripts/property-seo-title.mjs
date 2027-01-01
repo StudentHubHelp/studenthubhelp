@@ -18,7 +18,8 @@ export function buildPropertySeoTitle(propertyName, category, city, maxLength = 
     if (nameBudget === 1) titleName = titleName.slice(0, 1);
     else {
       const raw = titleName.slice(0, nameBudget - 1);
-      const shortened = raw.replace(/\s+\S*$/, '').trim() || raw.trim();
+      const trimmedRaw = raw.trimEnd();
+      const shortened = /\s$/.test(raw) ? trimmedRaw : (trimmedRaw.replace(/\s+\S*$/, '').trim() || trimmedRaw);
       titleName = shortened + '…';
     }
   }
