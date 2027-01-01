@@ -301,8 +301,13 @@ function fitPlaceTitle(prefix, area, city){
   if(areaName && cityName){
     const areaBudget=placeBudget-cityName.length-2;
     if(areaName.length>areaBudget){
-      const firstWords=areaName.split(/\s+/).slice(0,2).join(' ');
-      areaName=firstWords.length<=areaBudget ? firstWords : areaName.slice(0,Math.max(1,areaBudget-1)).trimEnd()+'…';
+      const words=areaName.split(/\s+/).filter(Boolean);
+      const candidates=[
+        [...words.slice(0,2),words.at(-1)].filter(Boolean).join(' '),
+        [words[0],words.at(-1)].filter(Boolean).join(' '),
+        words.slice(0,2).join(' ')
+      ];
+      areaName=candidates.find(value=>value.length<=areaBudget) || areaName.slice(0,Math.max(1,areaBudget-1)).trimEnd()+'…';
     }
   }else if(areaName.length>placeBudget){
     areaName=areaName.slice(0,Math.max(1,placeBudget-1)).trimEnd()+'…';
