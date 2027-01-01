@@ -191,6 +191,18 @@ function buildPropertyFaq(type) {
 function titleSlug(value){
   return String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
 }
+function propertyAddressLocality(address,city){
+  const cityTokens=titleSlug(city).split('-').filter(Boolean);
+  const stateTokens=new Set(['rajasthan','karnataka','haryana','tamil-nadu','delhi','uttar-pradesh','bihar','maharashtra','gujarat','telangana','madhya-pradesh','west-bengal','kerala','punjab']);
+  const parts=String(address||'').split(/[,·]/).map(part=>part.trim()).filter(Boolean).filter(part=>{
+    if(/\d{5,6}/.test(part)) return false;
+    const tokens=titleSlug(part).split('-').filter(Boolean);
+    if(!tokens.length || tokens.some(token=>stateTokens.has(token))) return false;
+    if(cityTokens.length && cityTokens.every(token=>tokens.includes(token))) return false;
+    return true;
+  });
+  return parts.slice(-2).join(' ');
+}
 function propertyTitleLocality(propertySlug,propertyName,city){
   let parts=titleSlug(propertySlug).split('-').filter(Boolean);
   const nameParts=titleSlug(propertyName).split('-').filter(Boolean);
@@ -229,7 +241,7 @@ function buildHtml({ type, slug, name, city, area, address, description, details
   const stateTokens = new Set(['rajasthan','karnataka','haryana','tamil-nadu','delhi','uttar-pradesh','bihar','maharashtra','gujarat','telangana','madhya-pradesh','west-bengal','kerala','punjab']);
   const meaningfulAreaTokens = normalizedArea.split('-').filter(token => token && !normalizedCity.split('-').includes(token) && !stateTokens.has(token));
   const areaIsGeneric = !meaningfulAreaTokens.length;
-  const titleLocality = area && !areaIsGeneric ? area : (propertyTitleLocality(slug, propertyName, titleCity) || area || address);
+  const titleLocality = area && !areaIsGeneric ? area : (propertyTitleLocality(slug, propertyName, titleCity) || propertyAddressLocality(address, titleCity) || area || address);
   const title = buildPropertySeoTitle(propertyName, titleCategory, titleCity, 60, titleLocality);
 
   const locationText = [address, area, city].filter(Boolean).map(value => String(value).trim()).filter(Boolean).join(' · ');
