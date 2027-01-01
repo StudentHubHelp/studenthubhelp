@@ -24,7 +24,7 @@ jobs:
           node-version: 22
       - name: Deep audit every sitemap URL
         id: audit
-        continue-on-error: true
+        continue-on-error: false
         run: node scripts/deep-indexability-audit.mjs
       - name: Upload URL-wise deep report
         if: always()
@@ -32,7 +32,7 @@ jobs:
         with:
           name: studenthubhelp-deep-indexability-audit
           path: artifacts/deep-indexability-audit.*
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 30
       - name: Fail when fetch errors occur
         if: steps.audit.outcome == 'failure'
