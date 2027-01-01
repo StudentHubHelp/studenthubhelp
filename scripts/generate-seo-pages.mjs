@@ -886,6 +886,10 @@ for(const c of cities.values()){
   if(CITY_HTML_ROOTS.has(cs)&&cs!=='sikar'){
     const htmlPath=cs+'.html';
     let cityHtml=await readFile(htmlPath,'utf8');
+    const canonicalCityTitle=limitTitle(titleForCity(c.name,c.rows));
+    cityHtml=cityHtml.replace(/<title>[\\s\\S]*?<\\/title>/i,'<title>'+esc(canonicalCityTitle)+'</title>');
+    cityHtml=cityHtml.replace(/(<meta\\s+property=["']og:title["']\\s+content=["'])[^"']*(["'][^>]*>)/i,'$1'+esc(canonicalCityTitle)+'$2');
+    cityHtml=cityHtml.replace(/(<meta\\s+name=["']twitter:title["']\\s+content=["'])[^"']*(["'][^>]*>)/i,'$1'+esc(canonicalCityTitle)+'$2');
     if (!cityHtml.includes('<!-- STUDENT_CITY_STATIC_V2 -->')) {
     const pageTitle=limitTitle(titleForCity(c.name,c.rows));
     const pageDescription=metaDescription(descriptionForCity(c));
