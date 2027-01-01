@@ -48,5 +48,6 @@ test("generated property loading skeleton does not create a second H1", async ()
 test("property generator derives a locality when the area field only repeats the city", async () => {
   const generator = await readFile(new URL("../scripts/generate-property-pages.mjs", import.meta.url), "utf8");
   assert.match(generator, /propertyTitleLocality\(slug, propertyName, titleCity\)/);
-  assert.match(generator, /normalizedArea !== normalizedCity/);
+  assert.match(generator, /meaningfulAreaTokens/);
+  assert.match(generator, /areaIsGeneric/);
 });
