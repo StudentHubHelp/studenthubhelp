@@ -15,6 +15,12 @@ export function buildPropertySeoTitle(propertyName, category, city, maxLength = 
   const suffix = categoryName + (compactCity ? ' in ' + (compactArea ? compactArea + ', ' : '') + compactCity : '') + ' | ' + brand;
   const nameBudget = Math.max(1, maxLength - suffix.length - 3);
   let titleName = name;
+  const nameWords = name.split(/\s+/).filter(Boolean);
+  const codeToken = nameWords.find(word => /^[A-Z]{1,3}\d{1,3}$/i.test(word));
+  if (codeToken && nameBudget >= codeToken.length + 4) {
+    const firstBudget = Math.max(1, nameBudget - codeToken.length - 1);
+    titleName = nameWords[0].slice(0, firstBudget).trimEnd() + '…' + codeToken;
+  }
   if (titleName.length > nameBudget) {
     if (nameBudget === 1) titleName = titleName.slice(0, 1);
     else {
