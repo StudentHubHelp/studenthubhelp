@@ -1,3 +1,4 @@
+// SEO quality remediation live verification: 2027-01-01.
 import { mkdir, writeFile } from 'node:fs/promises';
 
 const BASE = 'https://studenthubhelp.in/';
