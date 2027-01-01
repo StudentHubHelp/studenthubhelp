@@ -329,7 +329,7 @@ function areaTitleLabel(area,areaSlug,city){
     const stateTokens=state.split('-');
     if(words.slice(-stateTokens.length).map(word=>slug(word)).join('-')===state) words.splice(-stateTokens.length);
   }
-  if(cityTokens.length && words.slice(-cityTokens.length).map(word=>slug(word)).join('-')===cityTokens.join('-')) words.splice(-cityTokens.length);
+  while(words.length && cityTokens.includes(slug(words.at(-1)))) words.pop();
   source=words.join(' ');
   const fullSlug=String(areaSlug||'').replace(/-\d{5,6}$/,'').toLowerCase();
   const sourceSlug=slug(source);
