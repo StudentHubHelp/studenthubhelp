@@ -195,7 +195,7 @@ function propertyAddressLocality(address,city){
   const cityTokens=titleSlug(city).split('-').filter(Boolean);
   const stateTokens=new Set(['rajasthan','karnataka','haryana','tamil-nadu','delhi','uttar-pradesh','bihar','maharashtra','gujarat','telangana','madhya-pradesh','west-bengal','kerala','punjab']);
   const parts=String(address||'').split(/[,·]/).map(part=>part.trim()).filter(Boolean).filter(part=>{
-    if(/\d{5,6}/.test(part)) return false;
+    if(/\d/.test(part)) return false;
     const tokens=titleSlug(part).split('-').filter(Boolean);
     if(!tokens.length || tokens.some(token=>stateTokens.has(token))) return false;
     if(cityTokens.length && cityTokens.every(token=>tokens.includes(token))) return false;
