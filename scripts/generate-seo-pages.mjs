@@ -658,35 +658,54 @@ function uniqueShellTitle(value,canonical){
   }
   const parts=new URL(canonical,BASE).pathname.split('/').filter(Boolean);
   const citySlug=parts[0]||'page';
-  const pageSlug=parts.at(-1)||citySlug;
-  const pageParts=pageSlug.split('-').filter(Boolean);
+  const categorySlugs=new Set(['hostel','tiffin','library','cafe','bookstore']);
+  let areaSlug='';
+  if(parts.length>=3 && categorySlugs.has(parts[1])) areaSlug=parts[2];
+  else if(parts.length>=3 && categorySlugs.has(parts[2])) areaSlug=parts[1];
+  else if(parts.length===2 && !categorySlugs.has(parts[1])) areaSlug=parts[1];
   const suffix=' | StudentHubHelp';
   const base=title.endsWith(suffix)?title.slice(0,-suffix.length):title;
   const prefix=base.match(/^(.+?\bin)\b/i)?.[1]||base.split(' ').slice(0,2).join(' ');
   const location=base.slice(prefix.length).trim();
+  const locationParts=location.split(',').map(part=>part.trim()).filter(Boolean);
+  const cityText=locationParts.at(-1)||citySlug.replace(/-/g,' ').replace(/\b[a-z]/g,char=>char.toUpperCase());
+  if(areaSlug){
+    let tokens=areaSlug.replace(/-\d{5,6}$/,'').split('-').filter(Boolean);
+    const cityTokens=citySlug.split('-').filter(Boolean);
+    while(cityTokens.length && tokens.slice(-cityTokens.length).join('-')===cityTokens.join('-')) tokens.splice(-cityTokens.length);
+    const stateTails=new Set(['rajasthan','karnataka','haryana','tamil','nadu','delhi','uttar','pradesh','bihar','maharashtra','gujarat','telangana','madhya','west','bengal','kerala','punjab']);
+    while(tokens.length && stateTails.has(tokens.at(-1))) tokens.pop();
+    let selected=tokens;
+    if(tokens.length>=6) selected=[tokens[0],tokens[Math.floor(tokens.length/2)],tokens.at(-1)];
+    else if(tokens.length>=4) selected=[tokens[0],tokens[Math.floor(tokens.length/2)]];
+    else if(tokens.length===3) selected=[tokens[0],tokens.at(-1)];
+    const titleCase=selected.map(token=>token.charAt(0).toUpperCase()+token.slice(1)).join(' ');
+    const areaBudget=60-prefix.length-1-cityText.length-suffix.length-2;
+    const compactArea=titleCase.length<=areaBudget?titleCase:(areaBudget>=4?titleCase.slice(0,areaBudget-1).trimEnd()+'…':'');
+    const candidate=prefix+(compactArea?' '+compactArea+', ':' ')+cityText+suffix;
+    const candidateKey=candidate.toLowerCase();
+    if(candidate.length<=60 && !SHELL_TITLE_SEEN.has(candidateKey)){
+      SHELL_TITLE_SEEN.add(candidateKey);
+      return candidate;
+    }
+  }
+  const pageSlug=parts.at(-1)||citySlug;
+  const pageParts=pageSlug.split('-').filter(Boolean);
   const tokens=[citySlug,...pageParts.slice().reverse()].filter(Boolean);
   const token=tokens.find(part=>!base.toLowerCase().includes(part.toLowerCase()))||'';
   const buildCandidate=tag=>{
-    const locationParts=location.split(',').map(part=>part.trim()).filter(Boolean);
-    const cityText=locationParts.at(-1)||'';
-    const areaText=locationParts.slice(0,-1).join(', ');
-    const tagBudget=Math.max(3,60-suffix.length-prefix.length-4-cityText.length-(cityText?2:0));
+    const tagBudget=Math.max(3,60-suffix.length-prefix.length-4-cityText.length-2);
     const safeTag=tag.slice(0,tagBudget);
     const room=60-suffix.length-safeTag.length-prefix.length-4;
-    const areaBudget=room-cityText.length-(cityText?2:0);
-    let shortArea=areaText;
-    if(shortArea && shortArea.length>areaBudget){
-      const firstWords=shortArea.split(/\s+/).slice(0,2).join(' ');
-      shortArea=firstWords.length<=areaBudget?firstWords:(areaBudget>=4?shortArea.slice(0,areaBudget-1).trimEnd()+'…':'');
-    }
-    const shortLocation=[shortArea,cityText].filter(Boolean).join(', ');
-    return prefix+(shortLocation?' '+shortLocation:'')+' ('+safeTag+')'+suffix;
+    const areaBudget=room-cityText.length-2;
+    const areaText=locationParts.slice(0,-1).join(', ');
+    const shortArea=areaText.length>areaBudget?(areaBudget>=4?areaText.slice(0,areaBudget-1).trimEnd()+'…':''):areaText;
+    return prefix+(shortArea?' '+shortArea+', ':' ')+cityText+' ('+safeTag+')'+suffix;
   };
   if(token){
     const candidate=buildCandidate(token);
-    const candidateKey=candidate.toLowerCase();
-    if(!SHELL_TITLE_SEEN.has(candidateKey)){
-      SHELL_TITLE_SEEN.add(candidateKey);
+    if(candidate.length<=60 && !SHELL_TITLE_SEEN.has(candidate.toLowerCase())){
+      SHELL_TITLE_SEEN.add(candidate.toLowerCase());
       return candidate;
     }
   }
