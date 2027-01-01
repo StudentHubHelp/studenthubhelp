@@ -20,7 +20,7 @@ export function buildPropertySeoTitle(propertyName, category, city, maxLength = 
     else {
       const raw = titleName.slice(0, nameBudget - 1);
       const trimmedRaw = raw.trimEnd();
-      const shortened = /\s$/.test(raw) ? trimmedRaw : (trimmedRaw.replace(/\s+\S*$/, '').trim() || trimmedRaw);
+      const shortened = /\s$/.test(raw) || /\s/.test(titleName[raw.length] || '') ? trimmedRaw : (trimmedRaw.replace(/\s+\S*$/, '').trim() || trimmedRaw);
       titleName = shortened + '…';
     }
   }
