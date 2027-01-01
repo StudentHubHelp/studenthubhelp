@@ -67,7 +67,7 @@ for(const url of generated){
   const canonical=canonicalOf(html);
   const robots=robotsOf(html);
   if(!title) errors.push('Missing title: '+url.href);
-  const categoryLabels={hostel:'Hostels & PGs',library:'Libraries',cafe:'Cafes',tiffin:'Tiffin Services',bookstore:'Bookstores'};
+  const categoryLabels={hostel:'Hostels & PGs',library:'Libraries',cafe:'Cafes',tiffin:'Tiffin',bookstore:'Bookstores'};
   const titleSuffix=' | StudentHubHelp';
   const validCityTitle=/^Hostels, PGs & Tiffin in .+ \\| StudentHubHelp$/.test(title);
   const validAreaTitle=/^Student Services in .+ \\| StudentHubHelp$/.test(title);
