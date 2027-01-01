@@ -639,22 +639,37 @@ function uniqueShellTitle(value,canonical){
   const citySlug=parts[0]||'page';
   const pageSlug=parts.at(-1)||citySlug;
   const pageParts=pageSlug.split('-').filter(Boolean);
-  const token=[citySlug,pageParts.at(-1)].filter(Boolean).join(' ');
   const suffix=' | StudentHubHelp';
   const base=title.endsWith(suffix)?title.slice(0,-suffix.length):title;
   const prefix=base.match(/^(.+?\bin)\b/i)?.[1]||base.split(' ').slice(0,2).join(' ');
   const location=base.slice(prefix.length).trim();
-  const room=60-suffix.length-token.length-prefix.length-4;
-  const shortLocation=room>2?location.slice(0,room-1).trimEnd()+'…':'';
-  const candidate=prefix+(shortLocation?' '+shortLocation:'')+' ('+token+')'+suffix;
-  if(!SHELL_TITLE_SEEN.has(candidate)){
-    SHELL_TITLE_SEEN.add(candidate);
-    return candidate;
+  const tokens=[citySlug,...pageParts.slice().reverse()].filter(Boolean);
+  const token=tokens.find(part=>!base.toLowerCase().includes(part.toLowerCase()))||'';
+  const buildCandidate=tag=>{
+    const room=60-suffix.length-tag.length-prefix.length-4;
+    const locationParts=location.split(',').map(part=>part.trim()).filter(Boolean);
+    const cityText=locationParts.at(-1)||'';
+    const areaText=locationParts.slice(0,-1).join(', ');
+    const areaBudget=room-cityText.length-(cityText?2:0);
+    let shortArea=areaText;
+    if(shortArea && shortArea.length>areaBudget){
+      const firstWords=shortArea.split(/\s+/).slice(0,2).join(' ');
+      shortArea=firstWords.length<=areaBudget?firstWords:(areaBudget>=4?shortArea.slice(0,areaBudget-1).trimEnd()+'…':'');
+    }
+    const shortLocation=[shortArea,cityText].filter(Boolean).join(', ');
+    return prefix+(shortLocation?' '+shortLocation:'')+' ('+tag+')'+suffix;
+  };
+  if(token){
+    const candidate=buildCandidate(token);
+    if(!SHELL_TITLE_SEEN.has(candidate)){
+      SHELL_TITLE_SEEN.add(candidate);
+      return candidate;
+    }
   }
   let hash=0;
   for(const char of canonical) hash=(hash*31+char.charCodeAt(0))>>>0;
   const code=(hash%46656).toString(36).padStart(3,'0');
-  const fallback=base.slice(0,Math.max(1,60-suffix.length-code.length-3)).trimEnd()+' · '+code+suffix;
+  const fallback=buildCandidate(code);
   SHELL_TITLE_SEEN.add(fallback);
   return fallback;
 }
