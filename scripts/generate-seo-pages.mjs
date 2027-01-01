@@ -674,7 +674,7 @@ function uniqueShellTitle(value,canonical){
   const token=[citySlug,pageParts.at(-1)].filter(Boolean).join(' ');
   const suffix=' | StudentHubHelp';
   const base=title.endsWith(suffix)?title.slice(0,-suffix.length):title;
-  const prefix=base.match(/^(.+?\\bin)\\b/i)?.[1]||base.split(' ').slice(0,2).join(' ');
+  const prefix=base.match(/^(.+?\bin)\b/i)?.[1]||base.split(' ').slice(0,2).join(' ');
   const location=base.slice(prefix.length).trim();
   const room=60-suffix.length-token.length-prefix.length-3;
   const shortLocation=room>2?location.slice(0,room-1).trimEnd()+'…':'';
