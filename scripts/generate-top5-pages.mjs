@@ -36,13 +36,34 @@ function esc(value) {
 function absolute(value) {
   return new URL(value, BASE + '/').href;
 }
-function titleFor(category, city, area = '') {
-  const place = area ? area + ', ' + city : city;
-  const full = 'Best ' + category.label + ' in ' + place + ' for Students';
-  if (full.length <= 60) return full;
-  const compact = 'Best ' + category.label + ' in ' + place;
-  if (compact.length <= 60) return compact;
-  return compact.slice(0, 57).replace(/\s+\S*$/, '') + '...';
+function titleFor(category, city, area = '', areaSlug = '') {
+  const suffix = ' | StudentHubHelp';
+  const titleLabels = {hostel:'Hostels & PGs',pg:'PGs',tiffin:'Tiffin',library:'Libraries',cafe:'Cafes',bookstore:'Bookstores'};
+  const label = titleLabels[category.key] || category.label;
+  const prefix = 'Top 5 ' + label + ' in ';
+  const cityName = String(city || '').replace(/\s+/g,' ').trim();
+  let areaName = String(area || '').replace(/\s+/g,' ').trim();
+  const areaBudget = 60 - prefix.length - cityName.length - suffix.length - 2;
+  if (areaName && areaName.length > areaBudget) {
+    const words = areaName.split(/\s+/).filter(Boolean);
+    const candidates = [
+      [...words.slice(0,2), words.at(-1)].filter(Boolean).join(' '),
+      [words[0], words.at(-1)].filter(Boolean).join(' '),
+      words.slice(0,2).join(' ')
+    ];
+    areaName = candidates.find(value => value.length <= areaBudget) || areaName.slice(0,Math.max(1,areaBudget-1)).trimEnd()+'…';
+  }
+  let title = prefix + (areaName ? areaName + ', ' : '') + cityName + suffix;
+  if (title.length > 60) title = prefix + cityName + suffix;
+  if (areaSlug && areaName && slugify(area) !== areaSlug && title.length <= 60) {
+    const slugTail = String(areaSlug).split('-').filter(Boolean).at(-1) || '';
+    if (slugTail && !title.toLowerCase().includes(slugTail.toLowerCase())) {
+      const compactAreaBudget = 60 - prefix.length - cityName.length - suffix.length - slugTail.length - 5;
+      const compactArea = compactAreaBudget > 2 ? areaName.slice(0,compactAreaBudget-1).trimEnd()+'…' : '';
+      title = prefix + (compactArea ? compactArea+', ' : '') + cityName + ' ('+slugTail+')' + suffix;
+    }
+  }
+  return title;
 }
 function h1For(category, city, area = '') {
   const place = area ? area + ', ' + city : city;
@@ -389,7 +410,7 @@ function pageStyles() {
 function renderPage({ category, city, area, rows, unclassifiedRows, cityPageLinks, areaPageLinks, siblingLinks }) {
   const depth = area ? 3 : 2;
   const root = '../'.repeat(depth);
-  const title = titleFor(category, city.name, area?.name || '');
+  const title = titleFor(category, city.name, area?.name || '', area?.slug || '');
   const h1 = h1For(category, city.name, area?.name || '');
   const description = descriptionFor(category, city.name, area?.name || '', rows.length);
   const pagePath = area ? city.slug + '/' + area.slug + '/' + category.slug + '/index.html' : city.slug + '/' + category.slug + '/index.html';
@@ -550,7 +571,7 @@ async function writePage(item) {
   await mkdir(path.dirname(target),{recursive:true});
   await writeFile(target,html,'utf8');
   const url = absolute('/'+pagePath.replace(/index\.html$/,''));
-  generatedPages.push({url,path:pagePath,title:titleFor(category,city.name,area?.name||''),city:city.name,citySlug:city.slug,area:area?.name||null,areaSlug:area?.slug||null,category:category.key,listingCount:rows.length,topFiveCount:5});
+  generatedPages.push({url,path:pagePath,title:titleFor(category,city.name,area?.name||'',area?.slug||''),city:city.name,citySlug:city.slug,area:area?.name||null,areaSlug:area?.slug||null,category:category.key,listingCount:rows.length,topFiveCount:5});
 }
 
 for (const item of cityCategoryPages.values()) await writePage(item);
