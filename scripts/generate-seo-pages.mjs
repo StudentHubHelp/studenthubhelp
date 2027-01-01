@@ -335,7 +335,7 @@ function uniqueAreaTitle(prefix,area,city,areaSlug,citySlug){
     }
   }
   let hash=0;
-  for(const char of String(areaSlug||area||'')) hash=(hash*31+char.charCodeAt(0))>>>0;
+  for(const char of String(citySlug||'')+'|'+String(areaSlug||area||'')) hash=(hash*31+char.charCodeAt(0))>>>0;
   const token=(hash%46656).toString(36).padStart(3,'0');
   const base=title.endsWith(suffix)?title.slice(0,-suffix.length):title;
   const candidate=base.slice(0,Math.max(1,60-suffix.length-token.length-3)).trimEnd()+' · '+token+suffix;
