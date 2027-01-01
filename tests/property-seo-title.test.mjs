@@ -33,6 +33,7 @@ test("same-name properties in different areas receive distinct bounded titles", 
   const first = buildPropertySeoTitle("Third Wave Coffee", "Cafe", "Bengaluru", 60, "Church Street");
   const second = buildPropertySeoTitle("Third Wave Coffee", "Cafe", "Bengaluru", 60, "HSR Layout");
   assert.notEqual(first, second);
+  assert.match(first, /^Third Wave…/);
   assert.ok(first.length <= 60);
   assert.ok(second.length <= 60);
   assert.match(first, /Cafe in .+Bengaluru \| StudentHubHelp$/);
