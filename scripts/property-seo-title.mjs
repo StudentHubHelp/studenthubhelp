@@ -2,7 +2,7 @@ export function buildPropertySeoTitle(propertyName, category, city, maxLength = 
   const name = String(propertyName ?? 'Property Details').replace(/\s+/g, ' ').trim() || 'Property Details';
   const categoryName = String(category ?? 'Student service').replace(/\s+/g, ' ').trim() || 'Student service';
   const brand = 'StudentHubHelp';
-  const cityName = String(city ?? '').replace(/\s+/g, ' ').trim();
+  const cityName = String(city ?? '').replace(/\s+/g, ' ').trim().toLowerCase().replace(/\b[a-z]/g, char => char.toUpperCase());
   const areaName = String(area ?? '').replace(/\s+/g, ' ').trim();
   const clip = (value, max) => value.length <= max ? value : value.slice(0, Math.max(1, max - 1)).trimEnd() + '…';
 
