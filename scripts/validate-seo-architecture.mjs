@@ -67,16 +67,17 @@ for(const url of generated){
   const canonical=canonicalOf(html);
   const robots=robotsOf(html);
   if(!title) errors.push('Missing title: '+url.href);
-  const fixedTitle=/^Best Hostels, PGs, Libraries, Cafes & Tiffin Services in .+ \| StudentHubHelp$/.test(title);
   const categoryLabels={hostel:'Hostels & PGs',library:'Libraries',cafe:'Cafes',tiffin:'Tiffin Services',bookstore:'Bookstores'};
-  const expectedPrefix=identity?.type==='cityHub'||identity?.type==='areaHub'
-    ? 'Best Hostels, PGs, Libraries, Cafes & Tiffin Services in '
-    : identity?.type==='cityCategory'||identity?.type==='areaCategory'
-      ? 'Best '+(categoryLabels[identity.categorySlug]||'')+' in '
-      : null;
-  if(expectedPrefix && (!title.startsWith(expectedPrefix)||!title.endsWith(' | StudentHubHelp'))) errors.push('Title does not match fixed page-type format: '+url.href+' -> '+title);
-  const fixedCategoryTitle=/^Best (?:Hostels & PGs|Libraries|Cafes|Tiffin Services|Bookstores) in .+ \| StudentHubHelp$/.test(title);
-  if(title.length>60 && !fixedTitle && !fixedCategoryTitle) errors.push('Title exceeds 60 characters ('+title.length+'): '+url.href);
+  const titleSuffix=' | StudentHubHelp';
+  const validCityTitle=/^Hostels, PGs & Tiffin in .+ \\| StudentHubHelp$/.test(title);
+  const validAreaTitle=/^Student Services in .+ \\| StudentHubHelp$/.test(title);
+  const expectedCategory='Best '+(categoryLabels[identity.categorySlug]||'');
+  const validCategoryTitle=title.startsWith(expectedCategory+' in ') && title.endsWith(titleSuffix);
+  const validTitle=identity.type==='cityHub' ? validCityTitle
+    : identity.type==='areaHub' ? validAreaTitle
+    : ['cityCategory','areaCategory'].includes(identity.type) ? validCategoryTitle : true;
+  if(!validTitle) errors.push('Title does not match fixed page-type format: '+url.href+' -> '+title);
+  if(title.length>60) errors.push('Title exceeds 60 characters ('+title.length+'): '+url.href);
   const metaContent=tag=>tag?.match(/\bcontent=["']([^"']*)["']/i)?.[1]||'';
   const ogTitle=textOf(metaContent(html.match(/<meta\b[^>]*property=["']og:title["'][^>]*>/i)?.[0]));
   const twitterTitle=textOf(metaContent(html.match(/<meta\b[^>]*name=["']twitter:title["'][^>]*>/i)?.[0]));
