@@ -319,17 +319,21 @@ function titleForCategory(meta, city){
   return fitPlaceTitle('Best '+(CATEGORY_TITLE_LABELS[meta.type]||meta.label),'',city);
 }
 function areaTitleLabel(area,areaSlug,city){
-  const source=String(area||'').trim();
-  const fullSlug=String(areaSlug||'').replace(/-\d{5,6}$/,'').toLowerCase();
+  let source=String(area||'').replace(/[()[\\]]/g,' ').replace(/[\\/|]+/g,' ').replace(/\\s+/g,' ').trim();
+  source=source.replace(/^near\\s+/i,'').replace(/\\s+area$/i,'').trim();
+  let words=source.split(/\\s+/).filter(Boolean);
+  if(words.length>=4 && words.at(-1).toLowerCase()===words[1].toLowerCase()) words.pop();
+  source=words.join(' ');
+  const fullSlug=String(areaSlug||'').replace(/-\\d{5,6}$/,'').toLowerCase();
   const sourceSlug=slug(source);
   const citySlug=slug(city);
-  const titleCase=value=>String(value||'').replace(/\b[a-z]/g,char=>char.toUpperCase());
+  const titleCase=value=>String(value||'').replace(/\\b[a-z]/g,char=>char.toUpperCase());
   if(!source || sourceSlug===citySlug) return titleCase(fullSlug.replace(/-/g,' '));
   if(fullSlug.startsWith(sourceSlug) && fullSlug.length>sourceSlug.length){
     const tail=fullSlug.slice(sourceSlug.length).replace(/^-+/,'').split('-').filter(Boolean);
     if(tail.length) return titleCase(source+' '+tail.slice(0,2).join(' '));
   }
-  return source;
+  return titleCase(source);
 }
 function titleForAreaCategory(meta,area,city,areaSlug='',citySlug=''){
   const areaLabel=areaTitleLabel(area,areaSlug,city);
