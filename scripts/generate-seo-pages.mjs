@@ -320,14 +320,14 @@ function titleForCategory(meta, city){
 }
 function areaTitleLabel(area,areaSlug,city){
   let source=String(area||'').replace(/[()[\]]/g,' ').replace(/[\/|]+/g,' ').replace(/\s+/g,' ').trim();
-  source=source.replace(/^near\s+/i,'').replace(/\s+area$/i,'').trim();
+  source=source.replace(/\b\d{5,6}\b/g,'').replace(/^near\s+/i,'').replace(/\s+area$/i,'').trim();
   let words=source.split(/\s+/).filter(Boolean);
   if(words.length>=4 && words.at(-1).toLowerCase()===words[1].toLowerCase()) words.pop();
   source=words.join(' ');
   const fullSlug=String(areaSlug||'').replace(/-\d{5,6}$/,'').toLowerCase();
   const sourceSlug=slug(source);
   const citySlug=slug(city);
-  const titleCase=value=>String(value||'').replace(/\b[a-z]/g,char=>char.toUpperCase());
+  const titleCase=value=>String(value||'').toLowerCase().replace(/\b[a-z]/g,char=>char.toUpperCase()).replace(/\b(Clc|Hsr|Hal|Ncr)\b/g,word=>word.toUpperCase());
   if(!source || sourceSlug===citySlug) return titleCase(fullSlug.replace(/-/g,' '));
   if(fullSlug.startsWith(sourceSlug) && fullSlug.length>sourceSlug.length){
     const tail=fullSlug.slice(sourceSlug.length).replace(/^-+/,'').split('-').filter(Boolean);
