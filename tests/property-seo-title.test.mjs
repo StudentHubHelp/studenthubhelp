@@ -37,3 +37,9 @@ test("same-name properties in different areas receive distinct bounded titles", 
   assert.ok(second.length <= 60);
   assert.match(first, /Cafe in .+Bengaluru \| StudentHubHelp$/);
 });
+
+test("generated property loading skeleton does not create a second H1", async () => {
+  const generator = await readFile(new URL("../scripts/generate-property-pages.mjs", import.meta.url), "utf8");
+  assert.match(generator, /<div class="property-title skeleton-title-text" aria-hidden="true">/);
+  assert.doesNotMatch(generator, /<h1 class="property-title skeleton-title-text"/);
+});
