@@ -336,7 +336,7 @@ function titleForAreaCategory(meta,area,city,areaSlug='',citySlug=''){
   return fitPlaceTitle('Best '+(CATEGORY_TITLE_LABELS[meta.type]||meta.label),areaLabel,city);
 }
 function titleForArea(area, city, rows, hasCoaching, areaSlug='',citySlug=''){
-  const areaLabel=String(area||'').trim() || String(areaSlug||'').replace(/-\d{5,6}$/,'').replace(/-/g,' ').replace(/\b[a-z]/g,char=>char.toUpperCase()).trim();
+  const areaLabel=areaTitleLabel(area,areaSlug,city);
   return fitPlaceTitle('Student Services',areaLabel,city);
 }
 function titleForCoaching(coach,city){
