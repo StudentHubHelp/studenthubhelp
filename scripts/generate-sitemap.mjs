@@ -174,6 +174,9 @@ async function canonicalPropertyUrl(type, row, preferredLoc) {
   } catch {
     throw new Error(`Missing generated static property page for sitemap URL: ${expectedUrl}`);
   }
+  if (hasNoindex(html)) {
+    throw new Error(`Canonical property page is blocked by a robots noindex directive: ${expectedUrl}`);
+  }
   const canonicalTag = (html.match(/<link\b[^>]*>/gi) || []).find(tag => {
     const rel = tag.match(/\brel\s*=\s*["']([^"']+)["']/i)?.[1];
     return rel?.split(/\s+/).some(value => value.toLowerCase() === 'canonical');
