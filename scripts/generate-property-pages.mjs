@@ -20,6 +20,37 @@ const CATEGORIES = [
   { table: 'bookstores', type: 'bookstore' }
 ];
 
+const PROPERTY_TITLE_COUNTS = new Map();
+const PROPERTY_TITLE_USED = new Set();
+function uniquePropertyTitle(title) {
+  const key = String(title || '').toLowerCase();
+  const count = PROPERTY_TITLE_COUNTS.get(key) || 0;
+  PROPERTY_TITLE_COUNTS.set(key, count + 1);
+  if (count === 0 && !PROPERTY_TITLE_USED.has(key)) {
+    PROPERTY_TITLE_USED.add(key);
+    return title;
+  }
+  const parts = String(title || '').split(' | ');
+  const namePart = parts[0] || 'Property';
+  const locationPart = parts[1] || 'Student service';
+  const brand = parts.slice(2).join(' | ') || 'StudentHubHelp';
+  let ordinal = count + 1;
+  while (true) {
+    const suffix = ' (' + ordinal + ')';
+    const maxNameLength = 60 - suffix.length - locationPart.length - brand.length - 6;
+    const safeName = namePart.length > maxNameLength
+      ? (maxNameLength >= 2 ? namePart.slice(0, maxNameLength - 1).trimEnd() + '…' : namePart.slice(0, Math.max(1, maxNameLength)))
+      : namePart;
+    const candidate = safeName + suffix + ' | ' + locationPart + ' | ' + brand;
+    const candidateKey = candidate.toLowerCase();
+    if (candidate.length <= 60 && !PROPERTY_TITLE_USED.has(candidateKey)) {
+      PROPERTY_TITLE_USED.add(candidateKey);
+      return candidate;
+    }
+    ordinal += 1;
+  }
+}
+
 const escapeHtml = (value) => String(value ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -245,7 +276,7 @@ function buildHtml({ type, slug, name, city, area, address, description, details
   const meaningfulAreaTokens = normalizedArea.split('-').filter(token => token && !cityTokens.has(token) && !stateTokens.has(token));
   const areaIsGeneric = !meaningfulAreaTokens.length;
   const titleLocality = area && !areaIsGeneric ? area : (propertyTitleLocality(slug, propertyName, titleCity) || propertyAddressLocality(address, titleCity) || area || address);
-  const title = buildPropertySeoTitle(propertyName, titleCategory, titleCity, 60, titleLocality);
+  const title = uniquePropertyTitle(buildPropertySeoTitle(propertyName, titleCategory, titleCity, 60, titleLocality));
 
   const locationText = [address, area, city].filter(Boolean).map(value => String(value).trim()).filter(Boolean).join(' · ');
   const sourceDescription = String(description || '').replace(/\s+/g, ' ').trim();
