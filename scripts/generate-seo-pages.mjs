@@ -239,7 +239,7 @@ function joinWithAnd(items){
   return items.slice(0,-1).join(', ')+' and '+items[items.length-1];
 }
 function titleForCity(city, rows){
-  return 'Best Student Services in '+city+' | StudentHubHelp';
+  return 'Best Hostels, PGs, Libraries, Cafes & Tiffin Services in '+city+' | StudentHubHelp';
 }
 function descriptionForCity(city){
   if(slug(city.name)==='gurugram') return 'Find hostels, PGs, tiffin services and cafes in Gurugram (Gurgaon). Compare local listings, addresses and facilities on StudentHubHelp.';
@@ -300,14 +300,7 @@ function titleForAreaCategory(meta,area,city){
   return 'Best '+(CATEGORY_TITLE_LABELS[meta.type]||meta.label)+' in '+area+', '+city+' | StudentHubHelp';
 }
 function titleForArea(area, city, rows, hasCoaching){
-  const suffix=' | StudentHubHelp';
-  const prefix='Best Student Services in ';
-  const cityPart=', '+label(city);
-  const room=60-suffix.length-prefix.length-cityPart.length;
-  const areaWords=label(area).split(/\\s+/);
-  while(areaWords.length && areaWords.join(' ').length>room) areaWords.pop();
-  const areaPart=areaWords.join(' ');
-  return prefix+(areaPart ? areaPart+cityPart : label(city))+suffix;
+  return 'Best Hostels, PGs, Libraries, Cafes & Tiffin Services in '+area+', '+city+' | StudentHubHelp';
 }
 function titleForCoaching(coach,city){
   return limitTitle('Best Hostels & PGs Near '+label(coach.name)+' in '+city+' | StudentHubHelp',60);
@@ -612,7 +605,7 @@ function faqForCoaching(coach,city,rows){
 }
 function faqHtml(items){if(!items.length)return '';return '<section class="section seo-faq" aria-label="Common questions"><h2>Quick answers</h2>'+items.map(item=>'<details><summary>'+esc(item.question)+'</summary><p>'+esc(item.answer)+'</p></details>').join('')+'</section>';}
 function metaDescription(value){let text=String(value||'').replace(/\s+/g,' ').trim();if(text.length<110)text+=' Browse active listings on StudentHubHelp and check each listing status.';if(text.length>160)text=text.slice(0,157).replace(/\s+\S*$/,'').trim()+'…';return text;}
-function limitTitle(value,max=60){const suffix=' | StudentHubHelp';const title=String(value||'').replace(/\s+/g,' ').trim();if(title.length<=max)return title;const source=title.endsWith(suffix)?title.slice(0,-suffix.length).trim():title;const room=max-suffix.length;const words=source.split(/\s+/);while(words.length&&words.join(' ').length>room)words.pop();const base=words.join(' ')||source.slice(0,room).trim();return base+suffix;}
+function limitTitle(value,max=180){const suffix=' | StudentHubHelp';const title=String(value||'').replace(/\s+/g,' ').trim();if(title.length<=max)return title;const source=title.endsWith(suffix)?title.slice(0,-suffix.length).trim():title;const room=max-suffix.length;const words=source.split(/\s+/);while(words.length&&words.join(' ').length>room)words.pop();const base=words.join(' ')||source.slice(0,room).trim();return base+suffix;}
 function shell({title,description,canonical,h1,crumbs,body,depth=2,about=[],itemRows=[],faqItems=[],cityHub=false,robots='index,follow'}){
   title=limitTitle(title);
   const canonicalAbs=canonical;
