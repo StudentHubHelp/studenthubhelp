@@ -314,10 +314,12 @@ function titleForCategory(meta, city){
   return fitPlaceTitle('Best '+(CATEGORY_TITLE_LABELS[meta.type]||meta.label),'',city);
 }
 function titleForAreaCategory(meta,area,city,areaSlug='',citySlug=''){
-  return fitPlaceTitle('Best '+(CATEGORY_TITLE_LABELS[meta.type]||meta.label),area,city);
+  const areaLabel=String(area||'').trim() || String(areaSlug||'').replace(/-\\d{5,6}$/,'').replace(/-/g,' ').trim();
+  return fitPlaceTitle('Best '+(CATEGORY_TITLE_LABELS[meta.type]||meta.label),areaLabel,city);
 }
 function titleForArea(area, city, rows, hasCoaching, areaSlug='',citySlug=''){
-  return fitPlaceTitle('Student Services',area,city);
+  const areaLabel=String(area||'').trim() || String(areaSlug||'').replace(/-\\d{5,6}$/,'').replace(/-/g,' ').trim();
+  return fitPlaceTitle('Student Services',areaLabel,city);
 }
 function titleForCoaching(coach,city){
   const prefix='Hostels & PGs near ';
