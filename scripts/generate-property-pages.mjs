@@ -1,3 +1,4 @@
+// Final property SEO regeneration: include the latest runtime SEO/GEO layer.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { buildPropertySeoTitle } from './property-seo-title.mjs';
