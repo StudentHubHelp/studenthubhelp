@@ -338,7 +338,9 @@ function areaTitleLabel(area,areaSlug,city){
   if(!source || sourceSlug===citySlug) return titleCase(fullSlug.replace(/-/g,' '));
   if(fullSlug.startsWith(sourceSlug) && fullSlug.length>sourceSlug.length){
     const tail=fullSlug.slice(sourceSlug.length).replace(/^-+/,'').split('-').filter(Boolean);
-    if(tail.length) return titleCase(source+' '+tail.slice(0,2).join(' '));
+    const stateTails=new Set(['rajasthan','karnataka','haryana','tamil','nadu','delhi','uttar','pradesh','bihar','maharashtra','gujarat','telangana','madhya','west','bengal','kerala','punjab']);
+    while(tail.length && (cityTokens.includes(tail.at(-1)) || stateTails.has(tail.at(-1)))) tail.pop();
+    if(tail.length) return titleCase([source,...tail.slice(0,2)].filter(Boolean).join(' '));
   }
   return titleCase(source);
 }
