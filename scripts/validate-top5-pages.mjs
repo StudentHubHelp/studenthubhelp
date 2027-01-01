@@ -28,7 +28,7 @@ for (const item of manifest.generated) {
   assert.ok(html.includes('<meta name="robots" content="index,follow">'),'Top 5 page must be index,follow: '+item.path);
   assert.ok(!html.includes('mobile.css'),'Top 5 page must not depend on mobile.css: '+item.path);
   assert.ok(html.includes('<link rel="canonical" href="'+item.url+'">'),'Canonical mismatch: '+item.path);
-  const titleMatch=html.match(/<title>([\\s\\S]*?)<\\/title>/i);
+  const titleMatch=html.match(/<title>([\s\\S]*?)<\/title>/i);
   const actualTitle=titleMatch?titleMatch[1].replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>'):'';
   assert.equal(actualTitle,item.title,'SEO title mismatch: '+item.path);
   assert.ok(html.includes('<h1>Top 5 '),'Missing student-focused H1: '+item.path);
