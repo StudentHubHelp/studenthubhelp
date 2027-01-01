@@ -1,4 +1,4 @@
-// Final SEO quality regeneration: property aliases, locality titles and static metadata.
+// Final SEO quality regeneration: city aliases, locality names, unit codes and static metadata.
 import { mkdir, readdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { buildListingSelect, normalizeListingRecord } from './seo-listing-data.mjs';
 import { decidePageState, pageStateKey, parentPath, RULES } from './seo-page-eligibility.mjs';
