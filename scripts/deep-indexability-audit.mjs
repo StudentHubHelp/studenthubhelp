@@ -8,7 +8,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 function decode(s='') { return s.replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n))).replace(/&#x([\da-f]+);/gi,(_,n)=>String.fromCodePoint(parseInt(n,16))); }
 function strip(s='') { return decode(s.replace(/<!--[\s\S]*?-->/g,' ').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,' ').replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,' ').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()); }
-function attr(tag,name) { for (const m of tag.matchAll(/([\\w:-]+)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')/g)) if (m[1].toLowerCase()===name.toLowerCase()) return decode(m[2]??m[3]??''); return ''; }
+function attr(tag,name) { for (const m of tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) if (m[1].toLowerCase()===name.toLowerCase()) return decode(m[2]??m[3]??''); return ''; }
 function tags(html,name) { return [...html.matchAll(new RegExp('<'+name+'\\b[^>]*>([\\s\\S]*?)<\\/'+name+'\\s*>','gi'))]; }
 function meta(html,key) { for(const m of html.matchAll(/<meta\b[^>]*>/gi)){const t=m[0];if((attr(t,'name')||attr(t,'property')).toLowerCase()===key.toLowerCase()) return attr(t,'content');} return ''; }
 function canonical(html) { const a=[]; for(const m of html.matchAll(/<link\b[^>]*>/gi)){if(attr(m[0],'rel').toLowerCase().split(/\s+/).includes('canonical')) a.push(attr(m[0],'href'));} return a; }
