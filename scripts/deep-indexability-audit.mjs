@@ -1,3 +1,4 @@
+// Final post-deployment audit: city aliases, unit codes and static titles.
 // SEO quality remediation live verification: 2027-01-01.
 import { mkdir, writeFile } from 'node:fs/promises';
 
