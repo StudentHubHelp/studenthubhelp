@@ -1,7 +1,21 @@
 import assert from 'node:assert/strict';
 import { decidePageState, pageMeetsThreshold, pageStateKey, parentPath } from '../scripts/seo-page-eligibility.mjs';
 
+// Optional enrichment is never an indexing prerequisite. Missing images, maps,
+ // phone numbers, facilities, descriptions or verification must not demote a
+ // published page when its active-listing eligibility rule is satisfied.
 for (const type of ['cityCategory','areaHub','areaCategory']) {
+  assert.equal(pageMeetsThreshold({
+    type,
+    listingCount: 1,
+    image: null,
+    images: [],
+    google_maps_url: null,
+    phone: null,
+    facilities: null,
+    description: null,
+    verified: false
+  }), true);
   assert.equal(pageMeetsThreshold({ type, listingCount: 1 }), true);
   assert.equal(pageMeetsThreshold({ type, listingCount: 0 }), false);
   const published = decidePageState({ type, listingCount: 1 });
