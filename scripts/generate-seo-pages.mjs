@@ -648,10 +648,12 @@ function uniqueShellTitle(value,canonical){
   const tokens=[citySlug,...pageParts.slice().reverse()].filter(Boolean);
   const token=tokens.find(part=>!base.toLowerCase().includes(part.toLowerCase()))||'';
   const buildCandidate=tag=>{
-    const room=60-suffix.length-tag.length-prefix.length-4;
     const locationParts=location.split(',').map(part=>part.trim()).filter(Boolean);
     const cityText=locationParts.at(-1)||'';
     const areaText=locationParts.slice(0,-1).join(', ');
+    const tagBudget=Math.max(3,60-suffix.length-prefix.length-4-cityText.length-(cityText?2:0));
+    const safeTag=tag.slice(0,tagBudget);
+    const room=60-suffix.length-safeTag.length-prefix.length-4;
     const areaBudget=room-cityText.length-(cityText?2:0);
     let shortArea=areaText;
     if(shortArea && shortArea.length>areaBudget){
@@ -659,7 +661,7 @@ function uniqueShellTitle(value,canonical){
       shortArea=firstWords.length<=areaBudget?firstWords:(areaBudget>=4?shortArea.slice(0,areaBudget-1).trimEnd()+'…':'');
     }
     const shortLocation=[shortArea,cityText].filter(Boolean).join(', ');
-    return prefix+(shortLocation?' '+shortLocation:'')+' ('+tag+')'+suffix;
+    return prefix+(shortLocation?' '+shortLocation:'')+' ('+safeTag+')'+suffix;
   };
   if(token){
     const candidate=buildCandidate(token);
