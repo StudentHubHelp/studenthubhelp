@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { buildPropertySeoTitle } from './property-seo-title.mjs';
+// Keep this generator in the sitemap-sync trigger path when shared property-title logic changes.
 
 // Keep every generated property URL synchronized with the shared property-details app, including the unified owner-claim handoff.
 
