@@ -323,6 +323,13 @@ function areaTitleLabel(area,areaSlug,city){
   source=source.replace(/\b\d{5,6}\b/g,'').replace(/^near\s+/i,'').replace(/\s+area$/i,'').trim();
   let words=source.split(/\s+/).filter(Boolean);
   if(words.length>=4 && words.at(-1).toLowerCase()===words[1].toLowerCase()) words.pop();
+  const cityTokens=slug(city).split('-').filter(Boolean);
+  const stateTails=['rajasthan','karnataka','haryana','tamil-nadu','delhi','uttar-pradesh','bihar','maharashtra','gujarat','telangana','madhya-pradesh','west-bengal','kerala','punjab'];
+  for(const state of stateTails){
+    const stateTokens=state.split('-');
+    if(words.slice(-stateTokens.length).map(word=>slug(word)).join('-')===state) words.splice(-stateTokens.length);
+  }
+  if(cityTokens.length && words.slice(-cityTokens.length).map(word=>slug(word)).join('-')===cityTokens.join('-')) words.splice(-cityTokens.length);
   source=words.join(' ');
   const fullSlug=String(areaSlug||'').replace(/-\d{5,6}$/,'').toLowerCase();
   const sourceSlug=slug(source);
