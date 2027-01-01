@@ -226,7 +226,10 @@ function buildHtml({ type, slug, name, city, area, address, description, details
   const titleCategory = ({ hostel: 'Hostel', tiffin: 'Tiffin', library: 'Library', cafe: 'Cafe', bookstore: 'Bookstore' })[type] || 'Student service';
   const normalizedArea = titleSlug(area);
   const normalizedCity = titleSlug(titleCity);
-  const titleLocality = area && normalizedArea !== normalizedCity ? area : (propertyTitleLocality(slug, propertyName, titleCity) || area || address);
+  const stateTokens = new Set(['rajasthan','karnataka','haryana','tamil-nadu','delhi','uttar-pradesh','bihar','maharashtra','gujarat','telangana','madhya-pradesh','west-bengal','kerala','punjab']);
+  const meaningfulAreaTokens = normalizedArea.split('-').filter(token => token && !normalizedCity.split('-').includes(token) && !stateTokens.has(token));
+  const areaIsGeneric = !meaningfulAreaTokens.length;
+  const titleLocality = area && !areaIsGeneric ? area : (propertyTitleLocality(slug, propertyName, titleCity) || area || address);
   const title = buildPropertySeoTitle(propertyName, titleCategory, titleCity, 60, titleLocality);
 
   const locationText = [address, area, city].filter(Boolean).map(value => String(value).trim()).filter(Boolean).join(' · ');
