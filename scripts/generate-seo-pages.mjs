@@ -318,8 +318,21 @@ function fitPlaceTitle(prefix, area, city){
 function titleForCategory(meta, city){
   return fitPlaceTitle('Best '+(CATEGORY_TITLE_LABELS[meta.type]||meta.label),'',city);
 }
+function areaTitleLabel(area,areaSlug,city){
+  const source=String(area||'').trim();
+  const fullSlug=String(areaSlug||'').replace(/-\d{5,6}$/,'').toLowerCase();
+  const sourceSlug=slug(source);
+  const citySlug=slug(city);
+  const titleCase=value=>String(value||'').replace(/\b[a-z]/g,char=>char.toUpperCase());
+  if(!source || sourceSlug===citySlug) return titleCase(fullSlug.replace(/-/g,' '));
+  if(fullSlug.startsWith(sourceSlug) && fullSlug.length>sourceSlug.length){
+    const tail=fullSlug.slice(sourceSlug.length).replace(/^-+/,'').split('-').filter(Boolean);
+    if(tail.length) return source+' '+tail.slice(0,2).join(' ');
+  }
+  return source;
+}
 function titleForAreaCategory(meta,area,city,areaSlug='',citySlug=''){
-  const areaLabel=String(area||'').trim() || String(areaSlug||'').replace(/-\d{5,6}$/,'').replace(/-/g,' ').replace(/\b[a-z]/g,char=>char.toUpperCase()).trim();
+  const areaLabel=areaTitleLabel(area,areaSlug,city);
   return fitPlaceTitle('Best '+(CATEGORY_TITLE_LABELS[meta.type]||meta.label),areaLabel,city);
 }
 function titleForArea(area, city, rows, hasCoaching, areaSlug='',citySlug=''){
