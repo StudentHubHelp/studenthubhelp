@@ -676,7 +676,7 @@ function uniqueShellTitle(value,canonical){
     const stateTails=new Set(['rajasthan','karnataka','haryana','tamil','nadu','delhi','uttar','pradesh','bihar','maharashtra','gujarat','telangana','madhya','west','bengal','kerala','punjab']);
     while(tokens.length && stateTails.has(tokens.at(-1))) tokens.pop();
     let selected=tokens;
-    if(tokens.length>=6) selected=[tokens[0],tokens[Math.floor(tokens.length/2)];
+    if(tokens.length>=6) selected=[tokens[0],tokens[Math.floor(tokens.length/2)]];
     else if(tokens.length>=4) selected=[tokens[0],tokens[Math.floor(tokens.length/2)]];
     else if(tokens.length===3) selected=[tokens[0],tokens.at(-1)];
     const titleCase=selected.map(token=>token.charAt(0).toUpperCase()+token.slice(1)).join(' ');
