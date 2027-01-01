@@ -35,6 +35,9 @@ test("property detail defaults no longer contain Best and runtime uses the same 
   assert.match(generator, /propertyAddressLocality\(address, titleCity\)/);
   assert.match(generator, /propertyCityTokenSet\(city\)/);
   assert.match(generator, /bengaluru:\['bangalore'\]/);
+  assert.match(generator, /function uniquePropertyTitle\(title\)/);
+  assert.match(generator, /uniquePropertyTitle\(buildPropertySeoTitle\(/);
+  assert.match(source, /title=\/\\s\\(\\d\+\\)\\s\\|\//);
 });
 
 test("same-name properties in different areas receive distinct bounded titles", () => {
