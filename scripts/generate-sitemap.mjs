@@ -68,7 +68,7 @@ function hasNoindex(html) {
   return tags.some(tag => {
     const name = tag.match(/\b(?:name|http-equiv)\s*=\s*["']([^"']+)["']/i)?.[1]?.toLowerCase();
     const content = tag.match(/\bcontent\s*=\s*["']([^"']*)["']/i)?.[1]?.toLowerCase() || '';
-    return (name === 'robots' || name === 'googlebot' || name === 'googlebot-news') && /\bnoindex\b/.test(content);
+    return (name === 'robots' || name === 'googlebot' || name === 'googlebot-news') && /(?:^|[\s,])(?:noindex|none)(?:$|[\s,])/.test(content);
   });
 }
 
