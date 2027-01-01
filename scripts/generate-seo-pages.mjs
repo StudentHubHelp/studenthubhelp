@@ -660,8 +660,34 @@ function faqForCoaching(coach,city,rows){
 function faqHtml(items){if(!items.length)return '';return '<section class="section seo-faq" aria-label="Common questions"><h2>Quick answers</h2>'+items.map(item=>'<details><summary>'+esc(item.question)+'</summary><p>'+esc(item.answer)+'</p></details>').join('')+'</section>';}
 function metaDescription(value){let text=String(value||'').replace(/\s+/g,' ').trim();if(text.length<110)text+=' Browse active listings on StudentHubHelp and check each listing status.';if(text.length>160)text=text.slice(0,157).replace(/\s+\S*$/,'').trim()+'…';return text;}
 function limitTitle(value,max=60){const suffix=' | StudentHubHelp';const title=String(value||'').replace(/\s+/g,' ').trim();if(title.length<=max)return title;const source=title.endsWith(suffix)?title.slice(0,-suffix.length).trim():title;const room=max-suffix.length;const words=source.split(/\s+/);while(words.length&&words.join(' ').length>room)words.pop();const base=words.join(' ')||source.slice(0,room).trim();return base+suffix;}
+const SHELL_TITLE_SEEN=new Set();
+function uniqueShellTitle(value,canonical){
+  let title=limitTitle(value);
+  if(!SHELL_TITLE_SEEN.has(title)){
+    SHELL_TITLE_SEEN.add(title);
+    return title;
+  }
+  const parts=new URL(canonical,BASE).pathname.split('/').filter(Boolean);
+  const citySlug=parts[0]||'page';
+  const pageSlug=parts.at(-1)||citySlug;
+  const pageParts=pageSlug.split('-').filter(Boolean);
+  const token=[citySlug,pageParts[0],pageParts.at(-1)].filter(Boolean).join(' ');
+  const suffix=' | StudentHubHelp';
+  const base=title.endsWith(suffix)?title.slice(0,-suffix.length):title;
+  const candidate=base.slice(0,Math.max(1,60-suffix.length-token.length-3)).trimEnd()+' ('+token+')'+suffix;
+  if(!SHELL_TITLE_SEEN.has(candidate)){
+    SHELL_TITLE_SEEN.add(candidate);
+    return candidate;
+  }
+  let hash=0;
+  for(const char of canonical) hash=(hash*31+char.charCodeAt(0))>>>0;
+  const code=(hash%46656).toString(36).padStart(3,'0');
+  const fallback=base.slice(0,Math.max(1,60-suffix.length-code.length-3)).trimEnd()+' · '+code+suffix;
+  SHELL_TITLE_SEEN.add(fallback);
+  return fallback;
+}
 function shell({title,description,canonical,h1,crumbs,body,depth=2,about=[],itemRows=[],faqItems=[],cityHub=false,robots='index,follow'}){
-  title=limitTitle(title);
+  title=uniqueShellTitle(title,canonical);
   const canonicalAbs=canonical;
   const pageCrumbs=crumbs.some(item=>item.name==='Student Cities')?crumbs:(crumbs[0]?.name==='Home'?[crumbs[0],{name:'Student Cities',url:new URL('student-cities.html',BASE).href},...crumbs.slice(1)]:[{name:'Student Cities',url:new URL('student-cities.html',BASE).href},...crumbs]);
   const cityEntity=about.find(entity=>entity['@type']==='City');
