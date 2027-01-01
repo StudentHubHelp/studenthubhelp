@@ -220,8 +220,9 @@ function buildHtml({ type, slug, name, city, area, address, description, details
   const faqHtml = '<section class="section seo-property-faq" aria-label="Questions to ask before visiting"><h3>Questions to ask before visiting</h3>' + faqItems.map(item => '<details><summary>' + escapeHtml(item.question) + '</summary><p>' + escapeHtml(item.answer) + '</p></details>').join('') + '</section>';
   const listingIntro = `${propertyName} is listed on StudentHubHelp as a ${categoryLabel.toLowerCase()}${locationText ? ` in ${locationText}` : ''}. This page presents the information currently supplied in the public listing record.`;
   const dataNote = 'Facilities, timings and availability can change. Only supplied listing details are shown; missing information is not assumed. Confirm current services and terms directly with the provider before visiting or booking.';
-  const desc = `${contentDescription} View available listing details on StudentHubHelp.`
-    .replace(/\s+/g, ' ').trim().slice(0, 160);
+  let desc = `${contentDescription} ${categoryLabel}${locationText ? ` in ${locationText}` : ''}. Check current details with the provider on StudentHubHelp.`
+    .replace(/\s+/g, ' ').trim();
+  if (desc.length > 160) desc = desc.slice(0, 157).replace(/\s+\S*$/, '').trim() + '…';
 
   // Match the category-specific entity types already used by the live property-details app.
   const entityType = ({
