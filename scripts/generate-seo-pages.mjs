@@ -295,8 +295,8 @@ function cityContentIntro(city){
 const CATEGORY_TITLE_LABELS = {hostel:'Hostels & PGs',library:'Libraries',cafe:'Cafes',tiffin:'Tiffin Services',bookstore:'Bookstores'};
 function fitPlaceTitle(prefix, area, city, areaSlug=''){
   const brand=' | StudentHubHelp';
-  const cityName=String(city||'').replace(/\\s+/g,' ').trim();
-  const areaName=String(area||'').replace(/\\s+/g,' ').trim();
+  const cityName=String(city||'').replace(/\s+/g,' ').trim();
+  const areaName=String(area||'').replace(/\s+/g,' ').trim();
   const fixed=prefix.length+4+brand.length;
   const placeBudget=Math.max(8,60-fixed);
   const slugParts=String(areaSlug||'').split('-').filter(Boolean);
@@ -329,7 +329,7 @@ function titleForCoaching(coach,city){
   const prefix='Hostels & PGs near ';
   const suffix=' in '+String(city||'').trim()+' | StudentHubHelp';
   const budget=Math.max(5,60-prefix.length-suffix.length);
-  const name=String(label(coach.name)||'Coaching').replace(/\\s+/g,' ').trim();
+  const name=String(label(coach.name)||'Coaching').replace(/\s+/g,' ').trim();
   const shortName=name.length>budget?name.slice(0,Math.max(1,budget-1)).trimEnd()+'…':name;
   return prefix+shortName+suffix;
 }
