@@ -301,7 +301,7 @@ function fitPlaceTitle(prefix, area, city, areaSlug=''){
   const placeBudget=Math.max(8,60-fixed);
   const slugParts=String(areaSlug||'').split('-').filter(Boolean);
   const slugToken=slugParts.slice(-2).join(' ');
-  const needsDisambiguation=!!areaName && !!areaSlug && slug(areaName)!==areaSlug;
+  const needsDisambiguation=!!areaName && !!areaSlug && (slug(areaName)!==areaSlug || [areaName,cityName].filter(Boolean).join(', ').length>placeBudget);
   const token=needsDisambiguation && slugToken ? ' '+slugToken : '';
   let place=[areaName,cityName].filter(Boolean).join(', ');
   if(place.length+token.length>placeBudget || needsDisambiguation){
