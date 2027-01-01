@@ -638,8 +638,9 @@ function limitTitle(value,max=60){const suffix=' | StudentHubHelp';const title=S
 const SHELL_TITLE_SEEN=new Set();
 function uniqueShellTitle(value,canonical){
   let title=limitTitle(value);
-  if(!SHELL_TITLE_SEEN.has(title)){
-    SHELL_TITLE_SEEN.add(title);
+  const titleKey=title.toLowerCase();
+  if(!SHELL_TITLE_SEEN.has(titleKey)){
+    SHELL_TITLE_SEEN.add(titleKey);
     return title;
   }
   const parts=new URL(canonical,BASE).pathname.split('/').filter(Boolean);
@@ -670,8 +671,9 @@ function uniqueShellTitle(value,canonical){
   };
   if(token){
     const candidate=buildCandidate(token);
-    if(!SHELL_TITLE_SEEN.has(candidate)){
-      SHELL_TITLE_SEEN.add(candidate);
+    const candidateKey=candidate.toLowerCase();
+    if(!SHELL_TITLE_SEEN.has(candidateKey)){
+      SHELL_TITLE_SEEN.add(candidateKey);
       return candidate;
     }
   }
@@ -679,7 +681,7 @@ function uniqueShellTitle(value,canonical){
   for(const char of canonical) hash=(hash*31+char.charCodeAt(0))>>>0;
   const code=(hash%46656).toString(36).padStart(3,'0');
   const fallback=buildCandidate(code);
-  SHELL_TITLE_SEEN.add(fallback);
+  SHELL_TITLE_SEEN.add(fallback.toLowerCase());
   return fallback;
 }
 function shell({title,description,canonical,h1,crumbs,body,depth=2,about=[],itemRows=[],faqItems=[],cityHub=false,robots='index,follow'}){
