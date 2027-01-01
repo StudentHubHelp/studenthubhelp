@@ -201,7 +201,7 @@ function propertyAddressLocality(address,city){
     if(cityTokens.length && cityTokens.every(token=>tokens.includes(token))) return false;
     return true;
   });
-  return parts.slice(-2).join(' ');
+  return parts.at(-1)||'';
 }
 function propertyTitleLocality(propertySlug,propertyName,city){
   let parts=titleSlug(propertySlug).split('-').filter(Boolean);
