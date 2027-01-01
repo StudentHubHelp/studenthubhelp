@@ -1,9 +1,9 @@
 export function buildPropertySeoTitle(propertyName, category, city, maxLength = 60, area = '') {
-  const name = String(propertyName ?? 'Property Details').replace(/\\s+/g, ' ').trim() || 'Property Details';
-  const categoryName = String(category ?? 'Student service').replace(/\\s+/g, ' ').trim() || 'Student service';
+  const name = String(propertyName ?? 'Property Details').replace(/\s+/g, ' ').trim() || 'Property Details';
+  const categoryName = String(category ?? 'Student service').replace(/\s+/g, ' ').trim() || 'Student service';
   const brand = 'StudentHubHelp';
-  const cityName = String(city ?? '').replace(/\\s+/g, ' ').trim();
-  const areaName = String(area ?? '').replace(/\\s+/g, ' ').trim();
+  const cityName = String(city ?? '').replace(/\s+/g, ' ').trim();
+  const areaName = String(area ?? '').replace(/\s+/g, ' ').trim();
   const location = [areaName, cityName].filter(Boolean).join(', ');
   const suffixBase = categoryName + (location ? ' in ' + location : '') + ' | ' + brand;
   const suffixBudget = Math.max(12, maxLength - 4);
@@ -28,7 +28,7 @@ export function buildPropertySeoTitle(propertyName, category, city, maxLength = 
     if (nameBudget === 1) titleName = titleName.slice(0, 1);
     else {
       const raw = titleName.slice(0, nameBudget - 1);
-      const shortened = raw.replace(/\\s+\\S*$/, '').trim() || raw.trim();
+      const shortened = raw.replace(/\s+\S*$/, '').trim() || raw.trim();
       titleName = shortened + '…';
     }
   }
