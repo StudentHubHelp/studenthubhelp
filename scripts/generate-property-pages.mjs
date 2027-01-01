@@ -208,7 +208,7 @@ function buildHtml({ type, slug, name, city, area, address, description, details
   const propertyName = String(name || 'Property Details').replace(/\s+/g, ' ').trim();
   const titleCity = String(city || '').replace(/\s+/g, ' ').trim();
   const titleCategory = ({ hostel: 'Hostel', tiffin: 'Tiffin', library: 'Library', cafe: 'Cafe', bookstore: 'Bookstore' })[type] || 'Student service';
-  const title = buildPropertySeoTitle(propertyName, titleCategory, titleCity, 60, area);
+  const title = buildPropertySeoTitle(propertyName, titleCategory, titleCity, 60, area || address);
 
   const locationText = [address, area, city].filter(Boolean).map(value => String(value).trim()).filter(Boolean).join(' · ');
   const sourceDescription = String(description || '').replace(/\s+/g, ' ').trim();
