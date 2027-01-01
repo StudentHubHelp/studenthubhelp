@@ -27,6 +27,8 @@ test("property detail defaults no longer contain Best and runtime uses the same 
   assert.doesNotMatch(source, /Best Property Details/);
   assert.match(source, /function buildPropertySeoTitle\(/);
   assert.match(source, /buildPropertySeoTitle\(name,\(\{hostel:'Hostel',tiffin:'Tiffin',library:'Library',cafe:'Cafe',bookstore:'Bookstore'\}\)\[type\]/);
+  assert.match(source, /propertyTitleLocality\(r,name,city\)/);
+  assert.match(source, /city,titleLocality\)/);
 });
 
 test("same-name properties in different areas receive distinct bounded titles", () => {
