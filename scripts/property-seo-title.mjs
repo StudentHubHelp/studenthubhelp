@@ -6,12 +6,13 @@ export function buildPropertySeoTitle(propertyName, category, city, maxLength = 
   const areaName = String(area ?? '').replace(/\s+/g, ' ').trim();
   const clip = (value, max) => value.length <= max ? value : value.slice(0, Math.max(1, max - 1)).trimEnd() + '…';
 
-  const nameReserve = Math.min(name.length, 12);
-  const fixedSuffix = categoryName + (cityName ? ' in ' + cityName : '') + ' | ' + brand;
+  const nameReserve = Math.min(name.length, 11);
+  const compactCity = cityName.length > 14 ? clip(cityName, 14) : cityName;
+  const fixedSuffix = categoryName + (compactCity ? ' in ' + compactCity : '') + ' | ' + brand;
   const fixedTitleLength = nameReserve + 3 + fixedSuffix.length;
-  const areaBudget = areaName && cityName ? maxLength - fixedTitleLength - 2 : 0;
+  const areaBudget = areaName && compactCity ? maxLength - fixedTitleLength - 2 : 0;
   const compactArea = areaBudget >= 4 ? clip(areaName, areaBudget) : '';
-  const suffix = categoryName + (cityName ? ' in ' + (compactArea ? compactArea + ', ' : '') + cityName : '') + ' | ' + brand;
+  const suffix = categoryName + (compactCity ? ' in ' + (compactArea ? compactArea + ', ' : '') + compactCity : '') + ' | ' + brand;
   const nameBudget = Math.max(1, maxLength - suffix.length - 3);
   let titleName = name;
   if (titleName.length > nameBudget) {
