@@ -1,3 +1,4 @@
+// Final post-SEO deployment HTTP and robots.txt verification: 2027-01-01.
 import { writeFile, mkdir } from 'node:fs/promises';
 
 const BASE = 'https://studenthubhelp.in/';
