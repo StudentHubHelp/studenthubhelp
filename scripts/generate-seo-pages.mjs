@@ -293,63 +293,31 @@ function cityContentIntro(city){
     '<p>'+esc(coachingText)+'</p></section>';
 }
 const CATEGORY_TITLE_LABELS = {hostel:'Hostels & PGs',library:'Libraries',cafe:'Cafes',tiffin:'Tiffin Services',bookstore:'Bookstores'};
-function fitPlaceTitle(prefix, area, city, areaSlug=''){
+function fitPlaceTitle(prefix, area, city){
   const brand=' | StudentHubHelp';
   const cityName=String(city||'').replace(/\s+/g,' ').trim();
-  const areaName=String(area||'').replace(/\s+/g,' ').trim();
-  const fixed=prefix.length+4+brand.length;
-  const placeBudget=Math.max(8,60-fixed);
-  const slugParts=String(areaSlug||'').split('-').filter(Boolean);
-  const slugToken=slugParts.slice(-2).join(' ');
-  const needsDisambiguation=!!areaName && !!areaSlug && (slug(areaName)!==areaSlug || [areaName,cityName].filter(Boolean).join(', ').length>placeBudget);
-  const token=needsDisambiguation && slugToken ? ' '+slugToken : '';
-  let place=[areaName,cityName].filter(Boolean).join(', ');
-  if(place.length+token.length>placeBudget || needsDisambiguation){
-    if(areaName && cityName){
-      const cityBudget=Math.min(cityName.length,Math.max(6,Math.floor((placeBudget-2-token.length)*0.4)));
-      const areaBudget=Math.max(3,placeBudget-cityBudget-2-token.length);
-      const clip=(value,max)=>value.length<=max?value:value.slice(0,Math.max(1,max-1)).trimEnd()+'…';
-      place=clip(areaName,areaBudget)+token+', '+clip(cityName,cityBudget);
-    }else{
-      place=place.slice(0,Math.max(1,placeBudget-token.length-1)).trimEnd()+'…'+token;
+  let areaName=String(area||'').replace(/\s+/g,' ').trim();
+  const placeBudget=Math.max(8,60-prefix.length-4-brand.length);
+  if(areaName && cityName){
+    const areaBudget=placeBudget-cityName.length-2;
+    if(areaName.length>areaBudget){
+      const firstWords=areaName.split(/\s+/).slice(0,2).join(' ');
+      areaName=firstWords.length<=areaBudget ? firstWords : areaName.slice(0,Math.max(1,areaBudget-1)).trimEnd()+'…';
     }
+  }else if(areaName.length>placeBudget){
+    areaName=areaName.slice(0,Math.max(1,placeBudget-1)).trimEnd()+'…';
   }
+  const place=[areaName,cityName].filter(Boolean).join(', ');
   return prefix+' in '+place+brand;
-}
-const USED_AREA_TITLES=new Set();
-function uniqueAreaTitle(prefix,area,city,areaSlug,citySlug){
-  const title=fitPlaceTitle(prefix,area,city,areaSlug);
-  if(!USED_AREA_TITLES.has(title)){
-    USED_AREA_TITLES.add(title);
-    return title;
-  }
-  const parts=[...String(areaSlug||'').split('-'),String(citySlug||'')].filter(part=>part.length>2);
-  const candidates=[...parts].reverse().filter(part=>!title.toLowerCase().includes(part.toLowerCase()));
-  const suffix=' | StudentHubHelp';
-  for(const token of candidates){
-    const base=title.endsWith(suffix)?title.slice(0,-suffix.length):title;
-    const candidate=base.slice(0,Math.max(1,60-suffix.length-token.length-3)).trimEnd()+' · '+token+suffix;
-    if(!USED_AREA_TITLES.has(candidate)){
-      USED_AREA_TITLES.add(candidate);
-      return candidate;
-    }
-  }
-  let hash=0;
-  for(const char of String(citySlug||'')+'|'+String(areaSlug||area||'')) hash=(hash*31+char.charCodeAt(0))>>>0;
-  const token=(hash%46656).toString(36).padStart(3,'0');
-  const base=title.endsWith(suffix)?title.slice(0,-suffix.length):title;
-  const candidate=base.slice(0,Math.max(1,60-suffix.length-token.length-3)).trimEnd()+' · '+token+suffix;
-  USED_AREA_TITLES.add(candidate);
-  return candidate;
 }
 function titleForCategory(meta, city){
   return fitPlaceTitle('Best '+(CATEGORY_TITLE_LABELS[meta.type]||meta.label),'',city);
 }
 function titleForAreaCategory(meta,area,city,areaSlug='',citySlug=''){
-  return uniqueAreaTitle('Best '+(CATEGORY_TITLE_LABELS[meta.type]||meta.label),area,city,areaSlug,citySlug);
+  return fitPlaceTitle('Best '+(CATEGORY_TITLE_LABELS[meta.type]||meta.label),area,city);
 }
 function titleForArea(area, city, rows, hasCoaching, areaSlug='',citySlug=''){
-  return uniqueAreaTitle('Student Services',area,city,areaSlug,citySlug);
+  return fitPlaceTitle('Student Services',area,city);
 }
 function titleForCoaching(coach,city){
   const prefix='Hostels & PGs near ';
