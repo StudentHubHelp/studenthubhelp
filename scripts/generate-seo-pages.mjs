@@ -239,7 +239,7 @@ function joinWithAnd(items){
   return items.slice(0,-1).join(', ')+' and '+items[items.length-1];
 }
 function titleForCity(city, rows){
-  return 'Best Hostels, PGs, Libraries, Cafes & Tiffin Services in '+city+' | StudentHubHelp';
+  return 'Hostels, PGs & Tiffin in '+city+' | StudentHubHelp';
 }
 function descriptionForCity(city){
   if(slug(city.name)==='gurugram') return 'Find hostels, PGs, tiffin services and cafes in Gurugram (Gurgaon). Compare local listings, addresses and facilities on StudentHubHelp.';
@@ -293,17 +293,41 @@ function cityContentIntro(city){
     '<p>'+esc(coachingText)+'</p></section>';
 }
 const CATEGORY_TITLE_LABELS = {hostel:'Hostels & PGs',library:'Libraries',cafe:'Cafes',tiffin:'Tiffin Services',bookstore:'Bookstores'};
+function fitPlaceTitle(prefix, area, city){
+  const brand=' | StudentHubHelp';
+  const cityName=String(city||'').replace(/\\s+/g,' ').trim();
+  const areaName=String(area||'').replace(/\\s+/g,' ').trim();
+  const fixed=prefix.length+4+brand.length;
+  const placeBudget=Math.max(8,60-fixed);
+  let place=[areaName,cityName].filter(Boolean).join(', ');
+  if(place.length>placeBudget){
+    if(areaName && cityName){
+      const cityBudget=Math.min(cityName.length,Math.max(7,Math.floor((placeBudget-2)*0.42)));
+      const areaBudget=Math.max(4,placeBudget-cityBudget-2);
+      const clip=(value,max)=>value.length<=max?value:value.slice(0,Math.max(1,max-1)).trimEnd()+'…';
+      place=clip(areaName,areaBudget)+', '+clip(cityName,cityBudget);
+    }else{
+      place=place.slice(0,Math.max(1,placeBudget-1)).trimEnd()+'…';
+    }
+  }
+  return prefix+' in '+place+brand;
+}
 function titleForCategory(meta, city){
-  return 'Best '+(CATEGORY_TITLE_LABELS[meta.type]||meta.label)+' in '+city+' | StudentHubHelp';
+  return fitPlaceTitle('Best '+(CATEGORY_TITLE_LABELS[meta.type]||meta.label),'',city);
 }
 function titleForAreaCategory(meta,area,city){
-  return 'Best '+(CATEGORY_TITLE_LABELS[meta.type]||meta.label)+' in '+area+', '+city+' | StudentHubHelp';
+  return fitPlaceTitle('Best '+(CATEGORY_TITLE_LABELS[meta.type]||meta.label),area,city);
 }
 function titleForArea(area, city, rows, hasCoaching){
-  return 'Best Hostels, PGs, Libraries, Cafes & Tiffin Services in '+area+', '+city+' | StudentHubHelp';
+  return fitPlaceTitle('Student Services',area,city);
 }
 function titleForCoaching(coach,city){
-  return limitTitle('Best Hostels & PGs Near '+label(coach.name)+' in '+city+' | StudentHubHelp',60);
+  const prefix='Hostels & PGs near ';
+  const suffix=' in '+String(city||'').trim()+' | StudentHubHelp';
+  const budget=Math.max(5,60-prefix.length-suffix.length);
+  const name=String(label(coach.name)||'Coaching').replace(/\\s+/g,' ').trim();
+  const shortName=name.length>budget?name.slice(0,Math.max(1,budget-1)).trimEnd()+'…':name;
+  return prefix+shortName+suffix;
 }
 function card(row,depth,options={}){
   const href=rel(depth,propUrl(row));
@@ -605,7 +629,7 @@ function faqForCoaching(coach,city,rows){
 }
 function faqHtml(items){if(!items.length)return '';return '<section class="section seo-faq" aria-label="Common questions"><h2>Quick answers</h2>'+items.map(item=>'<details><summary>'+esc(item.question)+'</summary><p>'+esc(item.answer)+'</p></details>').join('')+'</section>';}
 function metaDescription(value){let text=String(value||'').replace(/\s+/g,' ').trim();if(text.length<110)text+=' Browse active listings on StudentHubHelp and check each listing status.';if(text.length>160)text=text.slice(0,157).replace(/\s+\S*$/,'').trim()+'…';return text;}
-function limitTitle(value,max=180){const suffix=' | StudentHubHelp';const title=String(value||'').replace(/\s+/g,' ').trim();if(title.length<=max)return title;const source=title.endsWith(suffix)?title.slice(0,-suffix.length).trim():title;const room=max-suffix.length;const words=source.split(/\s+/);while(words.length&&words.join(' ').length>room)words.pop();const base=words.join(' ')||source.slice(0,room).trim();return base+suffix;}
+function limitTitle(value,max=60){const suffix=' | StudentHubHelp';const title=String(value||'').replace(/\s+/g,' ').trim();if(title.length<=max)return title;const source=title.endsWith(suffix)?title.slice(0,-suffix.length).trim():title;const room=max-suffix.length;const words=source.split(/\s+/);while(words.length&&words.join(' ').length>room)words.pop();const base=words.join(' ')||source.slice(0,room).trim();return base+suffix;}
 function shell({title,description,canonical,h1,crumbs,body,depth=2,about=[],itemRows=[],faqItems=[],cityHub=false,robots='index,follow'}){
   title=limitTitle(title);
   const canonicalAbs=canonical;
