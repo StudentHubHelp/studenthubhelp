@@ -68,7 +68,7 @@ function hasNoindex(html) {
   return tags.some(tag => {
     const name = tag.match(/\b(?:name|http-equiv)\s*=\s*["']([^"']+)["']/i)?.[1]?.toLowerCase();
     const content = tag.match(/\bcontent\s*=\s*["']([^"']*)["']/i)?.[1]?.toLowerCase() || '';
-    return (name === 'robots' || name === 'googlebot' || name === 'googlebot-news') && /\bnoindex\b/.test(content);
+    return (name === 'robots' || name === 'googlebot' || name === 'googlebot-news') && /(?:^|[\s,])(?:noindex|none)(?:$|[\s,])/.test(content);
   });
 }
 
@@ -173,6 +173,9 @@ async function canonicalPropertyUrl(type, row, preferredLoc) {
     html = await readFile(path, 'utf8');
   } catch {
     throw new Error(`Missing generated static property page for sitemap URL: ${expectedUrl}`);
+  }
+  if (hasNoindex(html)) {
+    throw new Error(`Canonical property page is blocked by a robots noindex directive: ${expectedUrl}`);
   }
   const canonicalTag = (html.match(/<link\b[^>]*>/gi) || []).find(tag => {
     const rel = tag.match(/\brel\s*=\s*["']([^"']+)["']/i)?.[1];

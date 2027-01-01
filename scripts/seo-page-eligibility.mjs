@@ -4,8 +4,11 @@ export const RULES = JSON.parse(await readFile(new URL('../data/seo-page-rules.j
 export const CATEGORIES = Object.freeze([...RULES.categories]);
 
 /**
- * Every published SEO landing page with at least one active listing is
- * indexable. Empty pages are not published; they are never given noindex.
+ * Indexing eligibility is deliberately independent of optional enrichment.
+ * Images, Google Maps URLs, phone numbers, facilities, descriptions,
+ * verification flags and editorial profile fields never act as index gates.
+ * Public listing pages need only meet the configured active-listing threshold.
+ * Empty listing pages are omitted rather than published as noindex.
  */
 export function pageMeetsThreshold({ type, listingCount = 0 }) {
   if (!RULES.rules[type]) throw new Error('Unknown SEO page type: ' + type);

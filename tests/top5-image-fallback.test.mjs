@@ -4,15 +4,17 @@ import { readFile } from "node:fs/promises";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
 
-test("property details uses a CSS category placeholder instead of a category-banner photo", async () => {
+test("property details category banner is a visual fallback, not an indexing requirement", async () => {
   const source = await read("../property-details.html");
   const match = source.match(/function categoryBanner\(name,compact\)\{[^\n]+/);
   assert.ok(match, "categoryBanner function must exist");
-  assert.match(match[0], /PHOTO NOT PROVIDED/);
-  assert.match(match[0], /category-banner-mark/);
-  assert.doesNotMatch(match[0], /<img|cfg\.banner/);
+  assert.match(match[0], /bannerAssets/);
+  assert.match(match[0], /category-banner-image/);
+  assert.match(match[0], /onerror="this.remove\(\)"/);
   assert.match(source, /category-banner\.compact \.category-banner-copy\{display:flex/);
   assert.match(source, /category-banner\.compact \.category-banner-copy small\{display:block/);
+  const generator = await read("../scripts/generate-property-pages.mjs");
+  assert.match(generator, /robots[\s\S]*index,follow/);
 });
 
 test("global search requests no category banner when a listing has no real image", async () => {

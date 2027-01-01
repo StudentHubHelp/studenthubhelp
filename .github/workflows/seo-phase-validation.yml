@@ -70,6 +70,7 @@ on:
       - 'scripts/link-city-area-hubs.mjs'
       - 'tests/link-city-area-hubs.test.mjs'
       - 'scripts/generate-sitemap.mjs'
+      - 'scripts/validate-indexing-target.mjs'
       - 'city-hub.js'
       - 'js/property-seo-upgrade.js'
       - 'js/seo-location-entities.js'
@@ -113,6 +114,7 @@ jobs:
           node --check scripts/validate-top5-pages.mjs
           node --check scripts/seo-aeo-build.mjs
           node --check scripts/generate-sitemap.mjs
+          node --check scripts/validate-indexing-target.mjs
           node --check scripts/generate-city-area-guides.mjs
           node --check scripts/link-city-area-hubs.mjs
           node --check city-hub.js
@@ -238,6 +240,7 @@ jobs:
           node scripts/link-city-area-hubs.mjs --check
           node scripts/generate-top5-pages.mjs
           node scripts/generate-sitemap.mjs
+          node scripts/validate-indexing-target.mjs
           node scripts/validate-top5-pages.mjs
 
       - name: Validate canonical city hubs and 14-city footer links
@@ -391,3 +394,16 @@ jobs:
           assert not any(url in urls for url in redirect_urls), 'Noindex redirect URL found in sitemap'
           print(f'Sitemap validation passed: {len(urls)} unique URLs; {len(redirect_urls)} redirects excluded.')
           PY
+
+  indexing-target-validation:
+    name: Validate all canonical sitemap URLs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Validate every sitemap URL for index eligibility
+        run: node scripts/validate-indexing-target.mjs
