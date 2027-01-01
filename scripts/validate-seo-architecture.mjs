@@ -77,7 +77,7 @@ for(const url of generated){
     : identity.type==='areaHub' ? validAreaTitle
     : ['cityCategory','areaCategory'].includes(identity.type) ? validCategoryTitle : true;
   if(!validTitle) errors.push('Title does not match fixed page-type format: '+url.href+' -> '+title);
-  if(title.length>60) errors.push('Title exceeds 60 characters ('+title.length+'): '+url.href);
+  if(title.length>60) errors.push('Title exceeds 60 characters ('+title.length+'): '+url.href+' -> '+title);
   const metaContent=tag=>tag?.match(/\bcontent=["']([^"']*)["']/i)?.[1]||'';
   const ogTitle=textOf(metaContent(html.match(/<meta\b[^>]*property=["']og:title["'][^>]*>/i)?.[0]));
   const twitterTitle=textOf(metaContent(html.match(/<meta\b[^>]*name=["']twitter:title["'][^>]*>/i)?.[0]));
