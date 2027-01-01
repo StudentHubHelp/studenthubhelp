@@ -47,6 +47,15 @@ test("same-name properties in different areas receive distinct bounded titles", 
   assert.match(first, /Cafe in .+Bengaluru \| StudentHubHelp$/);
 });
 
+test("shortened property titles preserve distinctive unit codes", () => {
+  const s07 = buildPropertySeoTitle("Huddle Stays Studio S07", "Hostel", "Delhi", 60, "Malviya Nagar");
+  const s08 = buildPropertySeoTitle("Huddle Stays Studio S08", "Hostel", "Delhi", 60, "Malviya Nagar");
+  assert.notEqual(s07, s08);
+  assert.match(s07, /S07/);
+  assert.match(s08, /S08/);
+  assert.ok(s07.length <= 60 && s08.length <= 60);
+});
+
 test("generated property loading skeleton does not create a second H1", async () => {
   const generator = await readFile(new URL("../scripts/generate-property-pages.mjs", import.meta.url), "utf8");
   assert.match(generator, /<div class="property-title skeleton-title-text" aria-hidden="true">/);
